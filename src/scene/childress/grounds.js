@@ -128,7 +128,7 @@ export function highway(strip,road,bay) {
   }
   for (let i=1;i<strip.rows.length;i++) {
     const a=strip.rows[i-1], b=strip.rows[i]
-    const driveway = a.x<bay.x+bay.w/2 && b.x>bay.x-bay.w/2
+    const driveway = bay && a.x<bay.x+bay.w/2 && b.x>bay.x-bay.w/2
     const gravel=[.448,.398,.309], asphalt=[.16,.184,.188]
     lane(surface,a,b,-.111,0,driveway?asphalt:gravel)
     lane(surface,a,b,0,1,asphalt)

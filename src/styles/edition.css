@@ -140,7 +140,7 @@
   .edition .sections [aria-current] svg { stroke-width:2.6 }
   .edition .campus-head { top:calc(var(--head) + 8px); right:var(--gap) }
   /* The portrait power view puts the wooded approach beneath the title. */
-  .edition.detail-collapsed .campus-head[data-site="childress"]::before {
+  .edition.detail-collapsed .campus-head::before {
     content:""; position:absolute; z-index:-1; pointer-events:none;
     inset:-8px calc(-1 * var(--gap)) -38px;
     background:linear-gradient(var(--caption-sky,#f0f0eaf2),var(--caption-sky,#f0f0eaf2) calc(100% - 47px),transparent);
@@ -284,4 +284,16 @@
   .edition .hq-bubble-foot button { min-width:44px; min-height:44px }
   .edition .hq-bubble-foot .hq-all { display:flex; justify-content:center; align-items:center }
   .edition .hq-dock { padding:0 8px }
+}
+
+.edition .topbar .sky-mode {background:none; border-radius:0; gap:6px}
+.edition .topbar .sky-mode button {gap:4px; font-size:12px; padding-inline:6px}
+.edition .topbar .sky-mode button[aria-pressed=true] {color:var(--accent);background:#e8f1e9}
+@media(max-width:1199px) {
+  .edition .topbar .sky-mode,.edition .topbar .sky-live {display:none}
+  .edition .topbar .sky-cycle {display:flex;min-width:40px;justify-content:center}
+}
+@media(min-width:768px) and (max-width:940px) {
+  .edition .topbar,.edition .sections {gap:12px}
+  .edition .sections button {white-space:nowrap}
 }

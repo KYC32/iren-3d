@@ -118,7 +118,7 @@
       "url": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000065/irenreportsq1-fy27result.htm",
       "published": "2026-11-05",
       "publisher": "IREN",
-      "reviewedAt": "2026-11-06"
+      "reviewedAt": "2026-12-13"
     },
     {
       "id": "q1fy27-10q",
@@ -127,6 +127,54 @@
       "published": "2026-11-05",
       "publisher": "IREN",
       "reviewedAt": "2026-11-06"
+    },
+    {
+      "id": "openshell-dec",
+      "title": "Operationalizing NVIDIA OpenShell Agent Security at Scale with IREN AI Cloud",
+      "url": "https://iren.com/resources/blog/operationalizing-nvidia-openshell-agent-security-at-scale-with-iren-ai-cloud",
+      "published": "2026-12-03",
+      "publisher": "IREN",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "childress-workforce",
+      "title": "How Childress, Texas and IREN are growing together",
+      "url": "https://iren.com/resources/blog/childress-texas-iren-growing-together",
+      "published": "2026-12-01",
+      "publisher": "IREN",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "agm-2026",
+      "title": "2026 AGM voting results (8-K)",
+      "url": "https://www.sec.gov/Archives/edgar/data/1878848/000114036126046374/ef20086906_8k.htm",
+      "published": "2026-12-01",
+      "publisher": "IREN",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "fisher-grant",
+      "title": "IREN awards $250,000 in community grants to 22 projects in Fisher County, Texas",
+      "url": "https://iren.com/resources/news/iren-awards-250k-in-community-grants-to-22-projects-in-fisher-county-texas",
+      "published": "2026-11-19",
+      "publisher": "IREN",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "childress-grant",
+      "title": "IREN awards $250,000 in community grants to 33 projects in Childress, Texas",
+      "url": "https://iren.com/resources/news/iren-awards-250k-in-community-grants-to-33-projects-in-childress-texas",
+      "published": "2026-11-19",
+      "publisher": "IREN",
+      "reviewedAt": "2026-12-13"
+    },
+    {
+      "id": "ercot-audit-dec",
+      "title": "ERCOT Batch Zero audit report",
+      "url": "https://www.ercot.com/services/comm/mkt_notices/M-A121026-01",
+      "published": "2026-12-10",
+      "publisher": "ERCOT",
+      "reviewedAt": "2026-12-13"
     }
   ],
   "claims": [
@@ -1106,6 +1154,76 @@
       "basis": "target",
       "review": "verified",
       "effective": "2026-09"
+    },
+    {
+      "id": "mk-liquid-2027-build-2026-11",
+      "site": "mackenzie",
+      "building": "mk-liquid-2027",
+      "field": "status",
+      "value": "under_construction",
+      "sourceId": "q1fy27-results",
+      "locator": "p.2 Development and platform updates",
+      "summary_ko": "매켄지 액체냉각 데이터센터 착공 발표. 개별 건물의 IT 용량·진척률은 미공개.",
+      "summary_en": "Construction of new liquid-cooled data centers has begun. Hall IT load and percentage complete are undisclosed.",
+      "basis": "reported",
+      "review": "verified",
+      "effective": "2026-11"
+    },
+    {
+      "id": "mk-air-build-2026-11",
+      "site": "mackenzie",
+      "building": "mk-air",
+      "field": "status",
+      "value": "under_construction",
+      "sourceId": "q1fy27-results",
+      "locator": "p.2 Development and platform updates",
+      "summary_ko": "매켄지의 공랭 설비 개조가 진행 중입니다.",
+      "summary_en": "Air-cooled retrofits continued at Mackenzie.",
+      "basis": "reported",
+      "review": "verified",
+      "effective": "2026-11"
+    },
+    {
+      "id": "sw1-phase1-build-2026-11",
+      "site": "sweetwater-1",
+      "building": "sw1-phase1",
+      "field": "status",
+      "value": "under_construction",
+      "sourceId": "q1fy27-results",
+      "locator": "p.2 Development and platform updates",
+      "summary_ko": "스위트워터 1의 액체냉각 데이터센터 공사를 진행 중입니다.",
+      "summary_en": "Liquid-cooled construction is underway at Sweetwater 1.",
+      "basis": "reported",
+      "review": "verified",
+      "effective": "2026-11"
+    },
+    {
+      "id": "horizon-3-build-2026-11",
+      "site": "childress",
+      "building": "horizon-3",
+      "field": "status",
+      "value": "under_construction",
+      "sourceId": "q1fy27-results",
+      "locator": "p.2 Development and platform updates",
+      "summary_ko": "Horizon 2~4 공사가 막바지에 들어갔습니다. 3호동 인수는 미확인입니다.",
+      "summary_en": "Horizon 2–4 reached late-stage construction. Acceptance of Horizon 3 remains unconfirmed.",
+      "basis": "reported",
+      "review": "verified",
+      "effective": "2026-11"
+    },
+    {
+      "id": "horizon-4-build-2026-11",
+      "site": "childress",
+      "building": "horizon-4",
+      "field": "status",
+      "value": "under_construction",
+      "sourceId": "q1fy27-results",
+      "locator": "p.2 Development and platform updates",
+      "summary_ko": "Horizon 2~4 공사가 막바지에 들어갔습니다. 4호동 인수는 미확인입니다.",
+      "summary_en": "Horizon 2–4 reached late-stage construction. Acceptance of Horizon 4 remains unconfirmed.",
+      "basis": "reported",
+      "review": "verified",
+      "effective": "2026-11"
     }
   ],
   "milestones": [
@@ -1524,5 +1642,5 @@
       "building": "cf-miners"
     }
   ],
-  "assessedThrough": "2026-10-28"
+  "assessedThrough": "2026-12-13"
 }

@@ -1,6 +1,26 @@
 {
   "entries": [
     {
+      "date": "2026-12-13",
+      "items": [
+        {
+          "ko": "10개 캠퍼스의 전력 경로와 건설 단계, 계약별 연간 환산액을 한 화면에서 비교할 수 있습니다.",
+          "en": "Compare power routes, build stages and annual contract estimates across ten sites.",
+          "source": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000065/irenreportsq1-fy27result.htm"
+        },
+        {
+          "ko": "ERCOT이 Batch Zero 감사 보고서를 제출했습니다. 개별 사업 결과는 별도 통지되며 스위트워터의 최종 분류는 아직 확인되지 않았습니다.",
+          "en": "ERCOT filed its Batch Zero audit report. Project results are communicated individually. Final classification for Sweetwater remains unconfirmed.",
+          "source": "https://www.ercot.com/services/comm/mkt_notices/M-A121026-01"
+        },
+        {
+          "ko": "채용·증권사 의견 갱신. 차일드레스, 스위트워터 2, 키오와 12월 위성사진 추가.",
+          "en": "Updated job listings and analyst calls. Added December imagery for Childress, Sweetwater 2 and Kiowa.",
+          "source": "https://iren.careers.hibob.com/jobs"
+        }
+      ]
+    },
+    {
       "date": "2026-11-12",
       "items": [
         {

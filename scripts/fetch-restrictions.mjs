@@ -15,8 +15,8 @@ import { RestrictionsFile, RestrictionsMapFile } from '../src/data/schema.js'
 import { restrictionsFor, statusOf } from '../src/data/restrictions.js'
 
 const REPO = 'miklia/us-data-center-moratoria-local-opposition'
-const REV = 'aede5834e0f4add48f3f4eb22a62ec0c429f7396'          // 2026-10-02 판
-const RAW = `https://huggingface.co/datasets/${REPO}/resolve/${REV}/replication/raw/`
+const REV = '960b36b2eed62ef41dbc9cb4c8332b8469bf0a1a'
+const RAW = `https://huggingface.co/datasets/${REPO}/resolve/${REV}/replication/data/national/`
 const UA = { 'User-Agent': 'iren-3d research bot (github.com/KYC32/iren-3d)' }
 const YEAR = 2026                                                // '그해 몇 건'을 셀 해 (자료 마지막 해)
 
@@ -37,22 +37,32 @@ function parseCsv(text) {
 }
 const getText = async (url) => { const r = await fetch(url, { headers: UA }); if (!r.ok) throw new Error(`${r.status} ${url}`); return r.text() }
 
-// 1) 조치 목록: 좌표·카운티가 있는 표 + 현재 상태가 있는 표를 조치 번호로 합침
-const geo = parseCsv(await getText(RAW + 'moratoria_531_geoids.csv'))
-const inv = new Map(parseCsv(await getText(RAW + 'us_moratorium_inventory_533.csv')).map((r) => [r.moratorium_id, r]))
-const rows = geo.map((g) => ({
-  id: g.moratorium_id, jurisdiction: g.jurisdiction, type: g.jurisdiction_type, state: g.state_abbrev,
-  county: g.county_name, county_fips: g.county_fips?.padStart(5, '0'), date: g.date_enacted_iso,
-  lat: Number(g.latitude), lng: Number(g.longitude), status: statusOf(inv.get(g.moratorium_id)?.current_status),
-})).filter((r) => Number.isFinite(r.lat) && Number.isFinite(r.lng))
+// October inventory includes coordinates and normalized statuses. Only
+// geocoded, enacted, individual actions belong on the restrictions layer.
+const geo = parseCsv(await getText(RAW + 'policy_inventory.csv'))
+const rows = geo.filter(g => g.latitude && g.longitude && g.jurisdiction_type !== 'Aggregate meta-row' && g.enacted_status !== 'pending')
+  .map(g => ({
+    id:g.moratorium_id, jurisdiction:g.jurisdiction, type:g.jurisdiction_type, state:g.state_abbrev,
+    date:g.date_enacted_iso, lat:Number(g.latitude), lng:Number(g.longitude), status:statusOf(g.enacted_status),
+  }))
+if (rows.length < 500 || rows.some(r=>!Number.isFinite(r.lat + r.lng))) throw Error('규제 원본 형식 확인 필요')
+async function county(lat,lng) {
+  const r = await fetch(`https://geo.fcc.gov/api/census/area?lat=${lat}&lon=${lng}&censusYear=2020&format=json`, {headers:UA})
+  const a = (await r.json()).results?.[0]
+  if (!a) throw Error('FCC 카운티 코드 누락')
+  return a
+}
 
 // 2) 미국 부지와 카운티 (FCC: 좌표 → 2020 인구조사 카운티)
 const iren = JSON.parse(readFileSync(new URL('../data/companies/iren.json', import.meta.url), 'utf8'))
 const sites = []
 for (const s of iren.sites.filter((x) => x.country === 'US')) {
-  const r = await fetch(`https://geo.fcc.gov/api/census/area?lat=${s.coord.lat}&lon=${s.coord.lng}&censusYear=2020&format=json`, { headers: UA })
-  const a = (await r.json()).results?.[0]
-  if (!a) throw new Error(`카운티를 못 찾음: ${s.id}`)
+  const a = await county(s.coord.lat,s.coord.lng)
+  for (const row of rows.filter(r=>r.state===a.state_code && !r.county_fips)) {
+    const location=await county(row.lat,row.lng)
+    row.county=location.county_name
+    row.county_fips=location.county_fips
+  }
   sites.push(restrictionsFor({ site: s.id, lat: s.coord.lat, lng: s.coord.lng, state: a.state_code, county: a.county_name, county_fips: a.county_fips }, rows, { year: YEAR }))
 }
 
@@ -65,7 +75,7 @@ const out = RestrictionsFile.parse({
     url: `https://huggingface.co/datasets/${REPO}/tree/${REV}/replication`,
     license: 'CC-BY-4.0',
     attribution: 'Miklian, Jason. 2026. "US data center moratoria and local opposition: replication materials." CC BY 4.0.',
-    coverage: '2017-01 ~ 2026-08',
+    coverage: '2017-01 ~ 2026-10',
   },
   sites,
   // 주 정부 조치는 사람이 옮긴 칸 → 다시 받아도 그대로 둠

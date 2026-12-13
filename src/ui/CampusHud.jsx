@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, List, Plus, Minus, Scan, Tags, Move, Rotate3
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { useT, pickName } from '../i18n/useT.js'
 import { schedule, sumAnnual, money, quarterEstimate, quarterOf, quarterLabel } from '../data/revenue.js'
+import { gridStatus } from '../data/gridStatus.js'
 import { monthKey } from '../data/timeline.js'
 import { localClock } from '../scene/sun.js'
 import { SkyControl, useNow } from './TopBar.jsx'
@@ -29,6 +30,7 @@ export function CampusHead(){
     return ()=>{ document.removeEventListener('pointerdown',dismiss); document.removeEventListener('keydown',escape) }
   },[open])
   if(!site)return null
+  const grid=gridStatus(site,ko)
   const rows=schedule(data,site)
   const ms=rows.filter(r=>r.contract.id==='microsoft-2025')
   const headline=ms.length?ms:rows
@@ -38,7 +40,7 @@ export function CampusHead(){
   const total=quarterEstimate(headline,quarter,scenarios)
   const inspect=()=>{
     const st=useAppStore.getState()
-    st.setMode('revenue')
+    st.setMode(headline.length?'revenue':'progress')
     if(ms.length && st.selectedZoneKey!=='microsoft') st.selectZone('microsoft')
     else {st.selectBuilding(null);st.setCampusPanelCollapsed(false)}
   }
@@ -55,8 +57,9 @@ export function CampusHead(){
     <button className="annual-link" onClick={inspect}>
       {headline.length?<><span>{ms.length?'Microsoft · Horizon 1–4':ko?'공개 계약':'Linked contracts'}</span>
       <strong>{money(sumAnnual(headline))}</strong>
-      <span>{ko?'연간 환산 추정':'est. / yr'}</span></>:<span>{ko?'건물별 계약 금액 미확인 · 상세 보기':'Building values unavailable · Details'}</span>}<ChevronRight size={14}/>
+      <span>{ko?'연간 환산 추정':'est. / yr'}</span></>:<><strong>{grid.caption}</strong><span>{ko?'공정 보기':'Progress'}</span></>}<ChevronRight size={14}/>
     </button>
+    {mode==='revenue'&&headline.length===0&&<p className="revenue-caption">{ko?'공개 계약 미배정 · 매출 산정 보류':'No allocated contract · estimate unavailable'}</p>}
     {mode==='revenue'&&headline.length>0&&<p className="revenue-caption">
       <span>{ko?'인수 확인':'Accepted'} {money(accepted)}　{ko?'인수 전':'Pending'} {money(sumAnnual(headline)-accepted)}</span>
       {total!=null&&<span>{quarterLabel(quarter)} · {changed?(ko?'내 가정':'Scenario'):(ko?'일할 추정':'Prorated est.')} {money(total)}</span>}

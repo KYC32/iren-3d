@@ -85,7 +85,7 @@ function RevenueLesson({ lang }) {
 }
 
 export default function StudyPage() {
-  const { lang, lesson, setLesson } = useAppStore()
+  const { lang, lesson, setLesson, data, enterSite3D, setMode } = useAppStore()
   const ko = lang === 'ko', l = ko ? 0 : 1
   const current = topics[lesson]
   const index = lessons.indexOf(lesson)
@@ -110,6 +110,20 @@ export default function StudyPage() {
         </li>
       })}
     </ol>
+    <section className="study-power">
+      <h2>{ko?'전력이 매출이 되기까지':'From power to revenue'}</h2>
+      <p>{ko?'초록색 선은 통전이 확인된 구간입니다. 변전소가 켜져도 건물을 완공하고 고객이 인수해야 계약에 따른 서비스가 시작됩니다.':'Green lines show confirmed energization. A powered substation alone cannot deliver cloud service. The hall must be ready and the customer must accept it.'}</p>
+      <div>{[
+        ['sweetwater-2','progress','계통 확보','Grid secured'],
+        ['sweetwater-1','progress','변전소 통전','Energization'],
+        ['childress','revenue','인수와 매출','Acceptance & revenue']
+      ].map(([id,mode,k,e],i)=>{
+        const site=data?.sites.find(s=>s.id===id)
+        return site&&<button key={id} onClick={()=>{enterSite3D(id);setMode(mode);useAppStore.getState().setCampusPanelCollapsed(false)}}>
+          <small>0{i+1}　{ko?k:e}</small><b>{ko?site.name_ko:site.name} ↗</b>
+        </button>
+      })}</div>
+    </section>
     <FigureDialog name={current?.figure} lang={lang} mode={lesson === 'horizon' ? '3d' : 'figure'}
       onMode={mode => setLesson(mode === '3d' ? 'horizon' : 'cooling')} onClose={close}
       footer={current && <div className="study-pager">

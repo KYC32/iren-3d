@@ -26,29 +26,27 @@ import { groundY, withRealTerrain } from './campusTerrain.js'
 import CampusLandscape from './buildings/CampusLandscape.jsx'
 import ZoneCallouts from './ZoneCallouts.jsx'
 import { contentBox } from './campusCamera.js'
-import { devMilestones } from './devMilestones.js'
-import { fmtWhen } from '../data/events.js'
 import '../ui/mobileHud.css'
 import './scene.css' // 3D 화면 전용 스타일 (이 화면 코드와 함께 나중에 불러옴)
-import { Check, Activity, HardHat, CircleCheck, Clock, CircleDashed, Cpu } from 'lucide-react'
+import { Check, Activity, HardHat, Cpu } from 'lucide-react'
 import { DryCampusGround } from './buildings/PhotoReferencedCampus.jsx'
 import { estimateHall, roundNice } from '../data/hallEstimate.js'
 import { buildingMwText, areaKeyOf, gpuLabel, gpuLine } from './buildingLabel.js'
 // 주차한 차·공사 장비 소품 (그림 표현): 캠퍼스를 연 뒤 따로 불러옴 → 첫 3D 지도 묶음 밖
 const CampusProps = lazy(() => import('./buildings/CampusProps.jsx'))
 
-// Keep the detailed models out of the initial globe and the other campuses.
-let childressModels
-function loadChildress() {
-  childressModels ??= import('./childress/assets.js').catch(error=>{
-    console.warn('[3D] 차일드레스 상세 모형을 받지 못해 기본 모형으로 표시합니다.', error)
+// Load one shared kit only when a campus is opened.
+let campusModels
+function loadCampusModels() {
+  campusModels ??= import('./childress/assets.js').catch(error=>{
+    console.warn('[3D] 캠퍼스 상세 모형을 받지 못해 기본 모형으로 표시합니다.', error)
     return null
   })
-  return childressModels
+  return campusModels
 }
 
 export default function SiteView({ site }) {
-  const assets = site.id === 'childress' ? use(loadChildress()) : null
+  const assets = use(loadCampusModels())
   const Dock = assets?.ReceivingBay ?? ReceivingBay
   const TowerCrane = assets?.Crane ?? Crane
   const appearance = campusAppearance(site.id)
@@ -82,11 +80,12 @@ export default function SiteView({ site }) {
   const byId = useMemo(() => Object.fromEntries(site.buildings.map((b) => [b.id, b])), [site])
   // 퇴역한 건물까지 모든 건물 — 구역 라벨이 "넘겨받는 건물이 채굴동인가"를 볼 때 씀 (그 채굴동이 이미 퇴역했어도)
   const allById = useMemo(() => Object.fromEntries(site._raw.buildings.map((b) => [b.id, b])), [site._raw])
+  const developed = S.blocks.some(b=>b.buildingId && !b.asLot && b.status!=='planned')
   const half = L.side / 2
   const detail = useCampusDetail(L.side)
   // 실측 지형 부지: 장면 바닥을 낮추고, 송전탑은 그 자리 땅 위에 세움
   const floorY = landscape?.floorY ?? -0.32
-  const groundAt = useMemo(() => (landscape?.realTerrain ? (x, z) => groundY(x, z, layout.side, landscape.relief) : undefined), [landscape, layout.side])
+  const groundAt = useMemo(() => (landscape ? (x, z) => groundY(x, z, layout.side, landscape.relief) : undefined), [landscape, layout.side])
 
   // 선택한 데이터홀의 추정 랙 수 → 그 건물 블록들에 나눠 그림 (Block 이 완성된 홀일 때만 속을 엶)
   // 건물 터치는 선택과 카메라 이동만; 설명 그림은 별도 단추로 엶
@@ -119,19 +118,19 @@ export default function SiteView({ site }) {
         <meshStandardMaterial color={landscape?.ground ?? appearance?.ground ?? '#e5e5dd'} roughness={0.95} />
       </RoundedBox>
       {/* 도로 (실측 지형 부지는 CampusLandscape 가 땅을 따라 그림) */}
-      {!landscape?.realTerrain && <mesh position={[0, 0.01, L.road.z]} receiveShadow>
+      {!landscape && <mesh position={[0, 0.01, L.road.z]} receiveShadow>
         <boxGeometry args={[L.side + 14, 0.04, L.road.depth]} />
         <meshStandardMaterial color={landscape?.road ?? appearance?.road ?? '#8997a9'} roughness={1} />
       </mesh>}
       {/* 도로 중앙 점선 */}
-      {!landscape?.realTerrain && Array.from({ length: Math.floor((L.side + 14) / 2.4) }, (_, i) => (
+      {!landscape && Array.from({ length: Math.floor((L.side + 14) / 2.4) }, (_, i) => (
         <mesh key={i} position={[-half - 7 + 1.2 + i * 2.4, 0.04, L.road.z]}>
           <boxGeometry args={[1.1, 0.01, 0.12]} />
           <meshBasicMaterial color="#ffffff" />
         </mesh>
       ))}
 
-      <GridConnection assets={assets} line={L.powerLine} sub={L.substation} targets={flowTargets} t={t} showLabel={labels} groundAt={groundAt} />
+      {L.substation.mw>0 && <GridConnection assets={assets} line={L.powerLine} sub={L.substation} targets={flowTargets} t={t} showLabel={labels} groundAt={groundAt} />}
       {!assets && L.powerLine.flowActive && flowTargets.length > 0 && (
         <FlowDots from={[L.substation.x, L.substation.z]} targets={flowTargets} />
       )}
@@ -251,42 +250,20 @@ export default function SiteView({ site }) {
           )
         })}
 
-      {/* 개발 부지(그 날짜에 건물 기록이 없음): 빈 땅 위에 개발 이정표 */}
-      {site.buildings.length === 0 && <DevMilestones site={site} month={month} lang={lang} side={L.side} />}
       {/* 블록 1칸이 몇 MW 인지 항상 표시 — 빈 부지(점선 칸)가 얼마만큼의 전력인지 읽을 수 있게 */}
       {labels&&<CampusLabel position={[-L.side / 2 + 3, 0.5, L.side / 2 - 1]} priority={5}>
         <div className="tag">{lang === 'ko' ? `1칸 = ${L.blockMw}MW` : `1 block = ${L.blockMw}MW`}</div>
       </CampusLabel>}
       {L.cranes.filter((c) => !zoneKey || customerKey(byId[c.buildingId]?.customer) === zoneKey).map((c, i) => <TowerCrane key={c.key} x={c.x} z={c.z} seed={i} />)}
+      {developed&&<>
       {L.trucks.some(tr => !tr.targetBuildingId) && <Dock bay={L.receiving} />}
       {mode!=='revenue'&&L.trucks.map((tr, i) => <Truck routeFor={assets?.dockRoute} key={tr.key} truck={tr} index={i} lang={lang} />)}
       <Suspense fallback={null}><CampusProps assets={assets} layout={layout} state={S} keep={keepZone} /></Suspense>
       {assets ? <assets.Grounds layout={layout}/> : appearance && <DryCampusGround layout={L} appearance={appearance}/>}
-      {landscape ? <CampusLandscape assets={assets} siteId={site.id} layout={layout} profile={landscape}/> : <Trees side={L.side} seed={site.id.length * 7} roadZ={L.road.z} />}
+      </>}
+      {!developed && assets && landscape && <assets.Field layout={layout} profile={landscape}/>}
+      {landscape ? <CampusLandscape assets={assets} siteId={site.id} developed={developed} layout={layout} profile={landscape}/> : <Trees side={L.side} seed={site.id.length * 7} roadZ={L.road.z} />}
     </group>
-  )
-}
-
-// ---------- 개발 이정표 ----------
-// 건물이 아직 없는 개발 부지: 빈 땅만으로는 "언제 돈이 되나"를 읽을 수 없어 단계별 진행을 카드로
-//   ✓ 완료(발표·확인) · 시계 = 회사 목표 · 점선 원 = 미발표 (devMilestones.js)
-const STEP_ICON = { done: CircleCheck, target: Clock, unknown: CircleDashed }
-function DevMilestones({ site, month, lang, side }) {
-  const ko = lang === 'ko'
-  const NAME = ko ? { secured: '부지·전력 확보', energized: '통전', construction: '착공', operating: '가동' }
-    : { secured: 'Land & power secured', energized: 'Energization', construction: 'Construction', operating: 'Go-live' }
-  const when = (s) => s.state === 'unknown' ? (ko ? '미발표' : 'Not announced') : s.state === 'target' ? `${ko ? '목표' : 'Target'} ${fmtWhen(s.when, lang)}` : fmtWhen(s.when, lang)
-  return (
-    // 부지 가운데: 카메라가 건물 영역을 화면 가운데에 맞추므로 휴대폰에서도 아래 패널에 가리지 않음
-    <CampusLabel position={[0, 1.2, 0]} priority={45}>
-      <div className="dev-steps" role="group" aria-label={ko ? '개발 단계' : 'Development milestones'}>
-        <b>{ko ? '개발 단계' : 'Development milestones'}</b>
-        <ol>{devMilestones(site._raw, month).map((s) => {
-          const Icon = STEP_ICON[s.state]
-          return <li key={s.key} className={`is-${s.state}`}><Icon size={13} aria-hidden="true" /><span>{NAME[s.key]}</span><em>{when(s)}</em></li>
-        })}</ol>
-      </div>
-    </CampusLabel>
   )
 }
 

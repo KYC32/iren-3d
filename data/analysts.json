@@ -1,7 +1,7 @@
 {
-  "checked": "2026-11-06",
-  "note_ko": "firms 는 MarketBeat 표를 사람이 옮긴 것. 정량 평가사(Weiss Ratings·Zacks Research)는 증권사가 아니라서 뺌. MarketBeat의 Morgan Stanley 2026-09-02 줄은 '하향'인데 의견이 Buy라 앞뒤가 맞지 않고 회사 명단에도 없어 뺌. 2026-11-06 확인 때 MarketBeat 표의 가장 최근 줄은 B. Riley 2026-10-30이고 11/5 실적 발표 뒤 의견 변경은 아직 올라오지 않음.",
-  "note_en": "firms are copied by hand from the MarketBeat table. Quant raters (Weiss Ratings, Zacks Research) are left out because they are not brokers. MarketBeat's Morgan Stanley row of 2026-09-02 says 'downgrade' with a Buy rating, which is inconsistent, and the firm is not on the company list, so it is left out. On the 2026-11-06 check the latest MarketBeat row was B. Riley on 2026-10-30; no rating changes after the Nov 5 earnings report had been posted yet.",
+  "checked": "2026-12-13",
+  "note_ko": "firms 는 MarketBeat 표를 사람이 옮긴 것. 정량 평가사(Weiss Ratings·Zacks Research)는 증권사가 아니라서 뺌. MarketBeat의 Morgan Stanley 2026-09-02 줄은 '하향'인데 의견이 Buy라 앞뒤가 맞지 않고 회사 명단에도 없어 뺌.",
+  "note_en": "firms are copied by hand from the MarketBeat table. Quant raters (Weiss Ratings, Zacks Research) are left out because they are not brokers. MarketBeat's Morgan Stanley row of 2026-09-02 says 'downgrade' with a Buy rating, which is inconsistent, and the firm is not on the company list, so it is left out.",
   "consensus": {
     "source": {
       "name": "Nasdaq",
@@ -21,7 +21,7 @@
     "url": "https://www.marketbeat.com/stocks/NASDAQ/IREN/forecast/"
   },
   "coverage": {
-    "checked": "2026-11-06",
+    "checked": "2026-12-13",
     "source": "https://iren.com/investors/analysts",
     "firms": [
       "Arete Research",
@@ -49,11 +49,78 @@
     {
       "firm": "B. Riley",
       "ir_name": "B Riley",
-      "date": "2026-10-30",
+      "date": "2026-12-01",
       "action": "target-down",
       "rating": "Buy",
-      "target": 64,
-      "target_prev": 91
+      "target": 50,
+      "target_prev": 64
+    },
+    {
+      "firm": "Compass Point",
+      "ir_name": "Compass Point",
+      "date": "2026-11-09",
+      "action": "reiterated",
+      "rating": "Buy",
+      "target": 55
+    },
+    {
+      "firm": "CCB Int'l",
+      "ir_name": "China Construction Bank",
+      "date": "2026-11-09",
+      "action": "downgrade",
+      "rating": "Neutral",
+      "rating_prev": "Outperform"
+    },
+    {
+      "firm": "JPMorgan",
+      "ir_name": "JPMorgan",
+      "date": "2026-11-09",
+      "action": "target-down",
+      "rating": "Overweight",
+      "target": 55,
+      "target_prev": 65
+    },
+    {
+      "firm": "BTIG",
+      "ir_name": "BTIG",
+      "date": "2026-11-06",
+      "action": "reiterated",
+      "rating": "Buy"
+    },
+    {
+      "firm": "Goldman Sachs",
+      "ir_name": "Goldman Sachs",
+      "date": "2026-11-06",
+      "action": "reiterated",
+      "rating": "Neutral",
+      "target": 30
+    },
+    {
+      "firm": "Jones Research",
+      "ir_name": "Jones Research",
+      "date": "2026-11-06",
+      "action": "upgrade",
+      "rating": "Buy",
+      "rating_prev": "Hold",
+      "target": 40
+    },
+    {
+      "firm": "H.C. Wainwright",
+      "ir_name": "H.C. Wainwright & Co",
+      "date": "2026-11-06",
+      "action": "target-down",
+      "rating": "Buy",
+      "target": 56,
+      "target_prev": 74
+    },
+    {
+      "firm": "Cantor Fitzgerald",
+      "ir_name": "Cantor Fitzgerald",
+      "date": "2026-11-06",
+      "action": "target-down",
+      "rating": "Overweight",
+      "target": 47,
+      "target_prev": 99
     },
     {
       "firm": "Rothschild & Co Redburn",
@@ -72,40 +139,6 @@
       "target": 99
     },
     {
-      "firm": "BTIG",
-      "ir_name": "BTIG",
-      "date": "2026-09-14",
-      "action": "reiterated",
-      "rating": "Buy",
-      "target": 80
-    },
-    {
-      "firm": "JPMorgan",
-      "ir_name": "JPMorgan",
-      "date": "2026-09-14",
-      "action": "upgrade",
-      "rating": "Overweight",
-      "rating_prev": "Underweight",
-      "target": 65,
-      "target_prev": 46
-    },
-    {
-      "firm": "Compass Point",
-      "ir_name": "Compass Point",
-      "date": "2026-08-28",
-      "action": "reiterated",
-      "rating": "Buy",
-      "target": 85
-    },
-    {
-      "firm": "H.C. Wainwright",
-      "ir_name": "H.C. Wainwright & Co",
-      "date": "2026-08-28",
-      "action": "reiterated",
-      "rating": "Buy",
-      "target": 90
-    },
-    {
       "firm": "Citigroup",
       "date": "2026-08-28",
       "action": "reiterated",
@@ -122,14 +155,6 @@
       "target": 79
     },
     {
-      "firm": "Cantor Fitzgerald",
-      "ir_name": "Cantor Fitzgerald",
-      "date": "2026-08-28",
-      "action": "reiterated",
-      "rating": "Overweight",
-      "target": 99
-    },
-    {
       "firm": "Bernstein",
       "ir_name": "Bernstein",
       "date": "2026-08-13",
@@ -143,13 +168,6 @@
       "date": "2026-07-21",
       "action": "reiterated",
       "rating": "Hold"
-    },
-    {
-      "firm": "Goldman Sachs",
-      "ir_name": "Goldman Sachs",
-      "date": "2026-07-20",
-      "action": "reiterated",
-      "rating": "Neutral"
     },
     {
       "firm": "Freedom Capital",
@@ -207,14 +225,6 @@
       "action": "initiated",
       "rating": "Buy",
       "target": 78
-    },
-    {
-      "firm": "Jones Research",
-      "ir_name": "Jones Research",
-      "date": "2025-09-02",
-      "action": "downgrade",
-      "rating": "Hold",
-      "rating_prev": "Buy"
     }
   ],
   "eps": {

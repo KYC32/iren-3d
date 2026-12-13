@@ -262,12 +262,20 @@
           "source": "https://www.sec.gov/Archives/edgar/data/1878848/000114036126039451/ny20078226x1_def14a.htm"
         },
         {
+          "date": "2026-12-01",
+          "kind": "other",
+          "basis": "reported",
+          "source": "https://www.sec.gov/Archives/edgar/data/1878848/000114036126046374/ef20086906_8k.htm",
+          "title_ko": "11월 24일 주총에서 선급 선도계약과 캡드콜 관련 자사주 매입 안건 승인. 실제 매입 수량은 미확인",
+          "title_en": "Nov 24 AGM approved repurchase proposals for prepaid forwards and capped calls. Execution not confirmed."
+        },
+        {
           "date": "2026-12-10",
           "kind": "other",
-          "title_ko": "ERCOT 감사 결과 PUC 제출 목표 · Batch Zero 최종 분류가 여기에 달림, 연구 일정은 미정",
-          "title_en": "ERCOT aims to file its audit results with the PUC · final Batch Zero classes depend on it, study date not set",
-          "basis": "target",
-          "source": "https://mgrid.org/2026/09/05/ercot-december-10-abbott-data-center-audit-batch-zero-april-2027/"
+          "basis": "reported",
+          "source": "https://www.ercot.com/services/comm/mkt_notices/M-A121026-01",
+          "title_ko": "ERCOT이 Batch Zero 감사 보고서를 제출했습니다. 개별 사업 결과는 별도 통지되며 스위트워터의 최종 분류는 아직 확인되지 않았습니다.",
+          "title_en": "ERCOT filed its Batch Zero audit report. Project results are communicated individually. Final classification for Sweetwater remains unconfirmed."
         },
         {
           "date": "2027-01",

@@ -12,7 +12,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
-import { AdditiveBlending, CanvasTexture, Color, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three'
+import { AdditiveBlending, CanvasTexture, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three'
 import { occludersOf, M_PER_UNIT } from './hqCity.js'
 import { facadeMaterial, TILE_W, TILE_H } from './facade.js'
 import { prismGeometry, flatGeometry } from './prism.js'
@@ -21,10 +21,11 @@ import { PLOT } from './hqTower.js'
 import { SKY } from './nightLights.js'
 import { useAppStore } from '../store/useAppStore.js'
 import Html from './SafeHtml.jsx'
+import { regionalTree } from './childress/regionalPlants.js'
+import { Copies } from './childress/Model.jsx'
 import HqTraffic from './HqTraffic.jsx'
 
 const C = { plate: '#e3dfd5', road: '#737d8b', paving: '#d8ccb4', rail: '#59626d', mark: '#f4f2ea', grass: '#a6c98f', roof: '#c7cdd5', trunk: '#7a5d45', lampPole: '#3d4a57' }
-const LEAVES = ['#6f9e5e', '#5f8f52', '#7fae68', '#86b56f']
 const BASE = 0.12 // 바닥 판 윗면 (인도 높이 — 빌딩·나무가 이 위에 섬)
 
 // L = hqCityLayout 결과 (받기 전엔 null → 바닥 판만) · targets = 본사 벽의 과녁 점 (가리는 빌딩을 고를 때 씀)
@@ -125,29 +126,10 @@ function setOpacity(m, v) {
 
 // 가로수: 줄기 + 잎(각진 공) — InstancedMesh 두 개, 잎 색은 조금씩 다르게
 function Trees({ points }) {
-  const trunks = useRef(), leaves = useRef()
-  useLayoutEffect(() => {
-    const o = new Object3D(), col = new Color()
-    points.forEach(([x, z], i) => {
-      const k = 0.85 + ((i * 7) % 5) * 0.06 // 나무마다 크기 조금씩
-      o.position.set(x, BASE + 0.45 * k, z); o.scale.set(1, k, 1); o.rotation.set(0, 0, 0); o.updateMatrix(); trunks.current.setMatrixAt(i, o.matrix)
-      o.position.set(x, BASE + 1.15 * k, z); o.scale.set(k, k * 0.95, k); o.rotation.set(0, i * 0.7, 0); o.updateMatrix(); leaves.current.setMatrixAt(i, o.matrix)
-      leaves.current.setColorAt(i, col.set(LEAVES[i % LEAVES.length]))
-    })
-    trunks.current.instanceMatrix.needsUpdate = true
-    leaves.current.instanceMatrix.needsUpdate = true
-    if (leaves.current.instanceColor) leaves.current.instanceColor.needsUpdate = true
-  }, [points])
-  return <>
-    <instancedMesh ref={trunks} args={[null, null, points.length]} castShadow>
-      <cylinderGeometry args={[0.07, 0.1, 0.9, 6]} />
-      <meshStandardMaterial color={C.trunk} roughness={0.9} />
-    </instancedMesh>
-    <instancedMesh ref={leaves} args={[null, null, points.length]} castShadow receiveShadow>
-      <icosahedronGeometry args={[0.62, 0]} />
-      <meshStandardMaterial color="#ffffff" roughness={0.85} flatShading />
-    </instancedMesh>
-  </>
+  const placements=useMemo(()=>points.map(([x,z],i)=>({
+    x,y:BASE,z,angle:i*2.4,scale:.43+((i*7)%5)*.028,
+  })),[points])
+  return <Copies name="sydney-eucalyptus" placements={placements} {...regionalTree('eucalyptus')} pixels={38}/>
 }
 
 // 둥근 불빛 그림 (가로등 아래 웅덩이) — 처음 쓸 때 한 번만

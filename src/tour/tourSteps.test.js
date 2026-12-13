@@ -33,12 +33,12 @@ describe('자동 투어 대본 (buildTourSteps)', () => {
       if (s.surface === '3d') expect(data.sites.some((x) => x.id === s.site)).toBe(true)
     }
   })
-  it('자막 숫자는 데이터에서 계산 (확보 전력 5.6 GW, Microsoft 매출 단계 25%, 전망 2027 1.1 GW)', () => {
+  it('자막 숫자는 데이터에서 계산 (확보 전력 5.6 GW, Microsoft 매출 단계 25%, 전망 2027 970 MW)', () => {
     const steps = buildTourSteps(data, 'ko')
     expect(steps[0].text).toContain('5.6 GW')
     expect(steps.find((s) => s.id === 'childress-microsoft').text).toContain('25%')
     const outlook = steps.find((s) => s.id === 'outlook')
-    expect(outlook.text).toContain('2027 1.1 GW')
+    expect(outlook.text).toContain('2027 970 MW')
     expect(outlook.month).toBe(2028 * 12 + 11) // 성장 경로의 마지막 연말(2028-12)로 타임라인을 옮김
     // 지도 화면엔 KPI 판·타임라인이 없으므로 전망 단계는 사업 현황 페이지에서 보여 줌
     expect(outlook.page).toBe('portfolio')

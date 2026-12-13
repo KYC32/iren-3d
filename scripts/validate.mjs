@@ -4,6 +4,7 @@
 // 오류가 하나라도 있으면 빌드를 멈추고, 경고는 표시만 합니다.
 // =============================================================
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
+import { checkRevenue } from './lib/revenue-evidence.mjs'
 import { validateResearch } from '../src/data/researchSchema.js'
 import { validateAll } from './lib/validate-core.mjs'
 import { StockFile, NewsFile } from '../src/data/feedSchema.js'
@@ -22,6 +23,7 @@ const files = Object.fromEntries(
 const logUrl = new URL('changelog.json', DATA)
 const changelogFile = existsSync(logUrl) ? JSON.parse(readFileSync(logUrl, 'utf8')) : null
 const { errors, warns, infra } = validateAll({ companiesFile, files, changelogFile })
+errors.push(...checkRevenue(JSON.parse(readFileSync(new URL('revenue.json',DATA),'utf8')),files.iren))
 // 자동 갱신 파일(주가·뉴스)은 스키마가 깨져도 빌드를 막지 않고 경고만 (GitHub Action 이 만든 파일이 사이트를 멈추지 않게)
 for (const [name, schema] of [['stock.json', StockFile], ['news.json', NewsFile]]) {
   const url = new URL(`../public/data/${name}`, import.meta.url)

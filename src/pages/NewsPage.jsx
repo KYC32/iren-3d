@@ -15,6 +15,18 @@ import { loadNews } from '../data/loadFeeds.js'
 import { KIND_LABEL, domainOf, itemLabels, filingsAfter, filingTitle, sortNews } from '../data/news.js'
 import { siteReleases } from '../data/companyNews.js'
 
+function RelatedSites({sites,item,ko}){
+  const text=(item.title_en??item.title??'').toLowerCase()
+  const links=sites.filter(s=>text.includes(s.name.toLowerCase()) ||
+    (s.id.startsWith('sweetwater-') && /sweetwater(?! [12])|fisher county/.test(text)) ||
+    (s.id==='childress' && /horizon [1-6]/.test(text)))
+  return links.map(s=><button key={s.id} className="news-chart-btn" onClick={()=>{
+    const st=useAppStore.getState()
+    st.enterSite3D(s.id)
+    st.setMode('progress')
+  }}>{ko?s.name_ko:s.name} 3D ↗</button>)
+}
+
 const PAGE = 60 // 한 번에 보여 줄 항목 수 ("더 보기"로 늘림)
 
 export default function NewsPage() {
@@ -79,6 +91,11 @@ export default function NewsPage() {
   return (
     <PageShell className="news-page">
       <h1>{ko?'뉴스·공시':'News & filings'}</h1>
+      <div className="context-strip">
+        <span>{ko?'자료 반영일':'Reviewed through'} {asOf??'—'}</span>
+        <span>{ko?'최근 수집':'Last fetch'} {block.fetched_at?.slice(0,10)??'—'}</span>
+        <button onClick={()=>useAppStore.getState().showHq('promises')}>{ko?'경영진 약속 확인':'Management commitments'} ↗</button>
+      </div>
       <div className="tabs map-tabs" role="tablist">
         {['company', 'press'].map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.news[k]} <small>{k === 'company' ? companyItems.length : file[k].items.length}</small></button>)}
       </div>
@@ -116,6 +133,7 @@ export default function NewsPage() {
                       : domainOf(it.source_url || it.link)}
                     {tab === 'company' && pending.has(it.id) && <> · <span className="news-pending">{ko ? '기준일 뒤 · 미반영' : 'after as-of · not in site data yet'}</span></>}
                     {tab === 'company' && <> · <button className="news-chart-btn" onClick={() => setPage('stock', it.date)}><ChartLine size={11} aria-hidden="true" />{t.stock.showOnChart}</button></>}
+                    <RelatedSites sites={raw?.sites??[]} item={it} ko={ko}/>
                   </small>
                 </div>
               </div>

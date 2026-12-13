@@ -55,7 +55,7 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
   const mode = dimmed ? 'dimmed' : kind === 'lot' ? 'planned' : status
   const Works = assets?.Construction ?? ConstructionHall
   const Mining = assets?.MiningHall ?? PhotoMiningHall
-  const photoSheds = appearance && kind === 'miner_hall' && ['operating','delivered','decommissioning'].includes(mode)
+  const photoSheds = (assets || appearance) && kind === 'miner_hall' && ['operating','delivered','decommissioning'].includes(mode)
   // 밤 불빛: 가동·고객 인수 = 환하게, 시운전 = 희미하게, 그 밖(건설·계획·필터로 흐림)은 꺼짐
   //   채굴 홀은 주황, AI 데이터홀은 하늘색 → 밤에 보면 "지금 돈을 버는 건물"과 그 종류가 한눈에
   const nm = nightMaterials()

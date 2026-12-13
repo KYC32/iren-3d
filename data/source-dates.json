@@ -1,5 +1,5 @@
 {
-  "checked": "2026-11-06",
+  "checked": "2026-12-13",
   "sources": [
     {
       "url": "https://x.com/IREN_Ltd/status/1890039564724850788",
@@ -214,6 +214,42 @@
       "published": "2026-10-19",
       "method": "x-post-id",
       "note": "게시물 번호의 시각 2026-10-19T15:11Z (미국 동부 11:11)"
+    },
+    {
+      "url": "https://iren.com/resources/blog/operationalizing-nvidia-openshell-agent-security-at-scale-with-iren-ai-cloud",
+      "published": "2026-12-03",
+      "method": "page-date",
+      "note": "Operationalizing NVIDIA OpenShell Agent Security at Scale with IREN AI Cloud"
+    },
+    {
+      "url": "https://iren.com/resources/blog/childress-texas-iren-growing-together",
+      "published": "2026-12-01",
+      "method": "page-date",
+      "note": "How Childress, Texas and IREN are growing together"
+    },
+    {
+      "url": "https://www.sec.gov/Archives/edgar/data/1878848/000114036126046374/ef20086906_8k.htm",
+      "published": "2026-12-01",
+      "method": "edgar-filing",
+      "note": "SEC 8-K, Item 5.07"
+    },
+    {
+      "url": "https://iren.com/resources/news/iren-awards-250k-in-community-grants-to-22-projects-in-fisher-county-texas",
+      "published": "2026-11-19",
+      "method": "page-date",
+      "note": "IREN awards $250,000 in community grants to 22 projects in Fisher County, Texas"
+    },
+    {
+      "url": "https://iren.com/resources/news/iren-awards-250k-in-community-grants-to-33-projects-in-childress-texas",
+      "published": "2026-11-19",
+      "method": "page-date",
+      "note": "IREN awards $250,000 in community grants to 33 projects in Childress, Texas"
+    },
+    {
+      "url": "https://www.ercot.com/services/comm/mkt_notices/M-A121026-01",
+      "published": "2026-12-10",
+      "method": "page-date",
+      "note": "ERCOT Batch Zero audit report"
     }
   ]
 }

@@ -1,41 +1,63 @@
 import { useState } from 'react'
 import { useAppStore } from '../store/useAppStore.js'
 import { useT, pickName } from '../i18n/useT.js'
+import { gridStatus } from '../data/gridStatus.js'
+import { devMilestones } from '../scene/devMilestones.js'
+import { fmtWhen } from '../data/events.js'
 import { monthKey, toMonth } from '../data/timeline.js'
-import { quarterEstimate, assumedKey, knownMonth, schedule, steps, stages, progressSource, sumAnnual, simulate, money, assumption, quarterLabel, quarterOf } from '../data/revenue.js'
+import { quarterEstimate, assumedKey, knownMonth, schedule, steps, stages, progressAt, sumAnnual, simulate, money, assumption, quarterLabel, quarterOf } from '../data/revenue.js'
 
 function Source({href,children}){
   return href?<a target="_blank" rel="noreferrer" href={href}>{children} ↗</a>:null
 }
-function ProgressSources({ko}){
-  return <p>{progressSource.date} · {ko?'제3자 전사 자료':'Third-party transcription'} <Source href={progressSource.transcription}>IREN Atlas</Source> · <Source href={progressSource.deck}>{ko?'회사 발표 12쪽':'Deck p. 12'}</Source></p>
+function ProgressSources({ko,site,units,cutoff}){
+  const records=new Set(units.map(b=>progressAt(site.id,b.id,cutoff)))
+  return [...records].filter(Boolean).map(record=><p key={record.date}>
+    {record.date} · {record.transcription&&<>{ko?'제3자 전사 자료':'Third-party transcription'} <Source href={record.transcription}>IREN Atlas</Source> · </>}
+    <Source href={record.deck}>{record.transcription?(ko?'회사 발표 12쪽':'Deck p. 12'):(ko?'회사 발표':'Release')}</Source>
+  </p>)
+}
+
+function SiteProgress({site,ko,month}) {
+  const lang=ko?'ko':'en'
+  const grid=gridStatus(site,ko)
+  const labels=ko?['부지·전력 확보','통전','착공','첫 인수·가동']:['Land & power secured','Energization','Construction','First acceptance / operation']
+  return <section className="milestones">
+    <h3>{grid.caption}</h3>
+    <ol>{devMilestones(site._raw,month).map((s,i)=><li key={s.key} data-step={s.state==='done'?2:undefined}>
+      <span>{labels[i]}</span>
+      <b>{s.state==='target'&&(ko?'목표 ':'Target ')}{s.when?fmtWhen(s.when,lang):ko?'미확인':'Unconfirmed'}</b>
+    </li>)}</ol>
+    <p>{grid.live?(ko?'초록색은 확인된 통전 경로를 보여줍니다. 전력 사용량과 매출은 별도입니다.':'Green traces confirmed energization. Consumption and revenue are separate measures.'):(ko?'미확인 통전 경로는 점선입니다. 계통을 확보하기 전에는 송전망을 표시하지 않습니다.':'Dashed lines indicate pending energization. Grid routes appear once capacity is secured.')}</p>
+  </section>
 }
 
 function Comparison({site,buildings,cutoff,ko}){
   const st=useAppStore()
   const units=buildings.filter(b=>stages(site.id,b.id,cutoff))
-  if(!units.length)return null
+  if(!units.length)return <SiteProgress site={site} ko={ko} month={cutoff}/>
   const names=ko?['예정','진행 중','완료']:['Planned','In progress','Complete']
   return <section className="phase-grid">
-    <h3>{ko?'Horizon 공정 비교':'Horizon construction'}</h3>
+    <h3>{ko?'공정별 확인 기록':'Construction record'}</h3>
     <table>
       <thead><tr><th>{ko?'공정':'Stage'}</th>
         {units.map(b=><th key={b.id} scope="col">
           <button aria-label={pickName(b,st.lang)} onClick={()=>st.selectBuilding(b.id,true)}
             onMouseEnter={()=>st.setHover(b.id)} onMouseLeave={()=>st.clearHover(b.id)}>
-            H{b.id.split('-').pop()}
+            {b.id.startsWith('horizon-')?'H'+b.id.split('-').pop():pickName(b,st.lang)}
           </button>
         </th>)}
       </tr></thead>
       <tbody>{steps.map((s,i)=><tr key={s[1]}><th scope="row">{s[ko?0:1]}</th>
         {units.map(b=>{
           const value=stages(site.id,b.id,cutoff)[i]
+          if(value==='?')return <td key={b.id} aria-label={ko?'미확인':'Unknown'}>—</td>
           return <td key={b.id} data-step={value} aria-label={names[value]} title={names[value]}>{['○','◐','●'][value]}</td>
         })}
       </tr>)}</tbody>
     </table>
-    <p>● {names[2]}　◐ {names[1]}　○ {names[0]}</p>
-    <ProgressSources ko={ko}/>
+    <p>● {names[2]}　◐ {names[1]}　○ {names[0]}　— {ko?'미확인':'Unknown'}</p>
+    <ProgressSources ko={ko} site={site} units={units} cutoff={cutoff}/>
   </section>
 }
 
@@ -44,10 +66,10 @@ function Milestones({site,b,cutoff,ko}){
   const names=ko?['예정','진행 중','완료']:['Planned','In progress','Complete']
   return <section className="milestones">
     <h3>{ko?'공정별 확인 기록':'Construction record'}</h3>
-    <ol>{steps.map((s,i)=><li key={s[1]} data-step={codes?.[i]}>
+    {codes&&<ol>{steps.map((s,i)=><li key={s[1]} data-step={codes?.[i]}>
       <span>{s[ko?0:1]}</span><b>{names[codes?.[i]]??(ko?'미확인':'Unknown')}</b>
-    </li>)}</ol>
-    {codes?<ProgressSources ko={ko}/>
+    </li>)}</ol>}
+    {codes?<ProgressSources ko={ko} site={site} units={[b]} cutoff={cutoff}/>
       :<p>{ko?'이 시점의 세부 공정 자료가 없습니다.':'No detailed checkpoints available for this date.'}</p>}
   </section>
 }
@@ -120,6 +142,7 @@ export default function RevenueDetail({site,building,zone}){
       <strong>{rows.length?money(amount):ko?'산정 보류':'Unpriced'}</strong>
       {rows.length>0&&<p>{ko?'정상 가동 시':'At full service'} · {money(amount/4)} / {ko?'분기':'qtr'}　{money(amount/12)} / {ko?'월':'mo'}</p>}
     </div>
+    {!focus&&!buildings.length&&st.mode!=='progress'&&<SiteProgress site={site} ko={ko} month={cutoff}/>}
     {!focus&&st.mode==='progress'&&<Comparison site={site} buildings={buildings} cutoff={cutoff} ko={ko}/>}
     {focus&&<p className="stage-line">
       {stage&&<Source href={stage.source}>{t.status[stage.status]} · {stage.from}</Source>}

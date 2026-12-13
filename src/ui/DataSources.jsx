@@ -7,6 +7,7 @@
 // AppMenu.jsx 가 불러옴 → 서랍을 처음 열 때만 받음 (첫 화면 묶음에 안 들어감)
 // 자료를 새로 넣거나 빼면 여기와 README '지도 데이터 출처'를 함께 고칠 것
 // =============================================================
+import { DataReview, useReview } from './DataReview.jsx'
 import { forwardRef } from 'react'
 import { ArrowUpRight, ChevronDown, Scale } from 'lucide-react'
 import { REPO_URL } from '../config.js'
@@ -70,6 +71,7 @@ export const SOURCE_COUNT = GROUPS.reduce((n, g) => n + g.items.length, 0)
 // ref: 서랍(AppMenu)이 이 칸을 펼치고(.open = true) 스크롤할 때 씀
 //   펼침 여부를 prop 으로 주지 않음 — 사용자가 직접 접고 펼친 상태를 React 가 덮어쓰지 않게
 const DataSources = forwardRef(function DataSources({ lang }, ref) {
+  const report=useReview()
   const ko = lang === 'ko'
   const pick = (x) => (ko ? x.ko : x.en)
   return (
@@ -81,6 +83,7 @@ const DataSources = forwardRef(function DataSources({ lang }, ref) {
         <ChevronDown className="src-chev" size={14} aria-hidden="true" />
       </summary>
       <div className="src-groups">
+        <DataReview report={report} ko={ko} compact/>
         {GROUPS.map((g) => (
           <section key={g.title.en}>
             <h4>{pick(g.title)}</h4>

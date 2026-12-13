@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { review } from './lib/review.mjs'
 import { filingsAfter } from '../src/data/news.js'
 import { writeJsonIfChanged } from './lib/fetch-util.mjs'
 
@@ -37,11 +38,18 @@ const news = JSON.parse(readFileSync(join(ROOT, 'public/data/news.json'), 'utf8'
 const pending = filingsAfter(news.company?.items, asOf).map(({ id, date, form, kind, title, url }) => ({ id, date, form, kind, title, url }))
 console.log(`기준일 ${asOf} 뒤 회사 공시: ${pending.length}건`)
 for (const p of pending) console.log(`  ${p.date} ${p.form} ${p.title}`)
+const today = new Date().toISOString().slice(0,10)
+const checks = review(infra,news,name=>{
+  try {return JSON.parse(readFileSync(join(ROOT,'public/data',name+'.json'),'utf8'))}
+  catch {return null}
+},today)
+for (const row of checks.sources.filter(s=>s.state!=='ok')) console.warn(row.key,row.date,row.state)
+for (const row of checks.targets) console.warn('인수 확인 필요',row.site,row.building,row.period)
 if (DRY) process.exit(0)
 
 // 1) 작은 결과 파일 (내용이 같으면 쓰지 않음 → 매일 쓸데없는 커밋이 생기지 않음)
 const out = join(ROOT, 'public/data/asof-check.json')
-console.log(writeJsonIfChanged(out, { as_of: asOf, pending }) ? `wrote ${out}` : '결과 파일 변경 없음')
+console.log(writeJsonIfChanged(out, { as_of: asOf, pending, ...checks }) ? `wrote ${out}` : '결과 파일 변경 없음')
 
 // 2) GitHub 이슈 (Action 안에서만) — 이슈에서 오류가 나도 0 으로 끝냄 (주가·뉴스 갱신 커밋까지 막지 않게)
 if (ISSUE) {

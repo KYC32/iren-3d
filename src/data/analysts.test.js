@@ -94,8 +94,8 @@ describe('validateAnalysts', () => {
 describe('data/analysts.json (실제 파일)', () => {
   const real = JSON.parse(readFileSync(new URL('../../data/analysts.json', import.meta.url), 'utf8'))
   it('스키마를 통과', () => { expect(validateAnalysts(real)).toEqual([]) })
-  it('회사 명단 19곳 중 못 찾은 곳은 China Construction Bank 뿐', () => {
+  it('회사 명단 19곳 모두 연결 (CCB 포함)', () => {
     expect(real.coverage.firms).toHaveLength(19)
-    expect(missingCoverage(real)).toEqual(['China Construction Bank'])
+    expect(missingCoverage(real)).toEqual([])
   })
 })

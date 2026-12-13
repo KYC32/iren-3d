@@ -82,8 +82,8 @@ describe('실제 데이터 (IREN)', () => {
   })
 
   it('기준일 사이트 상태가 원본 설명과 일치', () => {
-    const st = Object.fromEntries(infra.sites.map((s) => [s.id, siteStatusAt(s, asOf)]))
-    expect(st.childress).toBe('operating')
+    const st = Object.fromEntries(viewInfra(infra,asOf).sites.map(s=>[s.id,s.status]))
+    expect(st.childress).toBe('delivered')
     expect(st['sweetwater-1']).toBe('under_construction')
     expect(st['sweetwater-2']).toBe('planned')
     expect(st['prince-george']).toBe('commissioning') // 가동 비율 미공개 → 시운전 유지

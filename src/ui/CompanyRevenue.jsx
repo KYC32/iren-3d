@@ -6,6 +6,9 @@ export default function CompanyRevenue({data,lang}){
   const ko=lang==='ko'
   const reports=latestReports(data), current=reports[0]
   const units=data.sites.flatMap(site=>schedule(data,site))
+  const accepted=units.filter(r=>r.accepted)
+  const recognized=sumAnnual(accepted)
+  const planned=sumAnnual(units)-recognized
   const scenarios=useAppStore(s=>s.scenarios)
   const q=quarterOf(data.month)
   const dated=units.filter(r=>r.start!=null)
@@ -24,13 +27,18 @@ export default function CompanyRevenue({data,lang}){
     {!!units.length&&<>
       <h3>{ko?'건물에 배정된 계약':'Contracts linked to buildings'} · {ko?'연간 추정':'Annual estimate'} {money(sumAnnual(units))}</h3>
       <p>{ko?'계약 총액을 기간과 공개 IT 용량에 따라 나눴습니다. 실적 및 전사 ARR과 합산하지 않습니다.':'Allocated by term and disclosed IT capacity. Keep separate from company ARR and reported revenue.'}</p>
+      <div className="contract-bar">
+        <p><span>{ko?'인수·가동 확인분':'Accepted / live'} <b>{money(recognized)}</b></span>
+        <span>{ko?'인수 전':'Pending'} <b>{money(planned)}</b></span></p>
+        <div aria-hidden="true">{units.map(r=><i key={r.key} data-accepted={r.accepted} style={{flex:r.usdM}}/>)}</div>
+      </div>
       <div className="allocation-list">{units.map(r=><button key={r.key} onClick={()=>{
         const st=useAppStore.getState()
         st.enterSite3D(r.siteId)
         st.setMode('revenue')
         st.selectBuilding(r.b.id,true)
       }}><span>{r.contract.customer} · {pickName(r.b,lang)} ↗</span>
-        <span>{r.milestone?.from} {r.accepted?(ko?'인수':'Accepted'):(ko?'목표':'Target')}</span><b>{money(r.usdM)}</b></button>)}</div>
+        <span>{r.milestone?.from} {r.accepted?(ko?'인수':'Accepted'):r.start==null?(ko?'일정 미확인':'Unconfirmed'):(ko?'목표':'Target')}</span><b>{money(r.usdM)}</b></button>)}</div>
       {!!dated.length&&<><h3>{ko?'인수 일정에 따른 분기 추정':'Quarterly estimates by service date'}</h3>
         <table className="case-table"><thead><tr><th>{ko?'달력 분기':'Calendar'}</th><th>{ko?'기본':'Base'}</th>{changed&&<th>{ko?'내 가정':'Scenario'}</th>}</tr></thead>
         <tbody>{[q,q+3,q+6,q+9].map(m=><tr key={m}><th>{quarterLabel(m)}</th><td>{money(total(m,false))}</td>{changed&&<td>{money(total(m,true))}</td>}</tr>)}</tbody></table>

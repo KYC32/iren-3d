@@ -1,6 +1,6 @@
 {
   "company_id": "iren",
-  "as_of": "2026-11-06",
+  "as_of": "2026-12-13",
   "sites": [
     {
       "id": "childress",
@@ -557,8 +557,8 @@
       "acres": 1700,
       "grid_operator": "ERCOT",
       "cooling": "air+liquid",
-      "summary_ko": "1,400MW 변전소가 2026-05-01 통전 완료. 1단계 300MW(gross, 200MW IT) 액체냉각 데이터센터 건설 중, 2027 Q4 납품 목표. Sweetwater 2와 합쳐 2GW 허브(ERCOT Batch Zero 편입).",
-      "summary_en": "1,400MW substation energized 2026-05-01. Phase 1 (300MW gross / 200MW IT liquid-cooled) under construction, delivery target Q4 2027. Forms a 2GW hub with Sweetwater 2 (ERCOT Batch Zero).",
+      "summary_ko": "1,400MW 변전소가 2026-05-01 통전 완료. 1단계 300MW(gross, 200MW IT) 액체냉각 데이터센터 건설 중, 2027 Q4 납품 목표. Sweetwater 2와 합쳐 2GW 허브. ERCOT Batch Zero 조건부 편입, 최종 분류 확인 중.",
+      "summary_en": "1,400MW substation energized 2026-05-01. Phase 1 (300MW gross / 200MW IT liquid-cooled) under construction, delivery target Q4 2027. Forms a 2GW hub with Sweetwater 2. Conditional ERCOT Batch Zero inclusion. Final classification unconfirmed.",
       "power": [
         {
           "from": "2025-02",
@@ -675,6 +675,12 @@
           "event": "Q1 FY27: 액체냉각 데이터센터 공사가 한창 진행 중",
           "event_en": "Q1 FY27: liquid-cooled data center construction well underway",
           "source": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000065/irenreportsq1-fy27result.htm"
+        },
+        {
+          "date": "2026-12-10",
+          "event": "ERCOT이 Batch Zero 감사 보고서를 제출했습니다. 개별 사업 결과는 별도 통지되며 스위트워터의 최종 분류는 아직 확인되지 않았습니다.",
+          "event_en": "ERCOT filed its Batch Zero audit report. Project results are communicated individually. Final classification for Sweetwater remains unconfirmed.",
+          "source": "https://www.ercot.com/services/comm/mkt_notices/M-A121026-01"
         }
       ],
       "estimates": [
@@ -722,8 +728,8 @@
       "acres": 500,
       "grid_operator": "ERCOT",
       "cooling": "air+liquid",
-      "summary_ko": "600MW 계통 연결 계약(2025-03). Sweetwater 1과 광케이블 루프로 연결해 2GW 허브 구성. 변전소 통전 목표 2027년 말.",
-      "summary_en": "600MW grid connection agreement (Mar 2025). Fibre-looped with Sweetwater 1 to form a 2GW hub. Substation energization targeted late 2027.",
+      "summary_ko": "600MW 계통 연결 계약(2025-03). Sweetwater 1과 광케이블 루프로 연결해 2GW 허브 구성. 변전소 통전 목표 2027년 말. ERCOT Batch Zero 조건부 편입, 최종 분류 확인 중.",
+      "summary_en": "600MW grid connection agreement (Mar 2025). Fibre-looped with Sweetwater 1 to form a 2GW hub. Substation energization targeted late 2027. Conditional ERCOT Batch Zero inclusion. Final classification unconfirmed.",
       "power": [
         {
           "from": "2025-03",
@@ -777,6 +783,12 @@
           "event": "Q1 FY27: 초기 개발 단계 작업 진행",
           "event_en": "Q1 FY27: early-stage development work underway",
           "source": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000065/irenreportsq1-fy27result.htm"
+        },
+        {
+          "date": "2026-12-10",
+          "event": "ERCOT이 Batch Zero 감사 보고서를 제출했습니다. 개별 사업 결과는 별도 통지되며 스위트워터의 최종 분류는 아직 확인되지 않았습니다.",
+          "event_en": "ERCOT filed its Batch Zero audit report. Project results are communicated individually. Final classification for Sweetwater remains unconfirmed.",
+          "source": "https://www.ercot.com/services/comm/mkt_notices/M-A121026-01"
         }
       ],
       "estimates": [],
@@ -1132,8 +1144,8 @@
       "acres": 11,
       "grid_operator": "BC Hydro",
       "cooling": "air",
-      "summary_ko": "80MW 수력 공랭 사이트. 2022-04부터 비트코인 채굴, 2025 Q4 GPU 개조 시작(5.2→4.4 EH/s), 2026-05까지 채굴을 걷어내고 80MW를 GPU용으로 준비. 2026 하반기 B300(Blackwell Ultra) 설치, 2026-12-31까지 단계 인도(Blue Owl/PIMCO $2.4bn 장비금융). 2027년 액체냉각 추가 계획.",
-      "summary_en": "80MW hydro-powered air-cooled site. Bitcoin mining from Apr 2022; GPU retrofits began Q4 2025 (5.2→4.4 EH/s) and all 80MW was prepared for GPUs by May 2026. B300 (Blackwell Ultra) installation from H2 2026 with staged delivery through Dec 31, 2026 (Blue Owl/PIMCO $2.4bn equipment financing). Liquid-cooled expansion planned for 2027.",
+      "summary_ko": "80MW 수력 공랭 사이트. 2022-04부터 비트코인 채굴, 2025 Q4 GPU 개조 시작(5.2→4.4 EH/s), 2026-05까지 채굴을 걷어내고 80MW를 GPU용으로 준비. 2026 하반기 B300(Blackwell Ultra) 설치, 2026-12-31까지 단계 인도(Blue Owl/PIMCO $2.4bn 장비금융). 2027년 액체냉각 추가 계획. 1분기 실적 자료는 100MW로 기재했습니다. 용량 합계에는 현장 소개 기준 80MW를 사용합니다.",
+      "summary_en": "80MW hydro-powered air-cooled site. Bitcoin mining from Apr 2022; GPU retrofits began Q4 2025 (5.2→4.4 EH/s) and all 80MW was prepared for GPUs by May 2026. B300 (Blackwell Ultra) installation from H2 2026 with staged delivery through Dec 31, 2026 (Blue Owl/PIMCO $2.4bn equipment financing). Liquid-cooled expansion planned for 2027. The Q1 release lists 100 MW. Totals use the site profile figure of 80 MW.",
       "power": [
         {
           "from": "2022-04",
@@ -1843,5 +1855,5 @@
       "confidence": "medium"
     }
   ],
-  "reviewed_at": "2026-10-07"
+  "reviewed_at": "2026-12-13"
 }

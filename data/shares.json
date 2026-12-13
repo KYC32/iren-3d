@@ -1,5 +1,5 @@
 {
-  "checked": "2026-11-06",
+  "checked": "2026-12-13",
   "note_ko": "SEC 공시(424B4·20-F·10-K·10-Q 표지와 본문)에서 옮긴 수치. 주식 수는 공시마다 대출형 주식(LFS) 포함 여부 표기가 다를 수 있음. 새 10-Q·10-K 표지 수치는 매일 갱신 스크립트(scripts/fetch-shares.mjs)가 SEC XBRL에서 덧붙임. ATM·전환사채는 공시 본문에서 사람이 옮김.",
   "note_en": "Figures copied from SEC filings (424B4, 20-F, 10-K and 10-Q cover pages and text). Filings may differ on whether loan-funded shares are included. New 10-Q/10-K cover counts are appended daily from SEC XBRL by scripts/fetch-shares.mjs; ATM and convertible details are copied from filing text by hand.",
   "points": [

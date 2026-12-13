@@ -4,11 +4,11 @@ import { steel, pale, zinc, ink, hazard, concrete, fan, shutter, crate } from '.
 // No disclosed checkpoint → generic construction frame, never a guessed
 // percentage or a populated plant. Only a completed shell can get a fit-out.
 export function worksPhase(stages) {
-  if (!stages) return 'frame'
+  if (!stages || stages[2]==='?') return 'frame'
   if (stages[2] !== '2') return stages[1] === '2' ? 'frame' : 'footings'
-  if (stages[5] !== '0') return 'delivery'
-  if (stages[4] !== '0') return 'cooling'
-  if (stages[3] !== '0') return 'electrical'
+  if (/[12]/.test(stages[5])) return 'delivery'
+  if (/[12]/.test(stages[4])) return 'cooling'
+  if (/[12]/.test(stages[3])) return 'electrical'
   return 'closed'
 }
 

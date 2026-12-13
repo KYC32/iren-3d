@@ -1,7 +1,9 @@
 import CompanyRevenue from '../ui/CompanyRevenue.jsx'
 import ContractsPanel from '../ui/ContractsPanel.jsx'
 import Upcoming from '../ui/Upcoming.jsx'
-import { useEffect, useState } from 'react'
+import { DataReview, useReview } from '../ui/DataReview.jsx'
+import { money,schedule,sumAnnual } from '../data/revenue.js'
+import { useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import PageShell from './PageShell.jsx'
 import KpiBar from '../ui/KpiBar.jsx'
@@ -16,8 +18,6 @@ import { fmtMw } from '../data/format.js'
 import { monthLabel } from '../data/timeline.js'
 import { siteNewsAt } from '../data/siteNews.js'
 
-// 기준일 뒤 새 회사 공시 (자동 갱신이 scripts/check-asof.mjs 로 쓰는 작은 파일). 못 받으면 안내를 띄우지 않음
-const loadAsOfCheck = () => fetch('/data/asof-check.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null)
 
 export default function PortfolioPage() {
   const t = useT()
@@ -28,12 +28,11 @@ export default function PortfolioPage() {
   const setPage = useAppStore((s) => s.setPage)
   const ko = lang === 'ko'
   const [tab,setTab]=useState(()=>useAppStore.getState().tour?1:0)
-  const [check, setCheck] = useState(null)
-  useEffect(() => { let alive = true; loadAsOfCheck().then((c) => { if (alive) setCheck(c) }); return () => { alive = false } }, [])
+  const check=useReview()
   if (!data) return <PageShell><div className="page-loading">{t.loading}</div></PageShell>
   // 캠퍼스별 숫자: 확보 전력(계통 연결 용량) · AI 가동(고객 인수 포함) · 채굴 · 건설·시운전 · 계획 — 지금 고른 날짜 기준
   //   (채굴 열이 있어야 차일드레스처럼 채굴동이 남은 곳의 합이 확보 전력과 맞음)
-  const rows = data.sites.map((s) => ({ site: s, m: siteMetrics(s) }))
+  const rows = data.sites.map((s) => ({ site: s, m: siteMetrics(s), contracts:schedule(data,s) }))
   // 캠퍼스별 최근 소식: 표와 같은 순서, 지금 고른 달까지 소식이 있는 캠퍼스만
   //   제목의 'O월까지'는 기준일을 넘지 않음 (미래 날짜를 골라도 소식은 기준일까지의 실제 발표뿐)
   const news = rows.map(({ site: s }) => ({ site: s, items: siteNewsAt(s, month) })).filter((r) => r.items.length > 0)
@@ -63,13 +62,15 @@ export default function PortfolioPage() {
           <caption>{ko ? `캠퍼스별 · ${monthLabel(month, lang)} 기준 · 이름을 누르면 3D로 열림` : `By campus · as of ${monthLabel(month, lang)} · click a name to open it in 3D`}</caption>
           <thead><tr>
             <th>{ko ? '캠퍼스' : 'Campus'}</th><th>{ko ? '상태' : 'Status'}</th>
-            <th>{ko ? '확보 전력' : 'Secured'}</th><th>{t.kpi2.ai}</th><th>{ko ? '채굴' : 'Mining'}</th><th>{t.kpi2.building}</th><th>{t.kpi.planned}</th>
+            <th>{ko ? '확보 전력' : 'Secured'}</th><th>{ko?'인수분 / 전체 연간 추정':'Accepted / total per year'}</th><th>{t.kpi2.ai}</th><th>{ko ? '채굴' : 'Mining'}</th><th>{t.kpi2.building}</th><th>{t.kpi.planned}</th>
           </tr></thead>
-          <tbody>{rows.map(({ site: s, m }) => (
+          <tbody>{rows.map(({ site: s, m, contracts }) => (
             <tr key={s.id}>
               <td><button type="button" onClick={() => open(s.id)}><b>{pickName(s, lang)}</b><ArrowUpRight size={11} aria-hidden="true" /></button><small>{s.country} · {s.region}</small></td>
               <td><span className="pf-status"><i style={{ background: styleOf(s.status).color }} />{t.status[s.status]}</span></td>
               <td>{s.grid_mw ? fmtMw(s.grid_mw) : '—'}</td>
+              <td>{contracts.length?<button type="button" onClick={()=>{open(s.id);useAppStore.getState().setMode('revenue')}}>
+                {money(sumAnnual(contracts.filter(c=>c.accepted)))} / {money(sumAnnual(contracts))} ↗</button>:'—'}</td>
               <td>{m.ai ? fmtMw(m.ai) : '—'}</td>
               <td>{m.mining ? fmtMw(m.mining) : '—'}</td>
               <td>{m.building ? fmtMw(m.building) : '—'}</td>
@@ -82,8 +83,8 @@ export default function PortfolioPage() {
         </table>
       </div>
       <p className="page-note">{ko
-        ? '확보 전력 = 계통에 연결(또는 확보)한 용량. AI 가동에는 고객 인수 확인분 포함. 과거 날짜는 "그때 공개된 자료", 기준일 뒤는 회사 목표 기준의 전망입니다.'
-        : 'Secured = grid capacity connected or secured. AI live includes customer-accepted capacity. Past dates show what was public then; dates after the as-of date follow company targets.'}</p>
+        ? '연간 추정은 건물에 배정한 계약 기준입니다. — 표시는 산정 보류입니다. 확보 전력 = 계통에 연결(또는 확보)한 용량. AI 가동에는 고객 인수 확인분 포함. 과거 날짜는 "그때 공개된 자료", 기준일 뒤는 회사 목표 기준의 전망입니다.'
+        : 'Annual estimates use linked contracts. A dash marks unavailable values. Secured = grid capacity connected or secured. AI live includes customer-accepted capacity. Past dates show what was public then; dates after the as-of date follow company targets.'}</p>
       <PortfolioObserve sites={data.sites} month={month} restrictions={data.raw.restrictions} lang={lang} onOpen={open} />
       {news.length > 0 && <section className="pf-news" aria-labelledby="pf-news-title">
         <h3 id="pf-news-title">{ko ? `최근 소식 · ${newsUntil}까지` : `Recent news · through ${newsUntil}`}</h3>
@@ -94,6 +95,7 @@ export default function PortfolioPage() {
         ))}</div>
       </section>}
       </>}
+      <DataReview report={check} ko={ko}/>
     </PageShell>
   )
 }

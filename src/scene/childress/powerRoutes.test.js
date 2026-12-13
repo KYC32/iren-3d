@@ -9,9 +9,9 @@ import { campusOffset } from '../campusCamera.js'
 import { conductors, gridFrame, powerRoutes } from './powerRoutes.js'
 
 const data = buildInfra()
-function grid(date) {
+function grid(date,id='childress') {
   const month=toMonth(date)
-  const site=viewInfra(data,month).sites.find(s=>s.id==='childress')._raw
+  const site=viewInfra(data,month).sites.find(s=>s.id===id)._raw
   const {blocks,substation:sub,powerLine,flowTargets:targets}=campusStateAt(layoutCampus(site),site,month)
   const path=transmissionPath(powerLine.from,powerLine.to,x=>x < -20 ? .24 : 0)
   const wires=conductors(path)
@@ -38,8 +38,10 @@ describe('차일드레스 전력 연결',()=>{
     expect(powerRoutes(wires,sub,[]).flatMap(r=>r.points).every(p=>p[0]<=sub.x+1.2)).toBe(true)
   })
 
-  it.each(['2023-05','2026-11','2027-06','2029-08'])('%s 분기점에서 누적 거리가 일치하고 이웃 건물을 관통하지 않는다',date=>{
-    const {blocks,targets,runs}=grid(date)
+  it.each(['2023-05','2026-11','2026-12','2027-06','2029-08'].flatMap(date=>
+    viewInfra(data,toMonth(date)).sites.map(s=>[date,s.id])
+  ))('%s %s 분기점에서 누적 거리가 일치하고 이웃 건물을 관통하지 않는다',(date,id)=>{
+    const {blocks,targets,runs}=grid(date,id)
     expect(runs.filter(r=>r.buildingId)).toHaveLength(targets.length)
     const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]))
     for (const run of runs.slice(3)) {

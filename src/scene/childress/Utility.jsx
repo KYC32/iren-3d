@@ -31,12 +31,15 @@ export function Grid({path,line,sub,targets,reduced,t,showLabel}) {
   }
   return <group name="grid-connection">
     <group name="childress-transmission">
-      {path.towers.map(([x,z,y],i)=><Model key={i} position={[x,y,z]} shape={mast}/>)}
+      {path.towers.map(([x,z,y],i)=>line.flowActive
+        ? <Model key={i} position={[x,y,z]} shape={mast}/>
+        : <mesh key={i} position={[x,y,z]} geometry={mast}>
+          <meshStandardMaterial vertexColors transparent opacity={.32} depthWrite={false}/>
+        </mesh>)}
       {line.flowActive ? <Current wires={wires} sub={sub} targets={targets} reduced={reduced}/>
-        : line.energized ? wires.map((points,i)=><Line key={i} points={points} color="#526060" lineWidth={1.04}/>)
         : <Line points={wires[0]} color={PENDING_COLOR} lineWidth={2} dashed dashSize={.5} gapSize={.35}/>}
     </group>
-    <Substation Station={Station} sub={sub} t={t} showLabel={showLabel} onInspect={inspect}/>
+    <Substation Station={Station} sub={line.flowActive?sub:{...sub,status:"planned",dates:line.dates?.energized?{target:line.dates.energized}:line.dates}} t={t} showLabel={showLabel} onInspect={inspect}/>
     {/* Use the footprint as the tap target instead of individual lattice bars. */}
     <group visible={false} onPointerOver={e=>{e.stopPropagation();setHovered(true)}}
       onPointerOut={()=>setHovered(false)}

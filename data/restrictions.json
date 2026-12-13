@@ -1,11 +1,11 @@
 {
-  "checked": "2026-10-27",
+  "checked": "2026-12-13",
   "source": {
     "name": "US data center moratoria and local opposition (Miklian 2026)",
-    "url": "https://huggingface.co/datasets/miklia/us-data-center-moratoria-local-opposition/tree/aede5834e0f4add48f3f4eb22a62ec0c429f7396/replication",
+    "url": "https://huggingface.co/datasets/miklia/us-data-center-moratoria-local-opposition/tree/960b36b2eed62ef41dbc9cb4c8332b8469bf0a1a/replication",
     "license": "CC-BY-4.0",
     "attribution": "Miklian, Jason. 2026. \"US data center moratoria and local opposition: replication materials.\" CC BY 4.0.",
-    "coverage": "2017-01 ~ 2026-08"
+    "coverage": "2017-01 ~ 2026-10"
   },
   "sites": [
     {
@@ -14,8 +14,8 @@
       "county_fips": "48075",
       "state": "TX",
       "county_count": 0,
-      "state_count": 3,
-      "state_count_year": 3,
+      "state_count": 2,
+      "state_count_year": 2,
       "year": 2026,
       "nearest": {
         "jurisdiction": "Hill County",
@@ -32,8 +32,8 @@
       "county_fips": "48151",
       "state": "TX",
       "county_count": 0,
-      "state_count": 3,
-      "state_count_year": 3,
+      "state_count": 2,
+      "state_count_year": 2,
       "year": 2026,
       "nearest": {
         "jurisdiction": "Hill County",
@@ -50,8 +50,8 @@
       "county_fips": "48151",
       "state": "TX",
       "county_count": 0,
-      "state_count": 3,
-      "state_count_year": 3,
+      "state_count": 2,
+      "state_count_year": 2,
       "year": 2026,
       "nearest": {
         "jurisdiction": "Hill County",
@@ -116,6 +116,13 @@
       "ko": "주지사 당선인 Gina Hinojosa: 주민 보호 법이 생길 때까지 데이터센터를 멈추겠다고 발언. 취임 전이라 아직 효력 있는 조치는 아님",
       "en": "Governor-elect Gina Hinojosa says data centers will stop until laws protecting residents are in place. She has not taken office, so no order is in force yet",
       "source": "https://www.usatoday.com/story/news/nation/2026/11/05/texas-is-done-with-data-centers-until-further-notice-new-governor-says/92634485007/"
+    },
+    {
+      "state": "TX",
+      "date": "2026-12-10",
+      "ko": "ERCOT이 Batch Zero 감사 보고서를 제출했습니다. 개별 사업 결과는 별도 통지되며 스위트워터의 최종 분류는 아직 확인되지 않았습니다.",
+      "en": "ERCOT filed its Batch Zero audit report. Project results are communicated individually. Final classification for Sweetwater remains unconfirmed.",
+      "source": "https://www.ercot.com/services/comm/mkt_notices/M-A121026-01"
     }
   ]
 }

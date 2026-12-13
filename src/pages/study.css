@@ -43,3 +43,14 @@
   .study-pager button { font-size:12px; gap:2px }
   .study-example article { font-size:14px }
 }
+
+.edition .study-power{margin:40px auto 24px;max-width:900px}
+.edition .study-power h2{font-size:21px;letter-spacing:-.04em}
+.edition .study-power p{font-size:14px;line-height:1.75;color:var(--text-muted);max-width:68ch}
+.edition .study-power>div{display:grid;grid-template-columns:repeat(3,1fr);margin-top:18px;gap:12px}
+.edition .study-power button{appearance:none;background:none;color:inherit;font:inherit;border:0;border-top:2px solid #9ea49b;padding:14px 0;display:grid;gap:7px;text-align:left;font-size:15px}
+.edition .study-power button:nth-child(2){border-color:#70ad96}
+.edition .study-power button:last-child{border-color:var(--accent)}
+.edition .study-power small{font-size:12px;color:var(--text-muted)}
+.edition .study-power button:hover{color:var(--accent)}
+@media(max-width:600px){.edition .study-power>div{grid-template-columns:1fr;gap:2px}.edition .study-power button{display:flex;align-items:center;justify-content:space-between}}

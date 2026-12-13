@@ -1,5 +1,5 @@
 {
-  "checked": "2026-11-06",
+  "checked": "2026-12-13",
   "notes": [
     {
       "date": "2026-09-24",
@@ -152,6 +152,14 @@
       "en": "A Bloomberg report that Microsoft tightened oversight of Nebius, IREN and Nscale coincides with the Texas governor-elect's pause pledge. Results came after the close",
       "source": "https://www.reuters.com/business/microsoft-tightens-oversight-neocloud-data-center-projects-bloomberg-news-2026-11-05/",
       "source_name": "Reuters"
+    },
+    {
+      "date": "2026-11-06",
+      "scope": "company",
+      "ko": "전날 장 마감 뒤 FY27 1분기 매출 2억 2,800만 달러를 발표했습니다. 계약 ARR 달성 목표 시점은 2027년 1월로 조정했습니다.",
+      "en": "After the previous close, IREN reported $228M in FY27 Q1 revenue and moved the contracted ARR target to January 2027.",
+      "source": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000065/irenreportsq1-fy27result.htm",
+      "source_name": "IREN · SEC"
     }
   ]
 }

@@ -1,6 +1,8 @@
 # 차일드레스 3D 에셋 목록
 
-2026-12-13 · [캠퍼스](http://127.0.0.1:5186/#site=childress&surface=3d&sky=day)
+2026-12-13 · [캠퍼스](https://iren-3d.vercel.app/#site=childress&surface=3d&sky=day)
+
+제작 환경 전용 파일은 로컬 `output/iren-research-preview/`에 보관한다.
 
 [26개 모형 둘러보기](http://127.0.0.1:5186/output/iren-research-preview/childress.html) · [오프라인 HTML](../output/iren-research-preview/childress-offline.html) · [전체 목록 이미지](../output/iren-research-preview/childress-catalog.jpg)
 
@@ -47,7 +49,7 @@
 
 ## 해석과 검수 기준
 
-- 2026-11-06 자료 기준의 초기 화면에는 채굴동 5개 블록, Horizon 1~6, 공랭식 5개 블록, 미배정 부지 1개가 보인다. 화면의 블록은 전력 단위이며 건물 실측 동수를 뜻하지 않는다.
+- 2026-12-13 자료 기준의 초기 화면에는 채굴동 5개 블록, Horizon 1~6, 공랭식 5개 블록, 미배정 부지 1개가 보인다. 화면의 블록은 전력 단위이며 건물 실측 동수를 뜻하지 않는다.
 - 지형 높이·송전선 경로, 건물 상태·날짜, 단계 판정과 매출 계산은 기존 데이터에 따른다. 식생, 동물, 설비 모양·수·배치와 시공 장면은 공간을 이해하기 위한 모형이다.
 - 공정 근거가 없는 경우 특정 설비의 반입이나 운영을 암시하지 않는다. 설비가 보인다는 이유로 매출을 추가하지 않는다.
 - 주간·야간, 근접·전경, 건물 선택 및 내부 열기, 공정·매출 전환, 모바일과 동작 줄이기를 확인한다.

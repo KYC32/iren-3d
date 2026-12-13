@@ -2,7 +2,7 @@
 // restrictions.js — 지역 규제(데이터센터 유예·제한 조치) 계산 (순수 함수)
 // -------------------------------------------------------------
 // 자료: Miklian(2026) "US data center moratoria and local opposition" (CC BY 4.0, Hugging Face)
-//   미국 카운티·도시·부족 정부가 2017-01 ~ 2026-08 에 채택한 데이터센터 유예·제한 조치 목록
+//   미국 카운티·도시·부족 정부가 2017-01 ~ 2026-10 에 채택한 데이터센터 유예·제한 조치 목록
 // scripts/fetch-restrictions.mjs 가 이 함수로 부지마다 계산해 data/restrictions.json 에 적고,
 // 캠퍼스 패널(SiteRules.jsx)은 그 결과만 읽음 → 화면에는 계산 코드가 들어가지 않음
 // 제3자 연구 자료라 회사 발표가 아님 — 화면에도 그렇게 적음

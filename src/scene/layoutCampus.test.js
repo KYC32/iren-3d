@@ -134,11 +134,11 @@ describe('layoutCampus — 실제 사이트 데이터', () => {
     })
   }
 
-  it('Childress: 기준일에 Horizon 1 가동, Horizon 3 건설중(크레인), 채굴동 5블록 폐쇄중', () => {
-    const s = site('childress')
+  it('Childress: 기준일에 Horizon 1 인수, Horizon 3 건설중(크레인), 채굴동 5블록 폐쇄중', () => {
+    const s = viewInfra(infra,asOf).sites.find(s=>s.id==='childress')._raw
     const S = campusStateAt(layoutCampus(s), s, asOf)
     const h1 = S.blocks.find((b) => b.buildingId === 'horizon-1')
-    expect(h1.status).toBe('operating')
+    expect(h1.status).toBe('delivered')
     expect(S.blocks.find((b) => b.buildingId === 'horizon-3').status).toBe('under_construction')
     expect(S.blocks.filter((b) => b.buildingId === 'miners' && b.status === 'decommissioning')).toHaveLength(5)
     expect(S.cranes.length).toBeGreaterThan(0)

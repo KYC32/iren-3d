@@ -70,6 +70,13 @@ export const CAMPUS_LANDSCAPES = {
     terrain_ko: '부지 밖 땅의 높낮이와 등고선(5 m 간격)은 실측 지형 자료(Mapterhorn, 미국 USGS 3DEP)로 그렸습니다. 높이는 2배로 키웠고 부지 둘레 평균 고도를 기준으로 맞췄습니다.',
     terrain_en: 'Ground height and 5 m contours outside the site use measured terrain (Mapterhorn, USGS 3DEP), with height doubled and aligned to the average elevation around the site.',
   },
+  badajoz: {
+    ...scrub, mediterranean:true, trees:39, shrubs:62, relief:.38,
+    ground:'#d8c6a3', soil:'#c9a475', field:'#cdb878', foliage:['#737c4c','#828b55','#90945b'],
+    source:official('badajoz'),
+    notes_ko:'엑스트레마두라의 건조한 초지와 둥근 참나무 수관을 표현했습니다. 경계와 시설 배치는 개념도입니다.',
+    notes_en:'The grassland and rounded oak crowns evoke Extremadura. Parcel boundaries and facilities are illustrative.',
+  },
   // Redbank: iren.com 캠퍼스 페이지가 아직 없어 IREN 이 운영하는 지역 안내 사이트(redbankdatacentre.com.au)의 렌더를 참고
   redbank: {
     ...scrub, trees: 34, shrubs: 70, kangaroos: true, ground: '#d4c49c', soil: '#c2a77c', field: '#c9bc8a',

@@ -6,6 +6,7 @@
 // =============================================================
 import { useEffect, useMemo, useState } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
+import { results,money } from '../data/revenue.js'
 import PageShell from './PageShell.jsx'
 import StockChart from './StockChart.jsx'
 import DilutionSection from './DilutionSection.jsx'
@@ -79,6 +80,15 @@ export default function StockPage() {
             {c.sub && <span>{c.sub}</span>}
           </div>
         ))}
+      </div>
+      <div className="context-strip">
+        <span>{ko?'실적 발표일로 이동':'Jump to reported revenue'}</span>
+        {results.filter(r=>r.published<=st.date).map(r=><button key={r.end}
+          aria-pressed={highlight===r.published}
+          onClick={()=>{setShowEvents(true);setRange('ALL');useAppStore.getState().setPage('stock',r.published)}}>
+          {r.published}　{r.quarter} · {money(r.total)}
+        </button>)}
+        <button onClick={()=>useAppStore.getState().setPage('portfolio')}>{ko?'매출 구성':'Revenue mix'} ↗</button>
       </div>
       <div className="stock-controls">
         <div className="camera-mode" role="group" aria-label={t.stock.range}>

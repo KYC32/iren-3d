@@ -1,0 +1,48 @@
+{
+  "results": [
+    {
+      "quarter": "FY27 Q1",
+      "end": "2026-09",
+      "published": "2026-11-05",
+      "total": 228,
+      "cloud": 200,
+      "mining": 28,
+      "operatingArr": 1000,
+      "contractedFloor": 4000,
+      "source": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000065/irenreportsq1-fy27result.htm"
+    },
+    {
+      "quarter": "FY26 Q4",
+      "end": "2026-06",
+      "published": "2026-08-27",
+      "total": 137,
+      "cloud": 71,
+      "mining": 67,
+      "source": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000051/irenreportsfy26results.htm"
+    }
+  ],
+  "snapshots": [
+    {
+      "site": "sweetwater-1",
+      "date": "2026-05-01",
+      "deck": "https://iren.gcs-web.com/news-releases/news-release-details/iren-announces-successful-energization-sweetwater-1",
+      "checkpoints": {
+        "sw1-phase1": "2??????"
+      }
+    },
+    {
+      "site": "childress",
+      "date": "2026-11-05",
+      "deck": "https://iren.gcs-web.com/static-files/f80da6ea-9d04-489c-ba7f-52f4b38e6680#page=12",
+      "transcription": "https://www.soucebrain.com/",
+      "checkpoints": {
+        "horizon-1": "2222222",
+        "horizon-2": "2222110",
+        "horizon-3": "2222110",
+        "horizon-4": "2221100",
+        "horizon-5": "2110000",
+        "horizon-6": "2110000"
+      }
+    }
+  ]
+}

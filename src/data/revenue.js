@@ -2,31 +2,20 @@
 import { toMonth, monthKey } from './timeline.js'
 import { contractAllocations } from './hallEstimate.js'
 
-const sec = 'https://www.sec.gov/Archives/edgar/data/1878848/'
-export const results = [
-  { quarter: 'FY27 Q1', end: '2026-09', published: '2026-11-05', total: 228, cloud: 200, mining: 28,
-    operatingArr: 1000, contractedFloor: 4000, source: sec + '000187884826000065/irenreportsq1-fy27result.htm' },
-  { quarter: 'FY26 Q4', end: '2026-06', published: '2026-08-27', total: 137, cloud: 71, mining: 67,
-    source: sec + '000187884826000051/irenreportsfy26results.htm' },
-]
+import evidence from '../../data/revenue.json' with {type:'json'}
+export const results = evidence.results
 
 export const steps = [
   ['변전소','Substation'], ['부지·기초','Site & foundations'], ['골조·외장','Structure'],
   ['전기·네트워크','Power & network'], ['냉각','Cooling'], ['GPU 설치','GPU deployment'], ['고객 인수','Acceptance'],
 ]
-export const progressSource = {
-  date: '2026-11-05',
-  deck: 'https://iren.gcs-web.com/static-files/f80da6ea-9d04-489c-ba7f-52f4b38e6680#page=12',
-  transcription: 'https://www.soucebrain.com/',
+// Each dated record is a complete snapshot for the included buildings.
+// An unreported step (?) must never be interpreted as planned (0).
+export function progressAt(site,id,month) {
+  return evidence.snapshots.findLast(s=>s.site===site && toMonth(s.date)<=month && Object.hasOwn(s.checkpoints,id))
 }
-// Atlas transcription of the Q1 deck. Never backfill earlier snapshots or
-// extrapolate the seven checkpoints from a general construction status.
-const checkpoints = {
-  'horizon-1':'2222222', 'horizon-2':'2222110', 'horizon-3':'2222110',
-  'horizon-4':'2221100', 'horizon-5':'2110000', 'horizon-6':'2110000',
-}
-export function stages(site, id, month) {
-  return site === 'childress' && month >= toMonth(progressSource.date) ? checkpoints[id] ?? null : null
+export function stages(site,id,month) {
+  return progressAt(site,id,month)?.checkpoints[id] ?? null
 }
 export const knownMonth = data => Math.min(data.month, toMonth(data.as_of))
 export const latestReports = data => results.filter(r => toMonth(r.published) <= knownMonth(data))

@@ -1,7 +1,7 @@
 // =============================================================
 // RulesLayer — 실제 지도의 '지역 규제' 층 (켜고 끄는 단추 + 미국의 데이터센터 유예·제한 조치 점)
 // -------------------------------------------------------------
-// 자료: Miklian(2026) "US data center moratoria and local opposition" (CC BY 4.0) — 2017-01 ~ 2026-08 조치 531건
+// 자료: Miklian(2026) "US data center moratoria and local opposition" (CC BY 4.0) — 2017-01 ~ 2026-10 조치 646건
 //   public/data/restrictions-map.json (scripts/fetch-restrictions.mjs 가 판 고정 자료에서 만듦)
 //   점 색 = 지금 상태: 주황 = 유효 · 회색 = 철회·만료 · 남색 = 영구 규정으로 대체 · 연회색 = 상태 미확인
 //   캠퍼스 패널 '지역 규제' 칸의 숫자(카운티·주 건수)가 어디서 나왔는지 지도로 보여 줌 — 제3자 연구 자료, 회사 발표 아님
@@ -95,7 +95,7 @@ export default function RulesLayer({ map, lang }) {
   return <>
     {createPortal(
       <button type="button" className={`im3-toggle${on ? ' is-on' : ''}`} aria-pressed={on} onClick={() => setOn((v) => !v)}
-        title={ko ? '미국의 데이터센터 유예·제한 조치 (Miklian 2026 · CC BY 4.0, 2017-01 ~ 2026-08) — 주황 = 유효, 회색 = 철회·만료 · 회사 발표 아님' : 'US data center moratoria and restrictions (Miklian 2026 · CC BY 4.0, 2017-01 – 2026-08) — orange = in effect, grey = rescinded or expired · not company data'}>
+        title={ko ? '미국의 데이터센터 유예·제한 조치 (Miklian 2026 · CC BY 4.0, 2017-01 ~ 2026-10) — 주황 = 유효, 회색 = 철회·만료 · 회사 발표 아님' : 'US data center moratoria and restrictions (Miklian 2026 · CC BY 4.0, 2017-01 – 2026-10) — orange = in effect, grey = rescinded or expired · not company data'}>
         <Scale size={13} aria-hidden="true" />{ko ? '지역 규제' : 'Local rules'}
         {state === 'loading' && <small>…</small>}{state === 'error' && <small>{ko ? '불러오기 실패' : 'failed'}</small>}
       </button>, slot)}
