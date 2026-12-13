@@ -232,9 +232,9 @@
 .edition .context-strip button:last-child{margin-left:auto}
 .edition .news-body .news-chart-btn{margin-inline-start:8px}
 @media(max-width:600px){.edition .context-strip{gap:2px 12px}.edition .context-strip button:last-child{margin-left:0}.edition .context-strip button{min-height:42px}}
-.edition .contract-bar{margin:20px 0}
-.edition .contract-bar p{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
-.edition .contract-bar p span:first-child{color:var(--accent)}
-.edition .contract-bar>div{margin-top:10px;display:flex;height:8px;gap:2px}
-.edition .contract-bar i{background:#cddcd1}
-.edition .contract-bar i[data-accepted=true]{background:#16614c}
+.edition .annual-allocation{margin:20px 0}
+.edition .annual-allocation p{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+.edition .annual-allocation p span:first-child{color:var(--accent)}
+.edition .annual-allocation>div{margin-top:10px;display:flex;height:8px;gap:2px}
+.edition .annual-allocation i{background:#cddcd1}
+.edition .annual-allocation i[data-accepted=true]{background:#16614c}

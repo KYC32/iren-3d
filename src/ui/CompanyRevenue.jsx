@@ -27,7 +27,7 @@ export default function CompanyRevenue({data,lang}){
     {!!units.length&&<>
       <h3>{ko?'건물에 배정된 계약':'Contracts linked to buildings'} · {ko?'연간 추정':'Annual estimate'} {money(sumAnnual(units))}</h3>
       <p>{ko?'계약 총액을 기간과 공개 IT 용량에 따라 나눴습니다. 실적 및 전사 ARR과 합산하지 않습니다.':'Allocated by term and disclosed IT capacity. Keep separate from company ARR and reported revenue.'}</p>
-      <div className="contract-bar">
+      <div className="annual-allocation">
         <p><span>{ko?'인수·가동 확인분':'Accepted / live'} <b>{money(recognized)}</b></span>
         <span>{ko?'인수 전':'Pending'} <b>{money(planned)}</b></span></p>
         <div aria-hidden="true">{units.map(r=><i key={r.key} data-accepted={r.accepted} style={{flex:r.usdM}}/>)}</div>
