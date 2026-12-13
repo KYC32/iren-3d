@@ -1,3 +1,4 @@
+import RevenueDetail from './RevenueDetail.jsx'
 import { useEffect, useState, useRef, lazy, Suspense } from 'react'
 import { ChevronRight, Box, Map as MapIcon, ArrowUpRight, X } from 'lucide-react' // MapIcon: 자바스크립트 기본 Map 과 이름 겹침 방지
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
@@ -43,7 +44,9 @@ export default function CampusPanel(){
     const dy=e.clientY-start.y, dx=e.clientX-start.x
     if(Math.abs(dy)>32&&Math.abs(dy)>Math.abs(dx)){
       dragged.current=true
-      st.setCampusPanelCollapsed(dy>0)
+      if(dy<0&&!collapsed)setFull(true)
+      else if(dy>0&&full)setFull(false)
+      else st.setCampusPanelCollapsed(dy>0)
     }
   }
   useEffect(()=>{panel.current?.scrollTo({top:0})},[site?.id,detailTab,selectedZoneKey,selectedBuildingId])
@@ -52,16 +55,21 @@ export default function CampusPanel(){
   const rules=st.data.raw.restrictions?.sites.find(r=>r.site===site.id) // 지역 규제 요약 (미국 부지만 있음)
   const zones=customerZones(site,st.data.companies), zone=zones.find(z=>z.key===selectedZoneKey)
   const building=site.buildings.find(b=>b.id===selectedBuildingId), buildings=zone?.buildings??site.buildings
+  const heading=pickName(st.surface==='3d' && building ? building : site,lang)
   const claims=claimsAt(research,site.id,month,selectedBuildingId).filter(c=>!zone||zone.buildings.some(b=>b.id===c.building))
   const targets=milestonesAt(research,site.id,month,selectedBuildingId).filter(m=>!m.completion&&(!zone||zone.buildings.some(b=>b.id===m.building)))
   return <aside className={`site-panel panel campus-panel${collapsed?' is-collapsed':''}${full?' is-full':''}`} aria-label={ko?'캠퍼스 상세':'Campus details'}>
     <button className="campus-panel-handle" aria-label={ko?'설명 패널 손잡이':'Details panel handle'} title={ko?'누르거나 위아래로 끌어 펼치기·접기':'Tap or drag up/down to expand or collapse'} aria-expanded={!collapsed} aria-controls="campus-panel-content"
       onPointerDown={startDrag} onPointerUp={endDrag} onPointerCancel={()=>{gesture.current=null;dragged.current=false}}
       onClick={()=>{if(dragged.current){dragged.current=false;return}togglePanel()}}><span/></button>
-    <div className="campus-heading"><div className="campus-heading-title"><small>{site.country} / {site.region}</small><h2 title={pickName(site,lang)}>{pickName(site,lang)}</h2></div>
-      <div className="campus-heading-actions">{!collapsed&&<button className="panel-size" aria-expanded={full} onClick={()=>setFull(!full)}>{full?(ko?"요약":"Summary"):(ko?"크게":"Expand")}</button>}<button className="campus-panel-toggle" onClick={togglePanel} aria-label={panelAction} title={panelAction} aria-expanded={!collapsed} aria-controls="campus-panel-content"><ChevronRight size={15} aria-hidden="true"/><span>{collapsed?(ko?'펼치기':'Expand'):(ko?'접기':'Collapse')}</span></button><button className="close-small" onClick={st.requestGlobe} aria-label={ko?'캠퍼스 닫기':'Close campus'} title={ko?'캠퍼스 닫기':'Close campus'}><X size={14} aria-hidden="true"/></button></div>
+    <div className="campus-heading"><div className="campus-heading-title"><small>{site.country} / {site.region}</small><h2 title={heading}>{heading}</h2></div>
+      <div className="campus-heading-actions">{!collapsed&&<button className="panel-size" aria-expanded={full} onClick={()=>setFull(!full)}>{full?(ko?"요약":"Summary"):(ko?"크게":"Expand")}</button>}<button className="campus-panel-toggle" onClick={togglePanel} aria-label={panelAction} title={panelAction} aria-expanded={!collapsed} aria-controls="campus-panel-content"><ChevronRight size={15} aria-hidden="true"/><span>{collapsed?(ko?'펼치기':'Expand'):(ko?'접기':'Collapse')}</span></button><button className="close-small" onClick={st.surface==='3d'?togglePanel:st.requestGlobe} aria-label={st.surface==='3d'?panelAction:ko?'캠퍼스 닫기':'Close campus'} title={st.surface==='3d'?panelAction:ko?'캠퍼스 닫기':'Close campus'}><X size={14} aria-hidden="true"/></button></div>
     </div>
     <div id="campus-panel-content" className="campus-panel-body" ref={panel} hidden={collapsed}>
+    {building?.figure&&<Suspense fallback={<div style={{height:54}}/>}>
+      <FigureButton key={building.id} name={building.figure} lang={lang} building={building}/>
+    </Suspense>}
+    {st.surface==='3d'&&detailTab==='overview'&&<RevenueDetail site={site} building={building} zone={zone}/>}
     {/* 위치·근거 표시. 3D 화면이면 위치 표시 바로 옆에 작은 '지도에서 위치 보기' (같은 캠퍼스를 실제 지도 위에서)
         2026-10-27 사용자 결정: 예전 폭 전체 남색 막대 '실제 지도로'는 뺌 — 뒤로 가기(← · ×)처럼 읽혀 헷갈리고 칸에서 가장 무거웠음 */}
     <div className="research-badges"><span className="research-badge">{location.precise?(ko?'주소 위치 · 경계 미확인':'Address · boundary unverified'):(ko?'지역 위치 · 부지 미확인':'Regional location · parcel unverified')}</span>
@@ -70,11 +78,9 @@ export default function CampusPanel(){
     {/* 지도 화면에서는 3D 로 들어가는 큰 단추 (여기서 하는 다음 동작이라 그대로) */}
     {st.surface==='map'&&<button className="surface-switch" onClick={()=>st.setSurface('3d')}><Box size={14} aria-hidden="true"/>{ko?'3D 사업 구성도':'3D business diagram'}</button>}
     <div className="zone-switch">{zones.map(z=><button key={z.key} aria-pressed={z.key===selectedZoneKey} onClick={()=>st.selectZone(z.key)}><span className="customer-mark" aria-hidden="true"><CustomerLogo name={logoKeyOf(z.name)} size={16}/></span><span>{z.name}</span></button>)}{(building||zone)&&<button onClick={()=>{st.requestCampusHome();st.syncHash()}}>{ko?'선택 해제':'Clear'}</button>}</div>
-    {building&&<div className="selected-building"><b>{pickName(building,lang)}</b><span>{t.status[building.status]} · {building.lastReported ?? site.as_of}</span></div>}
-    {/* 고른 건물에 그림(전력 경로·홀 안·냉각수 길)이 있으면 바로 아래 단추 — 따로 불러오는 묶음 */}
-    {building?.figure&&<Suspense fallback={null}><FigureButton name={building.figure} lang={lang} label={ko?'이 건물 안 자세히 보기':'Look inside this building'}/></Suspense>}
+    {building&&st.surface==='map'&&<div className="selected-building"><b>{pickName(building,lang)}</b><span>{t.status[building.status]} · {building.lastReported ?? site.as_of}</span></div>}
     {/* 선택한 데이터홀: MW → GPU·랙·계약 기준 연 매출 (추정과 가정을 함께) */}
-    {building&&detailTab==='overview'&&<HallEstimateCard building={building}/>}
+    {building?.kind.startsWith('datahall')&&detailTab==='overview'&&<details className="hall-summary"><summary>{ko?'GPU와 랙 수 추정':'GPU and rack estimates'}</summary><HallEstimateCard building={building}/></details>}
     {/* 경관·출처 칸: 3D 화면에서만, 따로 불러옴 (ModelReference.jsx) */}
     {st.surface==='3d'&&<Suspense fallback={null}><ModelReference siteId={site.id} ko={ko}/></Suspense>}
     <div className="research-tabs" role="tablist" aria-label={ko?'상세 정보':'Detail tabs'}>{Object.entries(TABS).map(([key,names])=><button role="tab" key={key} id={`tab-${key}`} aria-controls="campus-tabpanel"  aria-selected={detailTab===key} onClick={()=>st.setDetailTab(key)}>{names[ko?0:1]}</button>)}</div>
@@ -88,7 +94,8 @@ export default function CampusPanel(){
         :(ko?'기준일까지의 상태는 마지막 확인 기록입니다. 목표일 경과만으로 가동으로 전환하지 않습니다. 일부 기존 수치는 원문 재검토가 필요합니다.':'Up to the as-of date, statuses follow reported records, not elapsed target dates. Some legacy figures still need source review.')}</p>
       {month<toMonth(site.as_of)&&<p className="research-note attention">{ko?'과거 공개일이 확인되지 않은 항목은 제외했습니다. 과거 기록이 불완전할 수 있습니다.':'Items without historical publication dates are excluded; historical coverage may be incomplete.'}</p>}
       {targets.length>0&&<button className="next-target" onClick={()=>st.setDetailTab('history')}><small>{ko?'다음 확인 목표':'Target to monitor'}</small><b>{targets[0].latest?.target} · {ko?targets[0].title_ko:targets[0].title_en}</b><span>{ko?'계획 이력 확인 →':'View plan history →'}</span></button>}
-      <h3>{zone?`${zone.name} · `:''}{ko?'건물·단계':'Buildings & phases'}</h3><div className="research-buildings">{buildings.map(b=><button key={b.id} className={b.id===selectedBuildingId?'selected':''} onClick={()=>st.selectBuilding(b.id,true)}><span className="dot" style={{background:styleOf(b.status).color}}/><span><b>{pickName(b,lang)}</b><small>{t.status[b.status]} · {b.evidenceReview==='verified'?(ko?'원문 확인':'Source reviewed'):(ko?'재검토 필요':'Needs review')}</small></span><strong>{b.it_mw?`${b.it_mw} IT`:b.disclosedMw?`~${b.disclosedMw} MW*`:b.gross_mw?`${b.gross_mw} MW`:'—'}</strong></button>)}</div>
+      {st.surface==='map'&&<><h3>{zone?`${zone.name} · `:''}{ko?'건물·단계':'Buildings & phases'}</h3><div className="research-buildings">{buildings.map(b=><button key={b.id} className={b.id===selectedBuildingId?'selected':''} onClick={()=>st.selectBuilding(b.id,true)}><span className="dot" style={{background:styleOf(b.status).color}}/><span><b>{pickName(b,lang)}</b><small>{t.status[b.status]} · {b.evidenceReview==='verified'?(ko?'원문 확인':'Source reviewed'):(ko?'재검토 필요':'Needs review')}</small></span><strong>{b.it_mw?`${b.it_mw} IT`:b.disclosedMw?`~${b.disclosedMw} MW*`:b.gross_mw?`${b.gross_mw} MW`:'—'}</strong></button>)}</div>
+      </>}
       {buildings.some(b=>b.disclosedMw)&&<p className="research-note">{ko?'* IT·총전력 기준 미명시. 용량 합계와 분리합니다.':'* IT/gross basis unspecified; excluded from typed capacity totals.'}</p>}
       {!buildings.length&&<p className="research-empty">{ko?'이 시점에 확인 가능한 건물 기록 없음':'No building records available at this date'}</p>}
       {/* 최근 소식: 보고 있는 달까지의 캠퍼스 소식 (지난 날짜를 보면 제목에 'O년 O월까지') · 캠퍼스 전체 소식이라 고객 구역을 고르면 숨김 */}

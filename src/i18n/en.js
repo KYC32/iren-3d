@@ -36,6 +36,7 @@ export default {
     gpu: 'GPU',
     target: 'Target',
     energized: 'Energized',
+    inspectGrid: 'Zoom to the power lines and substation',
     energizeTarget: 'Energization target', // not yet energized: "Energization target 2028"
     notEnergized: 'Not yet energized',     // when even the target date is unknown
     delivered: 'Delivered',

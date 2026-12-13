@@ -1,6 +1,6 @@
 // 상단 바: 제목·기준일 / 뒤로가기 / 하늘(낮·노을·밤·지금) / 공유 / 한영 토글 / ≡ 메뉴(갱신 기록)
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Languages, Zap, ListOrdered, Maximize2, Move, Rotate3D, Share2, Check, Sun, Sunset, Moon, Clock, Compass, Map as MapIcon, ChartLine, Newspaper, LayoutDashboard, Menu } from 'lucide-react'
+import { Box, ListOrdered, Share2, Check, Sun, Sunset, Moon, Clock, Map as MapIcon, ChartLine, Newspaper, LayoutDashboard, Menu } from 'lucide-react'
 import { localClock } from '../scene/sun.js'
 import { AI_LIGHT, MINER_LIGHT } from '../scene/nightColors.js'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
@@ -12,81 +12,43 @@ const AppMenu = lazy(() => import('./AppMenu.jsx'))
 
 export default function TopBar() {
   const t = useT()
-  const lang = useAppStore((s) => s.lang)
-  const data = useAppStore((s) => s.data)
-  const surface = useAppStore((s) => s.surface)
-  const view = useAppStore((s) => s.view)
+  const lang = useAppStore(s=>s.lang), ko=lang==='ko'
+  const page = useAppStore(s=>s.page)
+  const view = useAppStore(s=>s.view)
+  const surface = useAppStore(s=>s.surface)
   const site = useAppStore(selectSelectedSite)
-  const toggleLang = useAppStore((s) => s.toggleLang)
-  const requestGlobe = useAppStore((s) => s.requestGlobe)
-  const toggleSheet = useAppStore((s) => s.toggleCampusList)
-  const dragMode = useAppStore((s) => s.campusDragMode)
-  const setDragMode = useAppStore((s) => s.setCampusDragMode)
-  const page = useAppStore((s) => s.page)
-  const setPage = useAppStore((s) => s.setPage)
-  const inMap = !page // 지도·3D 화면일 때만 보이는 버튼들
-  const isHq = view === 'hq' // 시드니 본사 3D 화면 (본사 건물 + 경영진 발언)
-  const hq = data?.companies?.[0]?.hq
-  const campusLike = surface === '3d' && ((view === 'site' && site) || (isHq && hq)) // 돌려 보는 3D 화면 (하늘·회전·전체 보기 버튼)
-
-  return (
-    <header className="topbar panel">
-      <div className="brand">
-        {page ? (
-          <span className="brand-icon">{page === 'portfolio' ? <LayoutDashboard size={18} /> : page === 'stock' ? <ChartLine size={18} /> : <Newspaper size={18} />}</span>
-        ) : view === 'site' || isHq ? (
-          <button className="icon-btn" onClick={requestGlobe} aria-label={isHq ? (lang==='ko'?'지도로 돌아가기':'Back to map') : (lang==='ko'?'캠퍼스 목록으로':'Back to campuses')} title={isHq ? (lang==='ko'?'지도로 돌아가기':'Back to map') : (lang==='ko'?'캠퍼스 목록으로':'Back to campuses')}>
-            <ArrowLeft size={18} />
-          </button>
-        ) : (
-          <span className="brand-icon" aria-hidden="true">{/* 번개 = 전력: 전력을 먼저 확보하는 데이터센터 (IREN 로고의 초록·남색) */}<Zap size={17} fill="currentColor" strokeWidth={1.6} /></span>
-        )}
-        <div>
-          <div className="title">
-            {page ? t.nav[`${page}Title`] : view === 'site' && site ? pickName(site, lang) : isHq ? (lang==='ko'?'IREN 본사':'IREN HQ') : (lang==='ko'?'IREN 현장 리서치':'IREN Field Research')}
-          </div>
-          <div className="subtitle">
-            {page ? <>{t.nav[`${page}Sub`]}{page === 'portfolio' && data && <> · {t.asOf} {data.as_of}</>}</> : isHq && hq ? <>{lang==='ko'?`${hq.city_ko} · 공동 CEO · 경영진 발언`:`${hq.city_en} · Co-CEOs · Management statements`}</> : <>{view === 'site' && site ? `${site.region} · ${site.grid_operator}` : t.subtitle}{data && <> · {t.asOf} {data.as_of}</>}</>}
-          </div>
-        </div>
-      </div>
-      {/* 페이지 네비: 지도 | 현황 | 주가 | 뉴스 */}
-      <nav className="camera-mode page-nav" aria-label={t.nav.label}>
-        {[[null, MapIcon, t.nav.map], ['portfolio', LayoutDashboard, t.nav.portfolio], ['stock', ChartLine, t.nav.stock], ['news', Newspaper, t.nav.news]].map(([key, Icon, label]) => (
-          <button key={key ?? 'map'} aria-pressed={page === key} onClick={() => setPage(key)} aria-label={label} title={label}><Icon size={15} aria-hidden="true" /><span>{label}</span></button>
-        ))}
-      </nav>
-      <div className="top-actions">
-      {/* 하늘: 캠퍼스는 그 부지, 본사는 시드니의 현지 시각 */}
-      {inMap && campusLike && <SkyControl t={t} site={isHq ? { tz: hq.tz, lng: hq.lng } : site} hint={!isHq} />}
-      {inMap && campusLike && <div className="camera-mode" role="group" aria-label={t.campus.controls}>
-        <button aria-pressed={dragMode==='rotate'} aria-label={t.campus.rotateLabel} title={t.campus.rotateLabel} onClick={()=>setDragMode('rotate')}><Rotate3D size={15}/><span>{t.campus.rotate}</span></button>
-        <button aria-pressed={dragMode==='pan'} aria-label={t.campus.panLabel} title={t.campus.panLabel} onClick={()=>setDragMode('pan')}><Move size={15}/><span>{t.campus.pan}</span></button>
-      </div>}
-      {/* 전체 보기: 아이콘만 (이름은 마우스를 올리면 — title·aria-label). ≡ 메뉴가 들어갈 자리를 위해 글자를 뺌
-          (1200~1440px 3D 상단 바는 버튼이 꽉 차서, 글자가 있으면 제목이 두 줄로 접혔음) */}
-      {inMap && campusLike && <button className="lang-btn home-btn" onClick={() => useAppStore.getState().requestCampusHome()} aria-label={t.campus.home} title={t.campus.home}>
-        <Maximize2 size={15} aria-hidden="true" />
-      </button>}
-      {inMap && surface === 'map' && (
-        <button className="icon-btn sheet-btn" onClick={toggleSheet} aria-label={lang==='ko'?'캠퍼스 목록':'Campus list'} title={lang==='ko'?'캠퍼스 목록':'Campus list'}>
-          <ListOrdered size={17} />
-          <span className="sheet-label">{lang==='ko'?'캠퍼스':'Campuses'}{data && <b>{data.sites.length}</b>}</span>{/* 휴대폰에서만 보이는 글자 (지도 위 단추 대신) */}
-        </button>
-      )}
-      {/* 자동 투어: 처음 온 사람이 90초 안에 전체 그림을 보게 */}
-      {inMap && data && <button className="lang-btn tour-btn" onClick={() => useAppStore.getState().startTour()} aria-label={t.tour.startTitle} title={t.tour.startTitle}>
-        <Compass size={15} aria-hidden="true" /><span>{t.tour.start}</span>
-      </button>}
-      <div className="desktop-secondary"><ShareButton lang={lang} title={view === 'site' && site ? pickName(site, lang) : isHq ? 'IREN HQ' : 'IREN'} />
-      <button className="lang-btn" onClick={toggleLang} aria-label="language">
-        <Languages size={15} /> {t.langToggle}
-      </button>
-      </div>
-      <MenuButton t={t} lang={lang} title={view === 'site' && site ? pickName(site, lang) : isHq ? 'IREN HQ' : 'IREN'} />
-      </div>
-    </header>
-  )
+  const hq = useAppStore(s=>s.data?.companies[0]?.hq)
+  const active = page || (view==='hq'?'hq':surface)
+  const links = [
+    ['3d', Box, ko?'캠퍼스':'Campus','3D'], ['map',MapIcon,ko?'지도':'Map'],
+    ['portfolio',LayoutDashboard,ko?'사업 현황':'Business',ko?'현황':'Business'],
+    ['stock',ChartLine,ko?'주가':'Stock'],['news',Newspaper,ko?'뉴스·공시':'News & filings',ko?'뉴스':'News'],
+  ]
+  function visit(key){
+    const st=useAppStore.getState()
+    if(st.tour) st.stopTour()
+    if(key==='3d'){
+      if(st.surface==='3d' && site) st.setPage(null)
+      else st.enterSite3D(site?.id ?? 'childress')
+    } else if(key==='map') st.goGlobe()
+    else st.setPage(key)
+  }
+  return <header className="topbar panel">
+    <button className="wordmark" onClick={()=>useAppStore.getState().enterSite3D('childress')}>IREN<span>Research</span></button>
+    <nav className="sections" aria-label={ko?'주요 화면':'Sections'}>
+      {links.map(([key,Icon,label,short])=><button key={key} aria-current={active===key?'page':undefined} onClick={()=>visit(key)}>
+        <Icon size={18}/><span>{label}</span><small>{short??label}</small>
+      </button>)}
+    </nav>
+    <button className="study-nav" aria-current={active==='study'?'page':undefined} onClick={()=>visit('study')}>Study</button>
+    <div className="tools">
+      {active==='hq'&&hq&&<SkyControl t={t} site={hq} hint={false}/>}
+      {active==='map'&&<button className="map-list-key" onClick={()=>useAppStore.getState().toggleCampusList()}><ListOrdered size={17}/>{ko?'목록':'List'}</button>}
+      <ShareButton lang={lang} title={site?pickName(site,lang):'IREN'}/>
+      <button onClick={()=>useAppStore.getState().toggleLang()} aria-label="language">{ko?'EN':'한국어'}</button>
+      <MenuButton t={t} lang={lang} title={site?pickName(site,lang):'IREN'}/>
+    </div>
+  </header>
 }
 
 // ≡ 메뉴 단추: 자주 보지 않는 것(갱신 기록·데이터·출처)을 오른쪽 서랍에 숨겨 둠 — AppMenu.jsx
@@ -116,7 +78,7 @@ function MenuButton({ t, lang, title }) {
 // 하늘 모드 버튼: 낮 / 노을 / 밤 / 지금(그 부지의 현지 시각)
 //   밤·노을로 바꾸면 "불 켜진 건물 = 가동 중"이라는 읽는 법을 5초 동안 말풍선으로 알려 줌 (hint=false 면 안 띄움 — 본사 화면)
 const SKY_ITEMS = [['day', Sun], ['dusk', Sunset], ['night', Moon], ['live', Clock]]
-function SkyControl({ t, site, hint: withHint = true }) {
+export function SkyControl({ t, site, hint: withHint = true }) {
   const mode = useAppStore((s) => s.skyMode)
   const setMode = useAppStore((s) => s.setSkyMode)
   const now = useNow(20000) // 현지 시각 표시는 20초마다 갱신
@@ -161,7 +123,7 @@ function SkyControl({ t, site, hint: withHint = true }) {
 }
 
 // ms 마다 현재 시각을 새로 주는 훅 (시계 표시용)
-function useNow(ms) {
+export function useNow(ms) {
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), ms)

@@ -70,6 +70,7 @@ export default function StockPage() {
   ]
   return (
     <PageShell className="stock-page">
+      <h1>{ko?'주가':'Stock'}</h1>
       <div className="stock-stats">
         {cards.map((c) => (
           <div key={c.label} className={`stat${c.tone ? ` tone-${c.tone}` : ''}`}>

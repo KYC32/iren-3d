@@ -20,6 +20,7 @@ import { styleOf } from '../../data/statusStyle.js'
 import { splitByDistance, rackPlace } from '../horizonHall.js'
 import { loadHorizonModel, cloneParts, makeInstanced, slotMatrix } from '../buildings/horizonModel.js'
 import HallFlows, { FLOW_COLORS } from '../buildings/HallFlows.jsx'
+import { horizonCamera } from './horizonCamera.js'
 import './horizonViewer.css'
 
 const RACK_NEAR = 16   // 이 거리(m) 안의 랙은 확대용 틀
@@ -42,7 +43,7 @@ const ANCHORS = {
   pipes_primary: [10, 3.4, -16.9],  // 1차 배관 — 건물 남쪽 벽을 따라가는 본관 위 (세로관 때문에 가운데가 냉각기 사이로 감)
 }
 
-export default function HorizonViewer({ lang }) {
+export default function HorizonViewer({ lang, paused, onRack }) {
   const en = lang === 'en'
   const reduced = useReducedMotion()
   const [view, setView] = useState('hall')
@@ -61,7 +62,7 @@ export default function HorizonViewer({ lang }) {
   return (
     <div className="hz-viewer" aria-label={en ? 'Horizon hall 3D model' : 'Horizon 홀 3D 모형'}>
       <ViewerBoundary message={en ? 'Could not load the 3D model.' : '3D 모형을 불러오지 못했습니다.'}>
-        <Canvas shadows dpr={[1, 2]} camera={{ fov: 40, near: 0.1, far: 1500, position: VIEWS[1].pos }} gl={{ antialias: true }}>
+        <Canvas shadows frameloop={paused ? 'never' : 'always'} dpr={[1, 2]} camera={{ fov: 40, near: 0.1, far: 1500, position: VIEWS[1].pos }} gl={{ antialias: true }}>
           <color attach="background" args={['#e7edf3']} />
           <Lights />
           <Suspense fallback={null}>
@@ -74,10 +75,13 @@ export default function HorizonViewer({ lang }) {
       {/* 고른 부품 카드 */}
       {picked && (
         <div className="hz-viewer-card" role="status">
-          <button type="button" className="hz-viewer-x" onClick={() => setPicked(null)} aria-label={en ? 'Close' : '닫기'}><X size={14} aria-hidden="true" /></button>
+          <button type="button" className="hz-viewer-x" onClick={() => setPicked(null)} aria-label={en ? 'Close part details' : '부품 설명 닫기'}><X size={14} aria-hidden="true" /></button>
           <h3>{en ? picked.data.label_en : picked.data.label_ko}</h3>
           {picked.sub && <div className="hz-viewer-sub">{picked.sub}</div>}
           <p>{en ? picked.data.role_en : picked.data.role_ko}</p>
+          {picked.data === model?.racks && <button className="hz-rack-link" type="button" onClick={onRack}>
+            {en ? 'Explore the GPU and rack →' : 'GPU와 랙 분해도 보기 →'}
+          </button>}
           <div className="hz-viewer-basis">{en ? picked.data.basis_en : picked.data.basis_ko}</div>
         </div>
       )}
@@ -95,15 +99,15 @@ export default function HorizonViewer({ lang }) {
       {/* 시점 · 지붕 · 이름표 단추 */}
       <div className="hz-viewer-bar" role="toolbar" aria-label={en ? 'Views' : '시점'}>
         {VIEWS.map(({ id, ko, en: label, Icon }) => (
-          <button key={id} type="button" aria-pressed={view === id} onClick={() => { setView(id); if (id === 'aisle' || id === 'hall') setRoof(false) }}>
+          <button key={id} type="button" aria-label={en ? label : ko} aria-pressed={view === id} onClick={() => { setView(id); if (id === 'aisle' || id === 'hall') setRoof(false) }}>
             <Icon size={14} aria-hidden="true" /><span>{en ? label : ko}</span>
           </button>
         ))}
         <i className="hz-viewer-sep" aria-hidden="true" />
-        <button type="button" aria-pressed={roof} onClick={() => setRoof((r) => !r)}>
+        <button type="button" aria-label={en ? 'Roof' : '지붕'} aria-pressed={roof} onClick={() => setRoof((r) => !r)}>
           <House size={14} aria-hidden="true" /><span>{en ? 'Roof' : '지붕'}</span>
         </button>
-        <button type="button" aria-pressed={labels} onClick={() => setLabels((v) => !v)}>
+        <button type="button" aria-label={en ? 'Labels' : '이름표'} aria-pressed={labels} onClick={() => setLabels((v) => !v)}>
           <Tag size={14} aria-hidden="true" /><span>{en ? 'Labels' : '이름표'}</span>
         </button>
       </div>
@@ -141,6 +145,7 @@ function ViewerScene({ view, roof, labels, reduced, en, onPick, onReady }) {
   const parts = useMemo(() => cloneParts(model, { pickable: true }), [model])
   const controls = useRef()
   const first = useRef(true)
+  const aspect = useThree(s=>s.size.width / s.size.height)
   useEffect(() => {
     onReady(model)
     parts.status.forEach((m) => m.color.set(styleOf('operating').color))   // 확대 창은 가동 중인 홀 모습
@@ -148,13 +153,15 @@ function ViewerScene({ view, roof, labels, reduced, en, onPick, onReady }) {
   }, [model, parts, onReady])
   // 시점 단추 → 카메라 이동 (처음 한 번과 모션 감소 설정이면 바로, 아니면 부드럽게)
   useEffect(() => {
-    const v = VIEWS.find((x) => x.id === view)
+    const v = horizonCamera(VIEWS.find((x) => x.id === view),aspect)
     controls.current?.setLookAt(...v.pos, ...v.target, !first.current && !reduced)
     first.current = false
-  }, [view, reduced])
+  }, [view, reduced, aspect])
 
   // 누른 곳 → 부품 정보 (랙은 몇 줄 몇 번째인지까지)
   const pick = (e) => {
+    // Raycasting also reports meshes under hidden groups, e.g. the closed roof.
+    for (let parent=e.object;parent;parent=parent.parent) if (!parent.visible) return
     e.stopPropagation()
     let o = e.object
     if (o.userData.slotOf) {
@@ -167,7 +174,7 @@ function ViewerScene({ view, roof, labels, reduced, en, onPick, onReady }) {
 
   return (
     <>
-      <CameraControls ref={controls} makeDefault minDistance={1.2} maxDistance={260} maxPolarAngle={Math.PI * 0.49} smoothTime={0.35} />
+      <CameraControls ref={controls} makeDefault minDistance={1.2} maxDistance={420} maxPolarAngle={Math.PI * 0.49} smoothTime={0.35} />
       <mesh rotation-x={-Math.PI / 2} position-y={-0.06} receiveShadow>
         <planeGeometry args={[700, 700]} />
         <meshStandardMaterial color="#d8ccae" roughness={1} />
@@ -234,6 +241,17 @@ function ViewerRacks({ model, visible }) {
 }
 
 // ---------- 이름표: 부품 묶음의 위쪽 가운데 — 누르면 그 부품 카드 ----------
+// Html overlays move through the viewer edge on zoom. Remove partly clipped
+// buttons from both the picture and keyboard navigation until they fit again.
+function observeLabel(button) {
+  if (!button || typeof IntersectionObserver === 'undefined') return
+  const observer=new IntersectionObserver(entries=>{
+    button.style.visibility=entries.at(-1).intersectionRatio>=.995 ? 'visible' : 'hidden'
+  },{root:button.closest('.hz-viewer'),threshold:.995})
+  observer.observe(button)
+  return ()=>observer.disconnect()
+}
+
 function PartLabels({ model, roof, en, onPick }) {
   const items = useMemo(() => {
     const out = []
@@ -255,7 +273,7 @@ function PartLabels({ model, roof, en, onPick }) {
   }, [model])
   return items.filter((it) => !(roof && it.open)).map((it) => (
     <Html key={it.key} position={it.pos} center zIndexRange={[5, 0]}>
-      <button type="button" className="hz-viewer-label" onClick={() => onPick({ data: it.data, sub: it.key === 'racks' ? countText(model.slots.length, en) : countText(it.data.count, en) })}>
+      <button ref={observeLabel} type="button" className="hz-viewer-label" onClick={() => onPick({ data: it.data, sub: it.key === 'racks' ? countText(model.slots.length, en) : countText(it.data.count, en) })}>
         {en ? it.data.label_en : it.data.label_ko}
       </button>
     </Html>

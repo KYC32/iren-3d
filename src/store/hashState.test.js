@@ -88,3 +88,16 @@ describe('본사 화면 주소', () => {
     expect(buildHash({ card: 'promises' })).toBe('')
   })
 })
+
+describe('Study 공유 링크', () => {
+  it.each(['gpu','horizon','cooling','air','power','revenue'])('%s 자료와 보던 캠퍼스 복원', lesson => {
+    const state = { page:'study', lesson, site:'childress', surface:'3d', building:'horizon-2', mode:'revenue' }
+    expect(parseHash(buildHash(state))).toEqual(state)
+  })
+  it('다른 페이지나 등록되지 않은 자료는 lesson을 무시한다', () => {
+    expect(parseHash('#page=study&lesson=../file')).toEqual({ page:'study' })
+    expect(parseHash('#page=news&lesson=gpu')).toEqual({ page:'news' })
+    expect(buildHash({ page:'study', lesson:'other' })).toBe('#page=study')
+    expect(buildHash({ page:'stock', lesson:'gpu' })).toBe('#page=stock')
+  })
+})

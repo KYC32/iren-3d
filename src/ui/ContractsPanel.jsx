@@ -3,7 +3,7 @@
 // -------------------------------------------------------------
 // 투자자 질문: "계약이 실제 용량으로 얼마나 넘어갔나?" (계약 금액 → 매출이 나오는 속도)
 // 계약마다 금액·기간·계약 용량과, 연결된 건물들이 그 날짜에 어느 단계인지 막대로 보여 줍니다.
-//   초록 = 인수·가동(매출 단계) / 연두 = 시운전 / 주황 = 건설중 / 회색 = 계획
+//   초록 = 인수·가동(인수·가동) / 연두 = 시운전 / 주황 = 건설중 / 회색 = 계획
 // 타임라인을 움직이면 그 시점 기준으로 바뀝니다 (기준일 이후는 회사 목표 기준 전망). 그 날짜 뒤에 서명한 계약은 숨깁니다.
 // 맨 위 "계약 조건": 회사가 발표한 단가·회수 기간·선급금 (지표 중 show: 'contracts' 인 것, 발표 시점 이후에만)
 // =============================================================
@@ -55,7 +55,7 @@ const STAGES = [
 export default function ContractsPanel() {
   const data = useAppStore((s) => s.data)
   const lang = useAppStore((s) => s.lang)
-  const focusSiteOnMap = useAppStore((s) => s.focusSiteOnMap)
+  const enterSite3D = useAppStore((s) => s.enterSite3D)
   const ko = lang === 'ko'
   // 계약 목록: 지금 보고 있는 날짜까지 서명된 것만 (그 뒤에 맺은 계약은 그때 공개 전이라 숨김)
   const contracts = useMemo(() => signedContractsAt((data?.companies ?? []).flatMap((c) => c.contracts ?? []), data?.month), [data])
@@ -94,13 +94,18 @@ export default function ContractsPanel() {
                   {STAGES.filter(([key]) => k.stages[key] > 0).map(([key, status, l]) => (
                     <span key={key}><i style={{ background: styleOf(status).color }} />{l[ko ? 'ko' : 'en']} {k.stages[key]}</span>
                   ))}
-                  <strong>{ko ? `매출 단계 ${live}%` : `${live}% revenue-stage`}</strong>
+                  <strong>{ko ? `인수·가동 ${live}%` : `${live}% accepted / live`}{data.month>useAppStore.getState().asOfMonth&&(ko?' · 전망':' · target')}</strong>
                 </div>
                 {/* 연결된 캠퍼스로 이동 */}
                 {[...new Set(k.buildings.map((b) => b.siteId))].map((sid) => {
                   const site = data.sites.find((s) => s.id === sid)
                   return (
-                    <button key={sid} className="contract-site" onClick={() => focusSiteOnMap(sid)}>
+                    <button key={sid} className="contract-site" onClick={() => {
+                      enterSite3D(sid)
+                      const st=useAppStore.getState()
+                      st.setMode('revenue')
+                      st.selectZone(k.customer.toLowerCase())
+                    }}>
                       {pickName(site, lang)} · {k.buildings.filter((b) => b.siteId === sid).map((b) => pickName(b, lang)).join(', ')}
                     </button>
                   )

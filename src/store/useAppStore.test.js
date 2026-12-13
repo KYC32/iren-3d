@@ -182,6 +182,7 @@ describe('캠퍼스 클릭으로 3D 진입', () => {
     expect(state().mapCamera).toEqual(camera)
   })
   it('해당 날짜에 없는 캠퍼스는 진입하지 않음', () => {
+    window.location.hash = '#surface=map'
     state().setRaw(raw)
     state().enterSite3D('missing')
     expect(state().surface).toBe('map')
@@ -241,7 +242,7 @@ describe('캠퍼스 설명 패널 접기', () => {
     state().setCampusPanelCollapsed(false)
     expect(state()).toMatchObject({ selectedSiteId:'childress', selectedZoneKey:'microsoft', selectedBuildingId:'horizon-1', detailTab:'history' })
   })
-  it.each(['selectSite', 'enterSite3D', 'focusSiteOnMap'])('%s로 캠퍼스 선택 시 접힌 패널을 다시 표시', (action) => {
+  it.each(['selectSite', 'focusSiteOnMap'])('%s로 캠퍼스 선택 시 접힌 패널을 다시 표시', (action) => {
     state().setRaw(raw)
     state().enterSite3D('childress')
     state().setCampusPanelCollapsed(true)
@@ -265,6 +266,7 @@ describe('캠퍼스 설명 패널 접기', () => {
 describe('일정 탭에서 이동', () => {
   // 지도 화면(기본)에서 일정 항목을 누르면 3D 로 넘어가지 않고 지도가 그 캠퍼스로 이동해야 함
   it('지도 화면에선 그 시점·캠퍼스로 지도를 옮김', () => {
+    window.location.hash = '#surface=map'
     state().setRaw(raw)
     expect(state().surface).toBe('map')
     state().jumpTo(toMonth('2027-03'), 'childress')
@@ -311,7 +313,7 @@ describe('본사 3D 화면', () => {
   it("requestGlobe 로 나오면 지도 화면 (주소에서 hq 도 빠짐)", () => {
     state().setRaw(raw); state().enterHq3D(); state().requestGlobe()
     expect(state()).toMatchObject({ view: 'globe', surface: 'map' })
-    expect(window.history.replaceState).toHaveBeenLastCalledWith(null, '', '/')
+    expect(window.history.replaceState).toHaveBeenLastCalledWith(null, '', '#surface=map')
   })
   it("setMapRegion('HQ') 는 지도에서 시드니로만 (칸도 3D 도 열지 않음)", () => {
     state().setRaw(raw); state().setMapRegion('HQ')
@@ -386,14 +388,14 @@ describe('전환 종료와 모바일 건물 탐색', () => {
     expect(state().pending).toBeNull()
     expect(state().transitioning).toBe(false)
   })
-  it('모바일은 패널을 접고 진입하며 건물 선택으로 다시 펼치지 않는다', () => {
+  it('모바일은 패널을 접고 진입하며 건물 선택으로 상세를 연다', () => {
     window.innerWidth = 390
     state().setRaw(raw)
     state().enterSite3D('childress')
     expect(state().campusPanelCollapsed).toBe(true)
     state().selectBuilding('horizon-1', true)
     expect(state().selectedBuildingId).toBe('horizon-1')
-    expect(state().campusPanelCollapsed).toBe(true)
+    expect(state().campusPanelCollapsed).toBe(false)
     state().setCampusPanelCollapsed(false)
     state().selectBuilding('horizon-2', true)
     expect(state().campusPanelCollapsed).toBe(false)
@@ -426,3 +428,85 @@ describe('캠퍼스가 사라진 날짜로 이동했을 때 안내', () => {
 })
 // 투어 중 상태만 흉내 (실제 투어 대본은 필요 없음)
 function setTouring() { store.setState({ tour: { step: 0 } }) }
+
+describe('3D 리서치 탐색',()=>{
+  it('기본 진입은 차일드레스 현장, 캠퍼스 이동 후에도 패널을 접음',()=>{
+    state().setRaw(raw)
+    expect(state()).toMatchObject({surface:'3d',mode:'site',selectedSiteId:'childress',campusPanelCollapsed:true,skyMode:'live'})
+    state().setCampusPanelCollapsed(false)
+    state().enterSite3D('bundey')
+    expect(state()).toMatchObject({selectedSiteId:'bundey',campusPanelCollapsed:true})
+  })
+  it('과거 지도 링크와 매출 상세, 명시적인 지도 해시 복원',()=>{
+    state().setRaw(raw)
+    state().applyHash('#site=childress')
+    expect(state().surface).toBe('map')
+    state().applyHash('#site=childress&surface=3d&mode=revenue&building=horizon-2')
+    expect(state()).toMatchObject({mode:'revenue',selectedBuildingId:'horizon-2',campusPanelCollapsed:false})
+    state().applyHash('#surface=map')
+    expect(state()).toMatchObject({surface:'map',mode:'site',selectedSiteId:null})
+  })
+  it('모바일에서 타임라인과 상세가 겹치지 않으며 상세 닫기는 선택 보존',()=>{
+    window.innerWidth=390
+    state().setRaw(raw)
+    state().toggleTimeline()
+    expect(state().timelineOpen).toBe(true)
+    state().selectBuilding('horizon-2',true)
+    expect(state()).toMatchObject({timelineOpen:false,campusPanelCollapsed:false})
+    state().setCampusPanelCollapsed(true)
+    expect(state().selectedBuildingId).toBe('horizon-2')
+  })
+  it('주요 화면 이동은 브라우저 이력에 추가하고 시나리오는 공유 주소에서 제외',()=>{
+    window.history.pushState=vi.fn()
+    state().setRaw(raw)
+    state().setPage('portfolio')
+    expect(window.history.pushState).toHaveBeenCalledTimes(1)
+    state().setMonth(toMonth('2027-02'))
+    state().enterSite3D('childress')
+    state().editScenario('trial',{delay:3})
+    state().setMode('revenue')
+    expect(window.history.replaceState).toHaveBeenLastCalledWith(null,'','#date=2027-02&site=childress&surface=3d&mode=revenue')
+    expect(state().page).toBeNull()
+  })
+})
+
+describe('Study와 건물 탐색', () => {
+  it('Study에서 자료를 바꾸고 캠퍼스로 돌아가도 건물과 날짜를 유지한다', () => {
+    window.location.hash = '#site=childress&surface=3d&building=horizon-1&date=2026-10'
+    state().setRaw(raw)
+    state().setPage('study')
+    state().setLesson('horizon')
+    state().setLesson('cooling')
+    expect(state().lesson).toBe('cooling')
+    state().setPage(null)
+    expect(state()).toMatchObject({ page:null, lesson:null, selectedSiteId:'childress',
+      surface:'3d', selectedBuildingId:'horizon-1', month:toMonth('2026-10'), campusPanelCollapsed:false })
+    state().setLesson('power')
+    expect(state().lesson).toBeNull()
+  })
+  it('직접 연 자료는 닫으면 목록을 표시한다', () => {
+    window.location.hash = '#page=study&lesson=gpu'
+    state().setRaw(raw)
+    expect(state().lesson).toBe('gpu')
+    state().setLesson(null)
+    expect(window.history.replaceState).toHaveBeenLastCalledWith(null, '', '#page=study')
+  })
+  it('첫 자료만 방문 기록을 추가하고 다음 자료에서도 뒤로 한 번에 목록을 연다', () => {
+    window.history.pushState = vi.fn()
+    window.history.back = vi.fn()
+    window.location.hash = '#page=study'
+    state().setRaw(raw)
+    state().setLesson('horizon')
+    expect(window.history.pushState).toHaveBeenCalledWith({fromStudy:true}, '', '#page=study&lesson=horizon')
+    window.history.state = {fromStudy:true}
+    state().setLesson('cooling')
+    expect(window.history.pushState).toHaveBeenCalledTimes(1)
+    state().setLesson(null)
+    expect(window.history.back).toHaveBeenCalledOnce()
+    state().applyHash('#page=study')
+    expect(state()).toMatchObject({page:'study',lesson:null})
+    state().applyHash('#page=study&lesson=revenue')
+    state().enterSite3D('childress')
+    expect(state()).toMatchObject({ page:null, lesson:null, selectedSiteId:'childress' })
+  })
+})

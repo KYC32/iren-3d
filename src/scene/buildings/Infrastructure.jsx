@@ -11,13 +11,15 @@ import { fmtMw } from '../geo.js'
 import { energizeLabel } from '../../data/format.js'
 import { POWER_FLOW_COLOR } from '../powerFlow.js'
 import { useReducedMotion } from '../useReducedMotion.js'
+import { vehicleGeometry, vehicleMaterial, deliveryLights } from '../vehicles.js'
 import { nightMaterials } from '../nightLights.js'
 import { partOf } from '../mergeStatic.js'
 import MergedParts from '../MergedParts.jsx'
 
 // ---------- 변전소 ----------
-export function Substation({ sub, t, showLabel = true, children }) {
+export function Substation({ Station, sub, t, showLabel = true, onInspect, children }) {
   const energized = sub.status === 'energized'
+  const Tag = onInspect ? 'button' : 'div'
   const accent = energized ? styleOf('operating').color : PENDING_COLOR
   const ghost = !energized
   const mat = (color) => (
@@ -25,6 +27,7 @@ export function Substation({ sub, t, showLabel = true, children }) {
   )
   return (
     <group position={[sub.x, 0, sub.z]}>
+      {Station ? <Station energized={energized}/> : <>
       {/* 자갈 패드 */}
       <mesh position={[0, 0.05, 0]} receiveShadow>
         <boxGeometry args={[sub.w, 0.1, sub.d]} />
@@ -54,14 +57,16 @@ export function Substation({ sub, t, showLabel = true, children }) {
         <boxGeometry args={[0.14, 0.14, 3.7]} />
         {mat('#8f99b3')}
       </mesh>
+      </>}
       {children}
       {/* 라벨: 통전 완료면 전압·용량, 아니면 노란 "통전 예정" */}
       {showLabel && <CampusLabel position={[0, 3.6, 0]} priority={20}>
-        <div className={`tag ${energized ? '' : 'tag-pending'}`}>
+        <Tag className={`tag ${energized ? '' : 'tag-pending'}${onInspect ? ' bld-label' : ''}`}
+          onClick={onInspect} title={onInspect ? t.panel.inspectGrid : undefined}>
           {energized
             ? `${sub.voltage ? sub.voltage + ' · ' : ''}${fmtMw(sub.mw)}`
             : energizeLabel(sub, t)}
-        </div>
+        </Tag>
       </CampusLabel>}
     </group>
   )
@@ -124,7 +129,8 @@ export function ReceivingBay({ bay }) {
 
 // ---------- 납품 트럭 (GPU 납품 예정) ----------
 // 경로(path)를 일정 속도로 달려 하역 지점에 멈췄다가 다시 처음부터 반복합니다.
-export function Truck({ truck, index, lang }) {
+export function Truck({ truck, index, lang, routeFor }) {
+  const dock = useMemo(() => truck.targetBuildingId ? null : routeFor?.(truck.path), [truck, routeFor])
   const ref = useRef()
   const reducedMotion = useReducedMotion() // 모션 감소 설정 (설정을 바꾸면 바로 반영)
   const { segs, total } = useMemo(() => {
@@ -143,39 +149,31 @@ export function Truck({ truck, index, lang }) {
   const PAUSE = 2.5
   useFrame(({ clock }) => {
     if (!ref.current || total === 0) return
+    if (dock) {
+      const pose = dock.pose(clock.elapsedTime, index, reducedMotion)
+      ref.current.position.set(pose.x, pose.y, pose.z)
+      ref.current.rotation.y = pose.angle
+      return
+    }
     const cycle = total / SPEED + PAUSE
     const t = reducedMotion ? cycle * ((index + 1) / (index + 2)) : (clock.elapsedTime + index * 3.3) % cycle
     const dist = Math.min(total, t * SPEED)
     const seg = segs.find((s) => dist <= s.start + s.len) ?? segs[segs.length - 1]
     const k = seg.len ? (dist - seg.start) / seg.len : 1
-    ref.current.position.set(seg.ax + (seg.bx - seg.ax) * k, 0, seg.az + (seg.bz - seg.az) * k)
+    // 도로 윗면은 .03, 공용 하역장은 .07. 진입 구간에서 두 높이를 잇는다.
+    const y = seg === segs[0] ? .03 : .03 + ((truck.targetBuildingId ? 0 : .07) - .03) * k
+    ref.current.position.set(seg.ax + (seg.bx - seg.ax) * k, y, seg.az + (seg.bz - seg.az) * k)
     ref.current.rotation.y = Math.atan2(seg.bx - seg.ax, seg.bz - seg.az)
   })
 
   const d = truck.delivery
   return (
     <group ref={ref}>
-      {/* 운전석 */}
-      <mesh position={[0, 0.55, 1.15]} castShadow>
-        <boxGeometry args={[1, 0.85, 0.8]} />
-        <meshStandardMaterial color="#2f6bed" roughness={0.5} />
-      </mesh>
-      {/* 밤 전조등 (낮에는 재질이 꺼져 있음) */}
-      {[-0.32, 0.32].map((x) => (
-        <mesh key={x} position={[x, 0.36, 1.56]} material={nightMaterials().headlight} raycast={() => null}>
-          <boxGeometry args={[0.2, 0.12, 0.04]} />
-        </mesh>
-      ))}
-      {/* 컨테이너 (노랑 = 납품 예정) */}
-      <mesh position={[0, 0.7, -0.35]} castShadow>
-        <boxGeometry args={[1.05, 1.05, 2.1]} />
-        <meshStandardMaterial color={PENDING_COLOR} roughness={0.6} />
-      </mesh>
-      {/* 바퀴 */}
-      {[[-0.5, 1.1], [0.5, 1.1], [-0.5, -0.9], [0.5, -0.9]].map(([wx, wz], i) => (
-        <mesh key={i} position={[wx, 0.2, wz]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.2, 0.2, 0.15, 10]} />
-          <meshStandardMaterial color="#3a4256" />
+      <mesh name="delivery" geometry={vehicleGeometry('delivery')} material={vehicleMaterial}
+        castShadow receiveShadow raycast={() => null} />
+      {deliveryLights.map(position => (
+        <mesh key={position[0]} position={position} material={nightMaterials().headlight} raycast={() => null}>
+          <boxGeometry args={[.104, .049, .009]} />
         </mesh>
       ))}
       <CampusLabel position={[0, 2, 0]} priority={0} hideOnOverlap>

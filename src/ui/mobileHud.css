@@ -64,8 +64,8 @@
    투명한 ::after 로 누를 수 있는 영역만 높이 44px 로 넓힘 */
 @media (max-width:767px), (max-width:1100px) and (pointer:coarse) {
   /* zone-badge 는 이미 position:absolute 라 그대로 둠 (::after 의 기준 상자가 됨) */
-  .building-signal, .bld-label, .bld-figure, .hz-note-zoom, .kpi-sub a { position:relative; }
-  .building-signal::after, .bld-label::after, .bld-figure::after, .hz-note-zoom::after, .kpi-sub a::after, .zone-badge::after {
+  .building-signal, .bld-label, .kpi-sub a { position:relative; }
+  .building-signal::after, .bld-label::after, .kpi-sub a::after, .zone-badge::after {
     content:''; position:absolute; left:-4px; right:-4px; top:50%; height:44px; transform:translateY(-50%);
   }
 }

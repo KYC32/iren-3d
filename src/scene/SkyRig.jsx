@@ -18,12 +18,12 @@ import { useReducedMotion } from './useReducedMotion.js'
 
 // 팔레트: [낮, 노을, 밤]
 const PAL = {
-  key: ['#fff5e8', '#ffb07a', '#a9bdf2'], keyI: [2.5, 1.9, 0.75],   // 해(밤엔 달)빛 — 밤 0.55→0.75: 건물 윤곽이 보이게
-  amb: ['#ffffff', '#ffe0c4', '#7d8fcc'], ambI: [0.45, 0.4, 0.3],   // 전체를 고르게 밝히는 빛 — 밤 0.16→0.3
-  sky: ['#edf4ff', '#ffd6b8', '#36467a'],                            // 반구광: 위(하늘) 쪽 색
+  key: ['#fff5e8', '#ffb07a', '#a9bdf2'], keyI: [2.5, 1.9, 1.05],   // 해(밤엔 달)빛 — 밤 0.55→0.75: 건물 윤곽이 보이게
+  amb: ['#ffffff', '#ffe0c4', '#7d8fcc'], ambI: [0.45, 0.4, 0.5],   // 전체를 고르게 밝히는 빛 — 밤 0.16→0.3
+  sky: ['#edf4ff', '#ffd6b8', '#6a80a4'],                            // 반구광: 위(하늘) 쪽 색
   ground: ['#9ca9b4', '#a8948a', '#1b2335'], hemiI: [0.7, 0.6, 0.55], // 반구광: 아래(땅) 쪽 색 — 밤 0.42→0.55
   fill: ['#d9e8ff', '#c9c6ee', '#7f95d6'], fillI: [0.45, 0.3, 0.2],   // 반대편 보조광 — 밤 0.12→0.2
-  bg: [null, '#f4cdb4', '#121b31'],                                  // 배경: 낮은 부지별 색(prop)
+  bg: [null, '#f4cdb4', '#202e3c'],                                  // 배경: 낮은 부지별 색(prop)
 }
 const C = (hex) => new Color(hex)
 const palColors = Object.fromEntries(Object.entries(PAL).filter(([k]) => !k.endsWith('I')).map(([k, v]) => [k, v.map((x) => x && C(x))]))
@@ -100,6 +100,7 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
     SKY.bg = tmp
   }, -1)
 
+  const resolution = !record && window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048
   return (
     <>
       <ambientLight ref={amb} intensity={PAL.ambI[0]} />
@@ -112,7 +113,7 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
         intensity={PAL.keyI[0]}
         color={PAL.key[0]}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[resolution, resolution]}
         shadow-camera-left={-shadowSpan}
         shadow-camera-right={shadowSpan}
         shadow-camera-top={shadowSpan}

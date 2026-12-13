@@ -21,7 +21,7 @@ const forest = {
 const official = slug => `https://iren.com/data-centers/${slug}`
 export const CAMPUS_LANDSCAPES = {
   childress: {
-    ...texas, source: official('childress'),
+    ...texas, source: official('childress'), prairie: true, soil: '#c4a886', field: '#b0ba85',
     notes_ko: '차일드레스 항공사진의 평탄한 흙빛 부지와 마른 초지, 낮은 수목 군락을 반영했습니다.',
     notes_en: 'Flat earth-toned terrain, dry grassland and clusters of low trees follow Childress aerial imagery.',
     terrain_ko: '부지 밖 땅의 높낮이와 등고선(2.5 m 간격)은 실측 지형 자료(Mapterhorn, 미국 USGS 3DEP)로 그렸습니다. 높이는 2배로 키웠습니다.',
@@ -176,7 +176,11 @@ export function landscapePlants(siteId, side, roadZ, powerZ, profile) {
         : type !== 0 ? null : profile.mesquite ? 'mesquite' : profile.maples && added % 5 === 0 ? 'maple'
         : profile.type === 'forest' && (!profile.mixed || added % 4 !== 0) ? 'conifer' : 'broadleaf'
       const palette = species === 'maple' ? profile.mapleFoliage : profile.foliage
-      plants.push({ type, species, x, z, y: terrainHeight(x, z, side, profile.relief), scale, angle: random() * Math.PI * 2, color: palette[Math.floor(random() * palette.length)] })
+      // Keep the canopy behind the incoming lines clear of the tower tops in
+      // the Childress close-up, without reseeding the rest of the pasture.
+      const behindLine = siteId === 'childress' && type === 0 && x < -half && z < powerZ
+      const plantZ = behindLine ? Math.min(z, powerZ - 5.2) : z
+      plants.push({ type, species, x, z: plantZ, y: terrainHeight(x, plantZ, side, profile.relief), scale, angle: random() * Math.PI * 2, color: palette[Math.floor(random() * palette.length)] })
       added++
     }
   }

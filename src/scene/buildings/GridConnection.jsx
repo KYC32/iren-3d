@@ -3,8 +3,8 @@
 // -------------------------------------------------------------
 // 송전탑 3개와 전선, 그리고 변전소를 함께 그립니다.
 //   - 통전(energized) 완료: 실선 / 아직이면: 대기색 점선
-//   - 통전이 "보도로 확인된" 경우(flowActive)에만 전선 위로 빛 알갱이가 흘러가고,
-//     변전소 위 신호등이 알갱이 도착에 맞춰 반짝임
+//   - 통전이 보도로 확인된 경우(flowActive)에만 전력 흐름을 그림.
+//     차일드레스는 송전선에서 건물까지 하나로 이어지는 빛을 사용.
 //   - 흐름 속도는 장식일 뿐 MW·사용률을 뜻하지 않음 (계산은 powerFlow.js)
 // =============================================================
 import { useMemo, useRef } from 'react'
@@ -86,12 +86,14 @@ function SubstationSignal({ active, length, reducedMotion }) {
 
 // line: 송전선 정보 (from·to 좌표, energized: 통전 완료, flowActive: 통전이 보도로 확인됨)
 // sub: 변전소 정보, t: 번역 문구 묶음(Substation 에 그대로 전달), showLabel: 변전소 이름표 표시 여부
-export default function GridConnection({ line, sub, t, showLabel, groundAt }) {
+export default function GridConnection({ assets, line, sub, targets, t, showLabel, groundAt }) {
   const [fx,fz]=line.from, [tx,tz]=line.to
   // 좌표 숫자가 바뀔 때만 송전탑·전선 경로를 다시 계산
   const path=useMemo(()=>transmissionPath([fx,fz],[tx,tz],groundAt),[fx,fz,tx,tz,groundAt])
   const reducedMotion=useReducedMotion()
   const active=line.flowActive
+  if (assets) return <assets.Grid path={path} line={line} sub={sub} targets={targets}
+    reduced={reducedMotion} t={t} showLabel={showLabel}/>
   return <group name="grid-connection">
     {/* 송전탑: 위로 갈수록 가늘어지는 기둥 + 가로대 */}
     {path.towers.map(([x,z,y],i)=><group key={i} position={[x,y,z]}>

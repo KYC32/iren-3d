@@ -1,63 +1,66 @@
-// =============================================================
-// FigureDialog — 그림 페이지(public/figures/<이름>.<ko|en>.html)를 대화상자로 보여 줌
-//   그림은 scripts/anatomy 가 만든 정적 페이지라 앱 번들과 섞이지 않고, 열려 있을 때만 iframe 을 둠
-//   (닫으면 iframe 을 지워 그림의 움직임도 멈춤). 캠퍼스 패널 단추와 3D 건물 클릭이 함께 씀
-//   3D 모형 확대 창이 등록된 그림(figureViewers.js — 3D 화면에서만)은 머리줄에 "그림 | 3D 모형" 탭
-// =============================================================
-import { Suspense, useEffect, useRef, useState } from 'react'
+// Study and the campus panel share a single viewer. Heavy models only load on demand.
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Box, PencilRuler, X } from 'lucide-react'
-import { figureViewer } from './figureViewers.js'
 import './figureDialog.css'
 
-// 그림마다 대화상자 제목 (그림 이름은 데이터의 figure 값)
-export const FIGURES = {
-  'power-block': { ko: '세그먼트 1칸(2.5MW)의 전력 경로 · 공랭 홀 안', en: 'Inside one 2.5MW segment · power path and air-cooled hall' },
-  'horizon-hall': { ko: 'Horizon 액체냉각 홀 · 전기와 냉각수가 도는 길', en: 'Horizon liquid-cooled hall · power and coolant paths' },
-  'sweetwater-1': { ko: '스위트워터 1 · 변전소에서 액체냉각 홀까지', en: 'Sweetwater 1 · from substation to liquid-cooled hall' },
+const HorizonViewer = lazy(() => import('../scene/viewer/HorizonViewer.jsx'))
+const rackEn = new URL('../../scripts/anatomy/rack/rack-light.html', import.meta.url).href
+
+const titles = {
+  rack: ['GPU와 서버 랙', 'GPU and server rack'],
+  'power-block': ['매켄지 · 공랭식 데이터홀', 'Mackenzie · Air-cooled hall'],
+  'horizon-hall': ['Horizon · 액체냉각 데이터홀', 'Horizon · Liquid-cooled hall'],
+  'sweetwater-1': ['스위트워터 1 · 변전소와 송전망', 'Sweetwater 1 · Grid and substation'],
+  revenue: ['공정과 매출', 'Construction and revenue'],
 }
 
-// view = 그림 페이지를 어떤 보기로 열지 (주소 끝 #view, 예: 'obs' = 전력 경로 그림의 9/23 관찰 보기). 없으면 기본 보기
-// mode·onMode = "그림 | 3D 모형" 탭 (FigureLayer 처럼 바깥에서 쥐면 그 값, 아니면 이 대화상자가 스스로 기억)
-export default function FigureDialog({ name, lang, view, mode, onMode, onClose }) {
+// Preserve the current camera and selection while a rack is being inspected.
+function HallModel({ lang }) {
+  const [rackOpen, setRackOpen] = useState(false)
+  return <>
+    <HorizonViewer lang={lang} paused={rackOpen} onRack={() => setRackOpen(true)} />
+    <FigureDialog name={rackOpen ? 'rack' : null} lang={lang} onClose={() => setRackOpen(false)} />
+  </>
+}
+
+export default function FigureDialog({ name, lang, view, mode, onMode, onClose, heading, children, footer }) {
   const ko = lang === 'ko'
   const dialog = useRef(null)
-  const [ownMode, setOwnMode] = useState(null)
-  useEffect(() => setOwnMode(null), [name])   // 다른 그림을 열면 그림 보기부터
-  // name 이 생기면 열고, 없어지면 닫음 (Esc·닫기 단추로 닫히면 onClose 로 알려 줌)
   useEffect(() => {
     const d = dialog.current
-    if (!d) return
     if (name && !d.open) d.showModal()
     if (!name && d.open) d.close()
   }, [name])
-  const Viewer = name ? figureViewer(name) : null   // 3D 모형 확대 창 (등록된 그림만, 탭을 누를 때 받음)
-  const show3d = Boolean(Viewer) && (onMode ? mode : ownMode) === '3d'
-  const setMode = onMode ?? setOwnMode
-  const src = name ? `/figures/${name}.${ko ? 'ko' : 'en'}.html${view ? `#${view}` : ''}` : ''
-  const title = name ? (FIGURES[name]?.[ko ? 'ko' : 'en'] ?? name) : ''
+  const hall = name === 'horizon-hall'
+  const show3d = hall && mode === '3d'
+  const src = name === 'rack' ? (ko ? '/rack.html' : rackEn)
+    : name && !show3d && !children ? `/figures/${name}.${ko ? 'ko' : 'en'}.html${view ? '#' + view : ''}` : null
+  const title = heading ?? titles[name]?.[ko ? 0 : 1] ?? name
   return (
-    <dialog ref={dialog} className="facts-figure" aria-label={title} onCancel={onClose} onClose={onClose}>
+    <dialog ref={dialog} className="facts-figure" aria-label={title} onCancel={e => { e.preventDefault(); e.stopPropagation(); onClose() }}>
       <div className="facts-figure-head">
         <b>{title}</b>
-        {Viewer && (
-          <div className="facts-figure-tabs" role="tablist" aria-label={ko ? '보기' : 'View'}>
-            <button type="button" role="tab" aria-selected={!show3d} onClick={() => setMode('figure')}>
-              <PencilRuler size={13} aria-hidden="true" />{ko ? '그림' : 'Drawing'}
+        {hall && (
+          <div className="facts-figure-tabs" role="group" aria-label={ko ? '보기' : 'View'}>
+            <button type="button" aria-pressed={show3d} onClick={() => onMode('3d')}>
+              <Box size={15} aria-hidden="true" />{ko ? '내부 3D' : 'Inside in 3D'}
             </button>
-            <button type="button" role="tab" aria-selected={show3d} onClick={() => setMode('3d')}>
-              <Box size={13} aria-hidden="true" />{ko ? '3D 모형' : '3D model'}
+            <button type="button" aria-pressed={!show3d} onClick={() => onMode('figure')}>
+              <PencilRuler size={15} aria-hidden="true" />{ko ? '전기·냉각 도해' : 'Power & cooling'}
             </button>
           </div>
         )}
-        {name && !show3d && <a href={src} target="_blank" rel="noreferrer">{ko ? '새 창' : 'New tab'}<ArrowUpRight size={12} aria-hidden="true" /></a>}
-        <button type="button" autoFocus onClick={onClose} aria-label={ko ? '닫기' : 'Close'}><X size={16} aria-hidden="true" /></button>
+        {src && <a href={src} target="_blank" rel="noreferrer">{ko ? '새 창' : 'New tab'}<ArrowUpRight size={12} aria-hidden="true" /></a>}
+        <button type="button" autoFocus onClick={onClose} aria-label={ko ? '닫기' : 'Close'}><X size={20} aria-hidden="true" /></button>
       </div>
-      {name && !show3d && <iframe src={src} title={title} />}
+      {src && <iframe key={src} src={src} title={title} />}
       {show3d && (
         <Suspense fallback={<div className="facts-figure-wait">{ko ? '3D 모형 화면을 여는 중…' : 'Opening the 3D model…'}</div>}>
-          <Viewer lang={lang} />
+          <HallModel lang={lang} />
         </Suspense>
       )}
+      {children}
+      {footer}
     </dialog>
   )
 }

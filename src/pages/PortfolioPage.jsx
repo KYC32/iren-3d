@@ -1,10 +1,6 @@
-// =============================================================
-// PortfolioPage — "현황" 페이지 (#page=portfolio): 포트폴리오 사업 현황을 지도에서 떼어 따로 보여 줌
-//   핵심 지표(KpiBar, 회사 전체 기준) → 타임라인(날짜를 옮기면 지표·표가 그 시점으로) → 캠퍼스별 표
-//   → 캠퍼스별 위성 사진·지역 규제(PortfolioObserve, 관찰 자료) → 캠퍼스별 최근 소식
-//   지도 화면은 늘 기준일 모습이고, 날짜를 옮겨 보는 일은 이 페이지(와 3D 화면)에서 합니다
-//   표의 캠퍼스를 누르면 지도로 돌아가 그 캠퍼스를 엶
-// =============================================================
+import CompanyRevenue from '../ui/CompanyRevenue.jsx'
+import ContractsPanel from '../ui/ContractsPanel.jsx'
+import Upcoming from '../ui/Upcoming.jsx'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import PageShell from './PageShell.jsx'
@@ -31,6 +27,7 @@ export default function PortfolioPage() {
   const asOfMonth = useAppStore((s) => s.asOfMonth)
   const setPage = useAppStore((s) => s.setPage)
   const ko = lang === 'ko'
+  const [tab,setTab]=useState(()=>useAppStore.getState().tour?1:0)
   const [check, setCheck] = useState(null)
   useEffect(() => { let alive = true; loadAsOfCheck().then((c) => { if (alive) setCheck(c) }); return () => { alive = false } }, [])
   if (!data) return <PageShell><div className="page-loading">{t.loading}</div></PageShell>
@@ -44,19 +41,26 @@ export default function PortfolioPage() {
   // 사이트 기준일보다 뒤에 나온 공시만 (파일이 예전 기준일로 만들어졌어도 지금 기준일로 다시 거름)
   const asOf = data.raw?.as_of
   const pending = (check?.pending ?? []).filter((p) => asOf && p.date > asOf)
-  const open = (id) => { const st = useAppStore.getState(); st.setPage(null); st.focusSiteOnMap(id) }
+  const open = (id) => { const st = useAppStore.getState(); st.enterSite3D(id) }
   return (
     <PageShell className="portfolio-page">
-      <KpiBar mode="portfolio" />
+      <h1>{ko?'사업 현황':'Business overview'}</h1>
+      <nav className="business-tabs">{(ko?['매출','캠퍼스','계약','예정 일정']:['Revenue','Campuses','Contracts','Upcoming']).map((label,i)=>
+        <button key={i} aria-pressed={tab===i} onClick={()=>setTab(i)}>{label}</button>)}</nav>
       {pending.length > 0 && <p className="page-warn">{ko
         ? `기준일(${asOf}) 뒤 회사 공시 ${pending.length}건 (가장 최근 ${pending[0].date} · ${pending[0].form}) — 아래 숫자에는 아직 반영 전일 수 있어요 · `
         : `${pending.length} company filing${pending.length > 1 ? 's' : ''} after the as-of date ${asOf} (latest ${pending[0].date} · ${pending[0].form}) — the numbers below may not include ${pending.length > 1 ? 'them' : 'it'} yet · `}
         <button type="button" className="news-chart-btn" onClick={() => setPage('news')}>{ko ? '뉴스에서 보기' : 'See in News'}</button></p>}
       <div className="portfolio-timeline"><TimelineSlider /></div>
+      {tab===0&&<CompanyRevenue data={data} lang={lang}/>}
+      {tab===2&&<ContractsPanel/>}
+      {tab===3&&<Upcoming/>}
+      {tab===1&&<>
+      <KpiBar mode="portfolio" />
       <p className="table-scroll-hint">{ko ? "표를 좌우로 밀어 AI 가동·채굴·건설·계획을 확인하세요." : "Swipe the table to see AI live, mining, construction and plans."}</p>
       <div className="pf-table-wrap" tabIndex={0} role="region" aria-label={ko ? "캠퍼스별 전력 현황" : "Campus power table"}>
         <table className="pf-table">
-          <caption>{ko ? `캠퍼스별 · ${monthLabel(month, lang)} 기준 · 이름을 누르면 지도에서 열림` : `By campus · as of ${monthLabel(month, lang)} · click a name to open it on the map`}</caption>
+          <caption>{ko ? `캠퍼스별 · ${monthLabel(month, lang)} 기준 · 이름을 누르면 3D로 열림` : `By campus · as of ${monthLabel(month, lang)} · click a name to open it in 3D`}</caption>
           <thead><tr>
             <th>{ko ? '캠퍼스' : 'Campus'}</th><th>{ko ? '상태' : 'Status'}</th>
             <th>{ko ? '확보 전력' : 'Secured'}</th><th>{t.kpi2.ai}</th><th>{ko ? '채굴' : 'Mining'}</th><th>{t.kpi2.building}</th><th>{t.kpi.planned}</th>
@@ -89,6 +93,7 @@ export default function PortfolioPage() {
           </section>
         ))}</div>
       </section>}
+      </>}
     </PageShell>
   )
 }

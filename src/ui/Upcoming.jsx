@@ -24,7 +24,12 @@ export default function Upcoming() {
   const asOf = useAppStore((s) => s.asOfMonth)
   const month = useAppStore((s) => s.month)
   const data = useAppStore((s) => s.data)
-  const jumpTo = useAppStore((s) => s.jumpTo)
+  const jumpTo = (m,id)=>{
+    const st=useAppStore.getState()
+    if(!st.page) return st.jumpTo(m,id)
+    st.setMonth(m)
+    if(id)st.enterSite3D(id)
+  }
   const sites = useMemo(() => Object.fromEntries((data?.raw.sites ?? []).map((s) => [s.id, s])), [data])
   const list = useMemo(() => upcomingEvents(events, asOf), [events, asOf])
 

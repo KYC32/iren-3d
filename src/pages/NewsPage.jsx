@@ -78,6 +78,7 @@ export default function NewsPage() {
   const toggleKind = (k) => setKinds((s) => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n })
   return (
     <PageShell className="news-page">
+      <h1>{ko?'뉴스·공시':'News & filings'}</h1>
       <div className="tabs map-tabs" role="tablist">
         {['company', 'press'].map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{t.news[k]} <small>{k === 'company' ? companyItems.length : file[k].items.length}</small></button>)}
       </div>

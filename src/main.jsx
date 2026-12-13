@@ -5,6 +5,7 @@
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import './styles/global.css'
+import './styles/edition.css'
 import { reloadOnce } from './chunkReload.js'
 
 // 조각 불러오기 실패(Vite 가 알려 줌) → 한 번만 새로고침. import.meta.url 은 이 빌드의 index-해시.js 주소

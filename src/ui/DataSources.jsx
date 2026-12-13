@@ -60,7 +60,7 @@ const GROUPS = [
   {
     title: L('3D 소재·화면 코드', '3D assets and code'),
     items: [
-      [L('Kenney Car Kit · City Kit (Industrial)', 'Kenney Car Kit · City Kit (Industrial)'), L('CC0 (퍼블릭 도메인)', 'CC0 (public domain)'), L('캠퍼스 3D 주차장·공사 장비 · 본사 동네 차', 'Campus 3D parking and construction props · HQ street cars'), 'https://kenney.nl'],
+      [L('Kenney Car Kit · City Kit (Industrial)', 'Kenney Car Kit · City Kit (Industrial)'), L('CC0 (퍼블릭 도메인)', 'CC0 (public domain)'), L('캠퍼스 공사 장비·라바콘·컨테이너', 'Construction equipment, cones and containers'), 'https://kenney.nl'],
       [L('three.js · MapLibre GL JS · React · lucide', 'three.js · MapLibre GL JS · React · lucide'), L('MIT · BSD-3-Clause · MIT · ISC', 'MIT · BSD-3-Clause · MIT · ISC'), L('3D 화면 · 지도 · 화면 틀 · 아이콘', '3D scenes · map · UI · icons'), null],
     ],
   },

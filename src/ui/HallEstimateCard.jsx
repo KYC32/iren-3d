@@ -12,6 +12,7 @@ import { estimateHall, contractRunRate, referenceHall, roundNice, fmtUsdM } from
 import { signedContractsAt } from '../data/contracts.js'
 
 export default function HallEstimateCard({ building }) {
+  const surface = useAppStore(s=>s.surface)
   const data = useAppStore((s) => s.data)
   const month = useAppStore((s) => s.month)
   const ko = useAppStore((s) => s.lang) === 'ko'
@@ -24,7 +25,7 @@ export default function HallEstimateCard({ building }) {
   const est = estimateHall(building)
   if (!est) return null
   // 여러 건물에 걸친 계약은 IT 전력이 공개된 건물만 나눔 (전체 전력에서 환산한 IT 로는 계약 몫을 나누지 않음)
-  const run = contractRunRate(building, contracts, est.itBasis === 'it' ? est.itMw : null)
+  const run = surface==="map" && contractRunRate(building, contracts, est.itBasis === 'it' ? est.itMw : null)
   const p = est.profile
   const itText = `${Math.round(est.itMw)}MW`
   const isRef = ref?.building.id === building.id

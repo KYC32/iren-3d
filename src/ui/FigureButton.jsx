@@ -1,19 +1,41 @@
-// =============================================================
-// FigureButton — 그림 단추 + 공용 그림 대화상자 (누르면 그림 페이지를 iframe 으로, 열 때만 불러옴)
-//   캠퍼스 패널의 "현장 진척" 칸과 고른 건물 카드가 함께 씀. 이 파일은 따로 불러오는 묶음이라 첫 화면 번들에 안 들어감
-// =============================================================
 import { useState } from 'react'
+import { Box } from 'lucide-react'
 import FigureDialog from './FigureDialog.jsx'
 import { figureIcon } from './figureIcons.js'
 
-// view = 그림을 열 때의 보기 (예: 현장 진척 칸은 'obs' → 관찰 시점 모습으로 엶)
-export default function FigureButton({ name, lang, label, view }) {
-  const [open, setOpen] = useState(false)
-  const Icon = figureIcon(name)   // 그림 종류에 맞는 아이콘
+const drawingLabels = {
+  'horizon-hall': ['전기·냉각 도해', 'Power & cooling'],
+  'power-block': ['공랭 홀과 전력 경로', 'Air-cooled hall & power'],
+  'sweetwater-1': ['변전소와 전력 경로', 'Substation & power'],
+}
+
+// SiteFacts opens its original observation view. Building details offer only available views.
+export default function FigureButton({ name, lang, label, view, building }) {
+  const [mode, setMode] = useState(null)
+  const Icon = figureIcon(name)
+  const ko = lang === 'ko'
+  const hall = name === 'horizon-hall'
+  const construction = building?.status === 'under_construction'
+  const heading = hall && building
+    ? building.name + ' · ' + (construction
+      ? (ko ? '완공 후 예시' : 'Illustrative completed hall')
+      : (ko ? '액체냉각 데이터홀' : 'Liquid-cooled hall'))
+    : undefined
+  const drawing = drawingLabels[name]?.[ko ? 0 : 1]
   return <>
-    <button className="facts-figure-btn" type="button" onClick={() => setOpen(true)} aria-haspopup="dialog">
+    {building ? <div className="building-views">
+      {hall && <button type="button" onClick={() => setMode('3d')} aria-haspopup="dialog">
+        <Box size={16} aria-hidden="true" />{ko ? '내부 3D 보기' : 'Inside in 3D'}
+      </button>}
+      <button type="button" onClick={() => setMode('figure')} aria-haspopup="dialog">
+        <Icon size={16} aria-hidden="true" />{drawing}
+      </button>
+      {hall && <small>{construction
+        ? (ko ? '공사 중인 홀입니다. 3D는 완공 후의 배치 예시입니다.' : 'Under construction. The model shows an example finished layout.')
+        : (ko ? '모형의 설비 배치와 랙 수는 예시입니다.' : 'Equipment layout and rack counts are illustrative.')}</small>}
+    </div> : <button className="facts-figure-btn" type="button" onClick={() => setMode('figure')} aria-haspopup="dialog">
       <Icon size={14} aria-hidden="true" />{label}
-    </button>
-    <FigureDialog name={open ? name : null} lang={lang} view={view} onClose={() => setOpen(false)} />
+    </button>}
+    <FigureDialog name={mode ? name : null} lang={lang} heading={heading} view={view} mode={mode} onMode={setMode} onClose={() => setMode(null)} />
   </>
 }

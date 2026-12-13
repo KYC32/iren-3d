@@ -2,10 +2,13 @@
 // horizonModel.js — Horizon 홀 3D 모형(GLB)을 받아 쓰기 좋게 정리
 // -------------------------------------------------------------
 // 캠퍼스 화면(HorizonHall)과 확대 보기 창(viewer/HorizonViewer)이 같이 씀 → 모형은 한 번만 받음
-// 모형 설계도: scripts/blender/horizon-hall.py → public/models/horizon-hall.glb.gz (meshopt GLB 를 gzip 으로 한 번 더)
+// 외형과 설비는 childress/horizon.js, childress/racks.js에서 제작합니다.
+// 위치·계통·부품 설명과 상태 띠의 원본 설계도: scripts/blender/horizon-hall.py → public/models/horizon-hall.glb.gz (meshopt GLB 를 gzip 으로 한 번 더)
 // 지연 로딩되는 두 화면에서만 import → GLTFLoader·meshopt 해제기와 함께 따로 떨어진 묶음이 됨 (첫 화면 예산과 무관)
 // =============================================================
-import { Box3, InstancedMesh, Matrix4, Object3D } from 'three'
+import { Box3, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D } from 'three'
+import { horizonParts } from '../childress/horizon.js'
+import { horizonRack } from '../childress/racks.js'
 import { readJson } from '../horizonHall.js'
 import { loadPackedGlb } from './packedGlb.js'   // gzip GLB 받기·풀기·읽기 (캠퍼스 소품과 공용)
 import { mergeObjects, MERGE_ON } from '../mergeStatic.js' // 움직이지 않는 부품을 겉모습별로 합쳐 그리기 호출을 줄임
@@ -22,17 +25,26 @@ export function loadHorizonModel() {
 }
 
 // 읽은 장면 → 부품 묶음 (show: always 늘 · closed 닫혔을 때 · open 속을 열었을 때) + 랙 틀·자리 + 흐름 선 + 건물 크기
-function prepare(scene) {
+export function prepare(scene) {
   scene.updateMatrixWorld(true)
   const root = scene.getObjectByName('Horizon_hall') ?? scene
   const parts = { always: [], closed: [], open: [] }
-  for (const child of root.children) parts[child.userData?.show]?.push(child)
-  const meshesOf = (name) => {
-    const out = []
-    root.getObjectByName(name)?.traverse((o) => o.isMesh && out.push(o))
-    return out
-  }
   const racks = root.getObjectByName('HZ_racks')?.userData ?? {}
+  const slots = readJson(racks.slots, [])
+  const surfaces = horizonParts(slots)
+  const material = new MeshStandardMaterial({ vertexColors:true, roughness:.73, metalness:.08 })
+  for (const child of root.children) {
+    const list = parts[child.userData?.show]
+    if (!list) continue
+    const shape = surfaces[child.userData.part]
+    // Preserve the status materials and the part cards from the original GLB.
+    if (!shape) { list.push(child); continue }
+    const detail = new Mesh(shape, material)
+    detail.name = child.name
+    detail.userData = child.userData
+    detail.matrixWorld.copy(root.matrixWorld)
+    list.push(detail)
+  }
   const box = new Box3().setFromObject(root.getObjectByName('HZ_shell'))
   return {
     root,                                       // 부품 좌표의 기준 틀 (캠퍼스용 합친 부품을 만들 때 씀)
@@ -40,9 +52,9 @@ function prepare(scene) {
     lot: readJson(root.userData.lot_m, [60, 90]),
     parts,
     racks,                                      // 랙 부품 정보 (이름·하는 일·근거)
-    rackLo: meshesOf('HZ_rack_lo'),             // 멀리용 랙 틀 (몸체·표시등·매니폴드 띠)
-    rackHi: meshesOf('HZ_rack_hi'),             // 확대용 랙 틀 (트레이·매니폴드·호스·버스바·광케이블)
-    slots: readJson(racks.slots, []),
+    rackLo: [new Mesh(horizonRack(false), material)],
+    rackHi: [new Mesh(horizonRack(true), material)],
+    slots,
     flows: readJson(root.getObjectByName('HZ_flows')?.userData.flows, {}),
     building: { cx: (box.min.x + box.max.x) / 2, cz: (box.min.z + box.max.z) / 2, w: box.max.x - box.min.x, d: box.max.z - box.min.z, h: box.max.y },
   }

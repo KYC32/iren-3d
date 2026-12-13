@@ -1,10 +1,13 @@
+import { RECORD } from '../record/recordMode.js'
+import { toMonth } from '../data/timeline.js'
+import { schedule, sumAnnual, money, assumedAnnual, stages, steps, knownMonth } from '../data/revenue.js'
 // =============================================================
 // SiteView — 선택한 사이트의 아이소메트릭 캠퍼스
 // layoutCampus() 가 계산한 좌표를 받아 그리기만 합니다.
 // =============================================================
 import { logoKeyOf, BRAND_COLOR } from '../ui/logos/index.jsx'
 import { customerKey } from '../data/customerZones.js'
-import { Suspense, lazy, useCallback, useMemo, useRef } from 'react'
+import { Suspense, lazy, use, useCallback, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { SKY } from './nightLights.js'
 import { Line, RoundedBox } from '@react-three/drei'
@@ -25,17 +28,29 @@ import ZoneCallouts from './ZoneCallouts.jsx'
 import { contentBox } from './campusCamera.js'
 import { devMilestones } from './devMilestones.js'
 import { fmtWhen } from '../data/events.js'
+import '../ui/mobileHud.css'
 import './scene.css' // 3D 화면 전용 스타일 (이 화면 코드와 함께 나중에 불러옴)
 import { Check, Activity, HardHat, CircleCheck, Clock, CircleDashed, Cpu } from 'lucide-react'
-import { figureIcon } from '../ui/figureIcons.js'
-import { openFigure } from '../ui/figureState.js'
 import { DryCampusGround } from './buildings/PhotoReferencedCampus.jsx'
 import { estimateHall, roundNice } from '../data/hallEstimate.js'
 import { buildingMwText, areaKeyOf, gpuLabel, gpuLine } from './buildingLabel.js'
-// 주차한 차·공사 장비 소품 (Kenney 모형, 그림 표현): 캠퍼스를 연 뒤 따로 불러옴 → 첫 3D 지도 묶음 밖
+// 주차한 차·공사 장비 소품 (그림 표현): 캠퍼스를 연 뒤 따로 불러옴 → 첫 3D 지도 묶음 밖
 const CampusProps = lazy(() => import('./buildings/CampusProps.jsx'))
 
+// Keep the detailed models out of the initial globe and the other campuses.
+let childressModels
+function loadChildress() {
+  childressModels ??= import('./childress/assets.js').catch(error=>{
+    console.warn('[3D] 차일드레스 상세 모형을 받지 못해 기본 모형으로 표시합니다.', error)
+    return null
+  })
+  return childressModels
+}
+
 export default function SiteView({ site }) {
+  const assets = site.id === 'childress' ? use(loadChildress()) : null
+  const Dock = assets?.ReceivingBay ?? ReceivingBay
+  const TowerCrane = assets?.Crane ?? Crane
   const appearance = campusAppearance(site.id)
   const landscape = withRealTerrain(site.id, campusLandscape(site.id))
   const t = useT()
@@ -46,6 +61,12 @@ export default function SiteView({ site }) {
   const selectBuilding = useAppStore((s) => s.selectBuilding)
   const zoneKey = useAppStore((s) => s.selectedZoneKey)
   const selectZone = useAppStore((s) => s.selectZone)
+  const mode=useAppStore(s=>s.mode)
+  const labels=useAppStore(s=>s.showLabels || !!s.tour || !!RECORD) && mode==='site'
+  const hideModeLabels=useAppStore(s=>s.hideModeLabels)
+  const scenarios=useAppStore(s=>s.scenarios)
+  const data=useAppStore(s=>s.data)
+  const rates=useMemo(()=>schedule(data,site),[data,site])
   const activeStatuses = useAppStore((s) => s.activeStatuses)
 
   const month = useAppStore((s) => s.month)
@@ -71,7 +92,7 @@ export default function SiteView({ site }) {
   // 건물 터치는 선택과 카메라 이동만; 설명 그림은 별도 단추로 엶
   //   같은 건물을 다시 누르면 선택만 풀림 (둘러보기·공유 링크로 고를 때는 그림을 열지 않음)
   const pickBuilding = (id, fly = id !== selectedId) => {
-    selectBuilding(id, fly)
+    selectBuilding(id, fly || useAppStore.getState().campusPanelCollapsed)
   }
   const selectedEst = useMemo(() => (selectedId && byId[selectedId] ? estimateHall(byId[selectedId]) : null), [selectedId, byId])
   const selectedBlockCount = L.blocks.filter((b) => b.buildingId === selectedId).length || 1
@@ -80,8 +101,9 @@ export default function SiteView({ site }) {
   // 고객 구역을 골랐으면 그 구역 건물의 공사 장비만 (크레인과 같은 규칙)
   const keepZone = useCallback((id) => !zoneKey || customerKey(byId[id]?.customer) === zoneKey, [zoneKey, byId])
 
-  const flowTargets = L.flowTargets.filter((b) => isStatusActive(activeStatuses, b.status)
-    && (!zoneKey || customerKey(byId[b.buildingId]?.customer) === zoneKey))
+  const flowTargets = useMemo(() => S.flowTargets.filter((b) =>
+    isStatusActive(activeStatuses, b.status) && keepZone(b.buildingId)
+  ), [S.flowTargets, activeStatuses, keepZone])
 
   return (
     <group name={`site-${site.id}`}>
@@ -109,8 +131,8 @@ export default function SiteView({ site }) {
         </mesh>
       ))}
 
-      <GridConnection line={L.powerLine} sub={L.substation} t={t} showLabel={detail || site.buildings.length === 0} groundAt={groundAt} />
-      {L.powerLine.flowActive && flowTargets.length > 0 && (
+      <GridConnection assets={assets} line={L.powerLine} sub={L.substation} targets={flowTargets} t={t} showLabel={labels} groundAt={groundAt} />
+      {!assets && L.powerLine.flowActive && flowTargets.length > 0 && (
         <FlowDots from={[L.substation.x, L.substation.z]} targets={flowTargets} />
       )}
 
@@ -119,6 +141,8 @@ export default function SiteView({ site }) {
         <Block
           key={b.key}
           block={b}
+          stages={stages(site.id,b.buildingId,knownMonth(data))}
+          assets={assets}
           appearance={appearance}
           hovered={b.buildingId && hoverId === b.buildingId}
           selected={b.buildingId && selectedId === b.buildingId}
@@ -131,12 +155,12 @@ export default function SiteView({ site }) {
       ))}
 
       {/* 고객 계약 구역: 건물마다 고객 칩을 반복하는 대신, 바닥 테두리 + 고객 배지 한 번 */}
-      <CustomerZones blocks={L.blocks} byId={byId} contracts={contracts} box={contentBox(L)} selectedKey={zoneKey} onSelect={selectZone} lang={lang} />
-      {!detail && !zoneKey && <AreaLabels blocks={L.blocks} byId={byId} allById={allById} t={t} />}
+      {labels&&<CustomerZones blocks={L.blocks} byId={byId} contracts={contracts} box={contentBox(L)} selectedKey={zoneKey} onSelect={selectZone} lang={lang} />}
+      {labels && !detail && !zoneKey && <AreaLabels blocks={L.blocks} byId={byId} allById={allById} t={t} />}
 
       {/* 개요 화면의 건물 상태 칩: "Horizon 2 · 시운전" 처럼 이름과 상태를 함께 (전엔 상태만 있어 어느 건물인지 몰랐음)
           건설 중 건물도 칩으로 — "지금 어디까지 지어졌나"가 확대하지 않아도 보이게 (겹치면 낮은 우선순위가 비켜남) */}
-      {!detail && L.blocks.filter(b=>b.isAnchor&&!b.asLot&&b.kind!=='miner_hall'&&['delivered','operating','commissioning','under_construction'].includes(b.status)&&(!zoneKey||customerKey(byId[b.buildingId]?.customer)===zoneKey)&&selectedId!==b.buildingId&&hoverId!==b.buildingId).map(b=>{const g=gpuLabel(byId[b.buildingId],lang);/* 칩에 쓸 이름과 GPU 표 (이름에 든 모델 글자는 표로 옮김) */return <CampusLabel key={`signal-${b.key}`} position={[b.x,b.h+1,b.z]} priority={b.status==='under_construction'?50:55}>
+      {labels && !detail && L.blocks.filter(b=>b.isAnchor&&!b.asLot&&b.kind!=='miner_hall'&&['delivered','operating','commissioning','under_construction'].includes(b.status)&&(!zoneKey||customerKey(byId[b.buildingId]?.customer)===zoneKey)&&selectedId!==b.buildingId&&hoverId!==b.buildingId).map(b=>{const g=gpuLabel(byId[b.buildingId],lang);/* 칩에 쓸 이름과 GPU 표 (이름에 든 모델 글자는 표로 옮김) */return <CampusLabel key={`signal-${b.key}`} position={[b.x,b.h+1,b.z]} priority={b.status==='under_construction'?50:55}>
         <button className={`building-signal signal-${b.status}`} onClick={(e)=>{e.stopPropagation();pickBuilding(b.buildingId, true)}/* 클릭이 3D 로 퍼져 뒤 블록이 선택을 다시 풀지 않게 · 칩을 누르면 그 건물로 */} title={`${pickName(byId[b.buildingId],lang)} · ${t.status[b.status]}`}>
           {b.status==='delivered'?<Check size={12}/>:b.status==='operating'?<Activity size={12}/>:b.status==='under_construction'?<HardHat size={12}/>:<span className="signal-pending"/>}
           <span className="signal-name">{g.name}</span>
@@ -146,9 +170,27 @@ export default function SiteView({ site }) {
         </button>
       </CampusLabel>})}
 
+      {mode!=='site'&&L.blocks.filter(b=>b.isAnchor&&!b.asLot&&byId[b.buildingId]&&keepZone(b.buildingId)).map(b=>{
+        const unit=byId[b.buildingId], rows=rates.filter(r=>r.b.id===unit.id)
+        const active=unit.id===selectedId, ko=lang==='ko'
+        const trial=assumedAnnual(site,unit,scenarios)
+        if(!active && hoverId!==unit.id && (hideModeLabels || mode==='revenue'&&!rows.length&&trial==null || mode==='progress'&&unit.kind==='miner_hall'))return null
+        const codes=stages(site.id,unit.id,knownMonth(data))
+        const step=codes?.indexOf('1')
+        const projected=site._raw._forecast && unit.phases.some(p=>p.basis==='target'&&toMonth(p.from,'end')<=month)
+        const annual=rows.length?sumAnnual(rows):trial
+        const amount=annual==null?(ko?'미산정':'Unpriced'):money(annual)+(ko?'/년':'/yr')
+        const label=mode==='revenue'?amount:
+          projected?t.status[unit.status]+(ko?' 목표':' target'):step>=0?steps[step][ko?0:1]+(ko?' 진행':' underway'):t.status[unit.status]
+        return <CampusLabel position={[b.x,b.h+1,b.z]} key={b.key} priority={active?100:rows.length?85:60}>
+          <button className="scene-value" aria-label={pickName(unit,lang)+' '+label} aria-pressed={active} data-live={rows.some(r=>r.accepted)} data-assumed={!rows.length&&trial!=null} onClick={e=>{e.stopPropagation();pickBuilding(unit.id,true)}}>
+            <small>{mode==='revenue'&&!rows.length&&trial!=null&&(ko?'가정 · ':'Model · ')}{unit.id==='air-cooled-nvidia'?'NVIDIA':pickName(unit,lang)}</small><b>{label}</b>
+          </button>
+        </CampusLabel>
+      })}
       {/* 건물 라벨 (첫 블록 위) */}
-      {L.blocks
-        .filter((b) => (!zoneKey || customerKey(byId[b.buildingId]?.customer) === zoneKey) && b.isAnchor && !b.asLot && (b.buildingId ? byId[b.buildingId] && (detail || selectedId === b.buildingId || hoverId === b.buildingId) : L.lotCount > 0))
+      {mode==='site' && L.blocks
+        .filter((b) => (!zoneKey || customerKey(byId[b.buildingId]?.customer) === zoneKey) && b.isAnchor && !b.asLot && (b.buildingId ? byId[b.buildingId] && ((labels && detail) || selectedId === b.buildingId || hoverId === b.buildingId) : labels && L.lotCount > 0))
         .map((b) => {
           const bld = b.buildingId ? byId[b.buildingId] : null
           const g = bld ? gpuLabel(bld, lang) : null   // 이름표에 쓸 이름과 GPU 표 (이름에 든 모델 글자는 표로 옮김)
@@ -187,7 +229,6 @@ export default function SiteView({ site }) {
                 {!bld && <div className="sub">{lang === 'ko' ? '용도 미발표 전력' : 'Unallocated power'}</div>}
                 {opened && (
                   <div className="selected-detail compact">
-                    {bld.figure && <FigureChip name={bld.figure} lang={lang} />}
                     <div>{t.status[b.status]}{bld.it_mw ? ` · ${bld.it_mw} MW IT` : bld.disclosedMw ? ` · ~${bld.disclosedMw} MW*` : ''}</div>
                     <div className="est">≈ GPU {roundNice(selectedEst.gpus).toLocaleString()} · {lang === 'ko' ? '랙' : 'racks'} {roundNice(selectedEst.racks).toLocaleString()} <i>{selectedEst.gpusReported ? (lang === 'ko' ? '랙 추정' : 'racks est.') : (lang === 'ko' ? '추정' : 'est.')}</i></div>
                   </div>
@@ -203,7 +244,6 @@ export default function SiteView({ site }) {
                     {selectedEst && selectedEst.gpusReported && <div className="est">≈ {lang === 'ko' ? '랙' : 'racks'} {roundNice(selectedEst.racks).toLocaleString()} <i>{lang === 'ko' ? '추정' : 'est.'}</i></div>}
                     {date && <div className="pending">{t.panel.target} · {date}</div>}
                     {bld.dates?.delivered && <div>{t.panel.delivered} · {bld.dates.delivered}</div>}
-                    {bld.figure && <FigureChip name={bld.figure} lang={lang} />}
                   </div>
                 )}
               </div>
@@ -214,15 +254,15 @@ export default function SiteView({ site }) {
       {/* 개발 부지(그 날짜에 건물 기록이 없음): 빈 땅 위에 개발 이정표 */}
       {site.buildings.length === 0 && <DevMilestones site={site} month={month} lang={lang} side={L.side} />}
       {/* 블록 1칸이 몇 MW 인지 항상 표시 — 빈 부지(점선 칸)가 얼마만큼의 전력인지 읽을 수 있게 */}
-      <CampusLabel position={[-L.side / 2 + 3, 0.5, L.side / 2 - 1]} priority={5}>
+      {labels&&<CampusLabel position={[-L.side / 2 + 3, 0.5, L.side / 2 - 1]} priority={5}>
         <div className="tag">{lang === 'ko' ? `1칸 = ${L.blockMw}MW` : `1 block = ${L.blockMw}MW`}</div>
-      </CampusLabel>
-      {L.cranes.filter((c) => !zoneKey || customerKey(byId[c.buildingId]?.customer) === zoneKey).map((c, i) => <Crane key={c.key} x={c.x} z={c.z} seed={i} />)}
-      {L.trucks.some(tr => !tr.targetBuildingId) && <ReceivingBay bay={L.receiving} />}
-      {L.trucks.map((tr, i) => <Truck key={tr.key} truck={tr} index={i} lang={lang} />)}
-      <Suspense fallback={null}><CampusProps layout={layout} state={S} keep={keepZone} /></Suspense>
-      {appearance && <DryCampusGround layout={L} appearance={appearance}/>}
-      {landscape ? <CampusLandscape siteId={site.id} layout={layout} profile={landscape}/> : <Trees side={L.side} seed={site.id.length * 7} roadZ={L.road.z} />}
+      </CampusLabel>}
+      {L.cranes.filter((c) => !zoneKey || customerKey(byId[c.buildingId]?.customer) === zoneKey).map((c, i) => <TowerCrane key={c.key} x={c.x} z={c.z} seed={i} />)}
+      {L.trucks.some(tr => !tr.targetBuildingId) && <Dock bay={L.receiving} />}
+      {mode!=='revenue'&&L.trucks.map((tr, i) => <Truck routeFor={assets?.dockRoute} key={tr.key} truck={tr} index={i} lang={lang} />)}
+      <Suspense fallback={null}><CampusProps assets={assets} layout={layout} state={S} keep={keepZone} /></Suspense>
+      {assets ? <assets.Grounds layout={layout}/> : appearance && <DryCampusGround layout={L} appearance={appearance}/>}
+      {landscape ? <CampusLandscape assets={assets} siteId={site.id} layout={layout} profile={landscape}/> : <Trees side={L.side} seed={site.id.length * 7} roadZ={L.road.z} />}
     </group>
   )
 }
@@ -316,14 +356,4 @@ function AreaLabels({ blocks, byId, allById, t }) {
       <div className="tag area-label">{list.every(b=>b.status==='operating')&&<span className="dot operating-dot"/>}{t.campus[key]}{list.every(b=>b.status==='operating')&&<small>{t.status.operating}</small>}</div>
     </CampusLabel>
   })
-}
-
-// 고른 건물 라벨 안의 "안 자세히 보기" 단추: 그 건물의 그림(전력 경로·홀 안·냉각수 길)을 다시 엶
-function FigureChip({ name, lang }) {
-  const Icon = figureIcon(name)   // 그림 종류에 맞는 아이콘 (전력 = 플러그, 액체냉각 = 물방울)
-  return (
-    <button type="button" className="bld-figure" onClick={(e) => { e.stopPropagation(); openFigure(name) }}>
-      <Icon size={12} aria-hidden="true" />{lang === 'ko' ? '안 자세히 보기' : 'Look inside'}
-    </button>
-  )
 }

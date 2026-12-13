@@ -8,6 +8,7 @@
 // 지구본으로 돌아갈 때는 역순입니다.
 // =============================================================
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useReducedMotion } from './useReducedMotion.js'
 import { useFrame, useThree } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl } from '@react-three/drei'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
@@ -44,7 +45,8 @@ function globeAlt() {
 //   예전엔 부지 판 전체에 맞춰 건물이 작게 보였음 → 건물 영역이 쓸 수 있는 화면을 70% 이상 채움
 function campusHome(L) {
   const w = window.innerWidth, h = window.innerHeight
-  const frame = campusFrameBox(contentBox(L), w, h, campusViewport(w, h))
+  const portrait=w<768 && h>w
+  const frame = campusFrameBox(contentBox(L, portrait ? 0.5 : 1.5), w, h, campusViewport(w, h),30,portrait?1.04:.97,portrait?[1,1.4,1]:[1,1.05,1])
   return [...frame.position, ...frame.target]
 }
 
@@ -107,6 +109,7 @@ function applyLimits(c, view, side = 30, top = side * 0.35) {
 }
 
 export default function CameraRig() {
+  const reduced=useReducedMotion()
   const ref = useRef()
   const lastInteract = useRef(-Infinity)
   const manualView = useRef(false)
@@ -116,6 +119,11 @@ export default function CameraRig() {
   const zoneKey = useAppStore((s) => s.selectedZoneKey)
   const siteId = useAppStore((s) => s.selectedSiteId)
   const dragMode = useAppStore((s) => s.campusDragMode)
+  useEffect(()=>useAppStore.subscribe((next,prev)=>{
+    if(next.zoom===prev.zoom || !ref.current) return
+    manualView.current=true
+    ref.current.dollyTo(ref.current.distance*(next.zoom.direction>0?0.78:1.28), !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }),[])
   const homeSeq = useAppStore((s) => s.cameraHomeSeq)
   const size = useThree((s) => s.size)
   const safeRect = useRef(null)
@@ -156,17 +164,26 @@ export default function CameraRig() {
       if (bounds) {
         const frame = campusFrame(bounds.side, size.width, size.height, safeRect.current)
         c.setLookAt(frame.position[0] + bounds.x, frame.position[1], frame.position[2] + bounds.z,
-          bounds.x, frame.target[1], bounds.z, true)
-      } else c.setLookAt(...campusHome(L), true)
+          bounds.x, frame.target[1], bounds.z, !reduced)
+      } else c.setLookAt(...campusHome(L), !reduced)
     }
     fit()
     const observer = new ResizeObserver(fit)
-    for (const selector of ['.site-panel', '.campus-metrics', '.topbar', '.kpis', '.bottom']) {
+    // A lazy inspector can arrive after this effect. Follow its actual bounds
+    // without resetting a manually chosen angle or dolly distance.
+    const followPanel = new MutationObserver(()=>{
+      const panel = document.querySelector('.site-panel')
+      if (panel) observer.observe(panel)
+      fit()
+    })
+    const middle = document.querySelector('.middle')
+    if (middle) followPanel.observe(middle,{childList:true})
+    for (const selector of ['.site-panel', '.campus-head', '.topbar', '.kpis', '.bottom']) {
       const el = document.querySelector(selector)
       if (el) observer.observe(el)
     }
-    return () => observer.disconnect()
-  }, [view, size.width, size.height, homeSeq, zoneKey, siteId, hqCityReady])
+    return () => { observer.disconnect(); followPanel.disconnect() }
+  }, [view, size.width, size.height, homeSeq, zoneKey, siteId, hqCityReady, reduced])
 
   // 처음 마운트: 딥링크(#site=...)면 캠퍼스, 아니면 지구본 시점
   useEffect(() => {
@@ -287,13 +304,13 @@ export default function CameraRig() {
     const x = blocks.reduce((a, b) => a + b.x, 0) / blocks.length
     const z = blocks.reduce((a, b) => a + b.z, 0) / blocks.length
     c.smoothTime = 0.35
-    c.moveTo(x, 0, z, true)
+    c.moveTo(x, 0, z, !reduced)
     // 완성된 데이터홀(속을 여는 건물)은 랙이 보이도록 더 가까이, 그 밖은 캠퍼스가 보이는 거리
     const bld = site.buildings.find((b) => b.id === buildingFly.id)
     const opens = bld && bld.kind !== 'miner_hall' && ['operating', 'delivered', 'commissioning'].includes(bld.status)
-    c.dollyTo(Math.max(c.minDistance * 1.15, Math.min(c.distance, L.side * (opens ? 1 : 1.3))), true) // 이미 가까우면 그대로
+    c.dollyTo(Math.max(c.minDistance * 1.15, Math.min(c.distance, L.side * (opens ? 1 : 1.3))), !reduced) // 이미 가까우면 그대로
     // 속을 여는 건물은 위에서 더 내려다보게(극각 0.6rad ≈ 지면에서 56°) → 옆 건물에 속이 가리지 않음
-    if (opens && c.polarAngle > 0.6) c.rotatePolarTo(0.6, true)
+    if (opens && c.polarAngle > 0.6) c.rotatePolarTo(0.6, !reduced)
   }, [buildingFly])
 
   // 지구본 자동 회전: 조작 후 4초간, 핀 호버 중, 전환 중에는 멈춤
@@ -313,7 +330,7 @@ export default function CameraRig() {
       lastOffset.current = null // 캠퍼스를 벗어나면 잊음 → 다시 들어올 때 반드시 새로 적용
     }
     // 자동 투어 중 캠퍼스: 카메라가 천천히 돌아 입체감을 줌 (사용자가 직접 조작하면 그때부터 멈춤)
-    if (c && st.tour && st.view === 'site' && !st.pending && !manualView.current) c.rotate(delta * 0.06, 0, false)
+    if (!reduced && c && st.tour && st.view === 'site' && !st.pending && !manualView.current) c.rotate(delta * 0.06, 0, false)
     if (!c || OVERVIEW !== 'globe' || st.view !== 'globe' || st.pending || st.hoverId) return
     if (performance.now() - lastInteract.current < 4000) return
     c.rotate(-delta * 0.035, 0, false)

@@ -4,13 +4,13 @@
 // 소품은 "그림 표현"입니다: 차 수·장비 수는 회사 자료가 아니라 건물 상태에서 정한 연출
 //   주차장 = 지금 쓰거나 짓는 건물이 있는 캠퍼스에만 (사람이 일하는 곳) · 차 수는 그런 건물 수에 따라 늘어남
 //   공사 장비 = 건설중 건물마다 굴착 트랙터 1 · 라바콘 2 · 자재 컨테이너 1 (크레인은 layoutCampus 가 이미 둠)
-// 모형: scripts/blender/campus-props.py → public/models/campus-props.glb.gz (Kenney CC0) · 그리기: buildings/CampusProps.jsx
+// 차량: vehicles.js · 공사 장비: scripts/blender/campus-props.py → public/models/campus-props.glb.gz (Kenney CC0) · 그리기: buildings/CampusProps.jsx
 //
 // 좌표계는 layoutCampus 와 같음: 캠퍼스 중심 (0,0), x = 오른쪽, z = 화면 앞쪽. 단위 1 = 블록 폭의 1/4
 // rot = y 축 회전(라디안). 모형의 앞은 +z → rot 0 이면 앞쪽(카메라 쪽), π/2 이면 오른쪽을 봄
 // =============================================================
 
-// 소품 바닥 크기 (w = 폭 x, l = 길이 z) — 모형(GLB)에서 잰 값보다 조금 넉넉히
+// 소품 바닥 크기 (w = 폭 x, l = 길이 z) — 모형에서 잰 값보다 조금 넉넉히
 export const PROP_SIZE = {
   sedan: { w: 0.9, l: 1.52 }, suv: { w: 0.9, l: 1.6 }, van: { w: 0.9, l: 1.64 },
   pickup: { w: 0.9, l: 1.76 }, hatchback: { w: 0.9, l: 1.7 },

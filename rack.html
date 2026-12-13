@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>IREN Research · GPU 랙 구조</title>
+    <meta name="description" content="GPU 랙과 냉각 장치를 살펴보는 도해" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <script>if (window.self !== window.top) document.documentElement.classList.add('embedded')</script>
+    <style>
+      html.embedded #boot{padding:0;background:#fbfbfa}
+      html.embedded #boot .boot-card{border:0;box-shadow:none;padding:12px;border-radius:0}
+      html.embedded #boot .boot-head{display:none}
+      html.embedded #boot .rk-fig .rk-stage{max-width:100%}
+      @media (max-width:767px) {
+        html.embedded #boot .rk-fig .rk-stage{max-width:clamp(240px, 36dvh, 100%)}
+      }
+      /* 부팅 화면: 카드가 화면보다 크면 스크롤 (margin:auto 로 가운데 정렬해야 위가 잘리지 않음) */
+      #boot{position:fixed;inset:0;z-index:200;display:flex;overflow:auto;padding:16px;background:#f6f6f0;color:#192b25;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity 480ms ease}
+      #boot.is-done{opacity:0;pointer-events:none}
+      #boot .boot-card{margin:auto;width:min(1120px,100%);background:#fbfbfa;border:1px solid rgba(20,30,60,.08);border-radius:16px;box-shadow:0 6px 24px rgba(30,45,90,.08);padding:14px 18px 12px}
+      #boot h1{margin:0;font-size:15px;font-weight:700}
+      /* 제목 줄: 왼쪽 제목 · 오른쪽 큰 "건너뛰기 / 지도 보기" 단추 (화면을 열자마자 보이게, 휴대폰에서도 내리지 않고 누름) */
+      #boot .boot-head{display:flex;align-items:center;gap:12px}
+      #boot .boot-head h1{flex:1;min-width:0}
+      /* IREN 초록으로 채운 단추 + 남색 글자·화살표, 살짝 볼록하게(위 밝은 테·아래 그늘) — 누르면 눌린 듯 */
+      #boot .boot-go{display:inline-flex;align-items:center;gap:8px;flex:none;min-height:44px;padding:0 20px 0 22px;border:0;border-radius:999px;background:#71DA80;color:#0B344F;font:700 15px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(11,52,79,.18),0 2px 8px rgba(11,52,79,.18)}
+      #boot .boot-go:hover{background:#5fd070}
+      #boot .boot-go:active{box-shadow:inset 0 2px 4px rgba(11,52,79,.25)}
+      #boot .boot-go:focus-visible{outline:2px solid #0B344F;outline-offset:2px}
+      #boot .boot-go svg{width:18px;height:18px;flex:none}
+      #boot .boot-sub{margin:2px 0 10px;font-size:12.5px;color:#5b6581;line-height:1.5}
+      #boot .boot-sub b{color:#192b25;font-weight:700}
+      #boot .boot-note{margin:8px 0 0;font-size:11px;color:#6b7591;line-height:1.5}
+      /* 그림 크기: 화면 높이에 맞춰 제한. 두 그림의 가로:세로 비율(--rk-a1 랙, --rk-a2 GPU)은 빌드가 조각 안에 넣어 줌 */
+      /* margin-top:auto = 그림을 칸 아래쪽(수치 줄 바로 위)에 붙임, 좌우 auto = 가운데 */
+      #boot .rk-fig .rk-stage{margin:auto auto 0;max-width:calc((100dvh - 275px) * var(--rk-a1, 1.143))}
+      #boot .rk-fig .rk-stage[data-fig=gpu]{max-width:calc((100dvh - 275px) * var(--rk-a2, 1.3))}
+      @media (max-width:767px){
+        #boot{padding:10px}#boot .boot-card{padding:10px 10px 8px}
+        /* 위아래로 쌓을 때: 두 그림을 같은 폭 w 로 → 높이 합 = w/a1 + w/a2 가 (화면 높이 − 글자 390px) 안에 */
+        #boot .rk-fig .rk-stage,#boot .rk-fig .rk-stage[data-fig=gpu]{max-width:calc((100dvh - 390px) / (1 / var(--rk-a1, 1.143) + 1 / var(--rk-a2, 1.3)))}
+      }
+    </style>
+    <div id="boot" aria-live="polite">
+      <div class="boot-card">
+        <div class="boot-head">
+          <h1>IREN · GPU 랙과 냉각 구조</h1>
+          <a href="/" class="boot-go"><span>캠퍼스 보기</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+        </div>
+        <p class="boot-sub">AI 데이터센터의 기본 단위부터 — 랙 1대 = GPU 72개 ≈ 130 kW, 그래서 50 MW 홀은 랙 약 350대. 그림이 저절로 부품을 확대해 보여 주고 <b>확대</b> 단추로 직접 살펴볼 수도 있습니다.</p>
+        <!-- rack -->
+        <p class="boot-note">GB300 NVL72 랙·B300 GPU의 도식 (실측 모형 아님). 색은 실물 기준: 구리 냉각판, 검정 기판·호스, 은색 판금. 파랑·빨강 고리 = 냉각수 공급·회수 연결부, 주황 = 가동할 때 열이 나는 곳 (꺼낸 트레이는 전원을 끊어 0 kW). 비공식 리서치 · 투자 조언 아님.</p>
+      </div>
+    </div>
+</body></html>

@@ -1,13 +1,32 @@
 import { useMemo, useEffect, memo } from 'react'
 import { Instances, Instance } from '@react-three/drei'
-import { BufferGeometry, PlaneGeometry, Float32BufferAttribute, Color } from 'three'
+import { DataTexture, RepeatWrapping, LinearMipmapLinearFilter, BufferGeometry, PlaneGeometry, Float32BufferAttribute, Color } from 'three'
 import { REAL_TERRAIN_MARGIN, contourSegments, landscapePlants, terrainHeight } from '../campusLandscape.js'
 import { landFade, roadStrip } from '../campusTerrain.js'
 import Kangaroos from './Kangaroos.jsx'
 import Longhorns from './Longhorns.jsx'
 import TexasVegetation from './TexasVegetation.jsx'
 
+// Small, tileable aggregate texture with mipmaps for distant terrain.
+function groundGrain(){
+  const n=128, data=new Uint8Array(n*n*4)
+  let state=1783
+  for(let i=0;i<data.length;i+=4){
+    state=(Math.imul(state,1664525)+1013904223)>>>0
+    const shade=220+(state>>>27)
+    data.set([shade,shade,shade,255],i)
+  }
+  const texture=new DataTexture(data,n,n)
+  texture.wrapS=texture.wrapT=RepeatWrapping
+  texture.repeat.set(16,16)
+  texture.generateMipmaps=true
+  texture.minFilter=LinearMipmapLinearFilter
+  texture.needsUpdate=true
+  return texture
+}
 function LandscapeGround({ side, profile }) {
+  const grain=useMemo(groundGrain,[])
+  useEffect(()=>()=>grain.dispose(),[grain])
   const geometry = useMemo(() => {
     // 실측 지형은 도랑·둔덕이 보이도록 격자를 2배로 촘촘하게
     const segments = profile.realTerrain ? 96 : 48
@@ -21,6 +40,11 @@ function LandscapeGround({ side, profile }) {
       const fade = landFade(x, z, side)
       positions.setY(i, terrainHeight(x, z, side, profile.relief))
       const color = earth.clone().lerp(field, noise).lerp(bg, fade)
+      if (profile.prairie) {
+        const brush = Math.sin(x*.71+Math.cos(z*.8)) * Math.cos(z*.47+x*.13)
+        const clay = Math.cos(x*.34-z*.57+Math.sin(x*.33))
+        color.multiplyScalar(1+(.102*brush+.065*clay)*(1-fade))
+      }
       colors.push(color.r, color.g, color.b, 1 - fade * fade * (3 - 2 * fade))
     }
     geo.setAttribute('color', new Float32BufferAttribute(colors, 4))
@@ -37,7 +61,7 @@ function LandscapeGround({ side, profile }) {
     return geo
   }, [side, profile])
   useEffect(() => () => geometry.dispose(), [geometry])
-  return <mesh geometry={geometry} receiveShadow userData={{ aoReceiver: true }}><meshStandardMaterial vertexColors transparent depthWrite={false} roughness={1}/></mesh>
+  return <mesh geometry={geometry} receiveShadow userData={{ aoReceiver: true }}><meshStandardMaterial map={grain} bumpMap={grain} bumpScale={.035} vertexColors transparent depthWrite={false} roughness={1}/></mesh>
 }
 
 // 실측 등고선: 부지 밖 땅 위에 얇은 선으로 그림. 가장자리로 갈수록 땅처럼 사라짐
@@ -77,9 +101,13 @@ function quadGeometry(points, colors) {
 }
 
 // 실측 지형 부지의 도로: 부지 밖으로 이어져 땅을 타고 오르내리다 가장자리에서 사라짐
-function TerrainRoad({ side, road, profile }) {
+function TerrainRoad({ side, road, profile, highway, bay }) {
   const { surface, dashes } = useMemo(() => {
     const strip = roadStrip(side, road.z, road.depth, profile.relief)
+    if (highway) {
+      const {surface,markings} = highway(strip,road,bay)
+      return {surface:quadGeometry(surface.points,surface.colors),dashes:quadGeometry(markings.points,markings.colors)}
+    }
     const color = new Color(profile.road), north = road.z - road.depth / 2, south = road.z + road.depth / 2
     const points = [], colors = []
     strip.rows.slice(0, -1).forEach((a, i) => {
@@ -93,7 +121,7 @@ function TerrainRoad({ side, road, profile }) {
       for (let i = 0; i < 4; i++) dashColors.push(1, 1, 1, d.alpha)
     }
     return { surface: quadGeometry(points, colors), dashes: quadGeometry(dashPoints, dashColors) }
-  }, [side, road.z, road.depth, profile])
+  }, [side, road, profile, highway, bay])
   useEffect(() => () => { surface.dispose(); dashes.dispose() }, [surface, dashes])
   // 땅·등고선이 깊이를 기록하지 않으므로 그리는 순서만 뒤로 미룸
   // aoReceiver: 틈새 그늘이 도로 밑의 부지 턱을 보고 도로 위에 어두운 띠를 그리지 않게 함
@@ -157,21 +185,21 @@ function WindTurbine({ position, scale = 1 }) {
 // 실제로 쓰는 값(사이트·경관 설정·부지 크기·도로·송전선 위치)이 같으면 다시 그리지 않음.
 // SiteView 는 호버·타임라인마다 다시 그려지는데, 식생 인스턴스(숲 사이트 약 1,000개)까지 매번 다시
 // 계산하면 끊김이 생김. layout 객체는 날짜마다 새로 만들어지므로 안의 숫자만 비교합니다.
-const sameLandscape = (a, b) => a.siteId === b.siteId && a.profile === b.profile
+const sameLandscape = (a, b) => a.siteId === b.siteId && a.profile === b.profile && a.assets === b.assets
   && a.layout.side === b.layout.side && a.layout.road.z === b.layout.road.z
   && a.layout.powerLine.from[1] === b.layout.powerLine.from[1]
 export default memo(CampusLandscape, sameLandscape)
 
-function CampusLandscape({ siteId, layout, profile }) {
+function CampusLandscape({ siteId, layout, profile, assets }) {
   const {side, road, powerLine} = layout
   const plants = useMemo(() => landscapePlants(siteId, side, road.z, powerLine.from[1], profile), [siteId,side,road.z,powerLine.from[1],profile])
   return <group name="regional-landscape">
     <LandscapeGround side={side} profile={profile}/>
     {profile.realTerrain && <Contours side={side} profile={profile}/>}
-    {profile.realTerrain && <TerrainRoad side={side} road={road} profile={profile}/>}
-    <Vegetation plants={plants} profile={profile}/>
+    {profile.realTerrain && <TerrainRoad highway={assets?.highway} bay={layout.receiving} side={side} road={road} profile={profile}/>}
+    {assets ? <assets.Pasture plants={plants} side={side} relief={profile.relief}/> : <Vegetation plants={plants} profile={profile}/>}
     {profile.kangaroos && <Kangaroos side={side} relief={profile.relief}/>}
-    {profile.longhorns && <Longhorns side={side} relief={profile.relief}/>}
+    {!assets && profile.longhorns && <Longhorns side={side} relief={profile.relief}/>}
     {/* Cleared perimeter separates the facility from native vegetation. */}
     {[-1,1].map(s=><group key={s}>
       <mesh position={[s*(side/2+.65),-.16,0]} receiveShadow><boxGeometry args={[1.3,.1,side]}/><meshStandardMaterial color={profile.ground} roughness={1}/></mesh>

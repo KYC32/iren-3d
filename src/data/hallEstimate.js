@@ -58,13 +58,19 @@ export function estimateHall(building) {
 //   계약이 이 건물 하나뿐이면 계약 전체가 이 건물 몫 (share = 1, 예: NVIDIA 공랭 홀)
 //   여러 건물에 걸친 계약은 IT 용량 비율로 나눔 (계약 IT 용량·건물 IT 용량이 모두 공개돼야 함)
 //   → { usdM, contract, share, whole } 또는 null
-export function contractRunRate(building, contracts, itMw = building?.it_mw || null) {
-  const k = contracts.find((c) => c.buildings?.includes(building?.id))
-  if (!k || !k.value_usd_bn || !k.term_years) return null
-  const whole = k.buildings.length === 1
-  if (!whole && (!k.it_mw || !itMw)) return null
-  const share = whole ? 1 : itMw / k.it_mw
-  return { usdM: (k.value_usd_bn * 1000 / k.term_years) * share, contract: k, share, whole }
+export function contractAllocations(building, contracts, itMw = building?.it_mw) {
+  const unique = new Map(contracts.map(c => [c.id ?? c,c]))
+  return [...unique.values()].flatMap(contract => {
+    const { buildings, value_usd_bn:value, term_years:years, it_mw:capacity } = contract
+    if (!buildings?.includes(building?.id) || !(value>0 && years>0)) return []
+    const whole = buildings.length === 1
+    const share = contract.shares?.[building.id] ?? (whole ? 1 : capacity>0 ? itMw/capacity : 0)
+    if (!(share>0 && share<=1) || !Number.isFinite(value/years)) return []
+    return [{ usdM:value*1000/years*share, contract, share, whole }]
+  })
+}
+export function contractRunRate(building, contracts, itMw) {
+  return contractAllocations(building,contracts,itMw)[0] ?? null
 }
 
 // 화면용 반올림: 큰 수는 유효숫자 2자리 (25,347 → 25,000), 작은 수는 10 단위

@@ -3,14 +3,19 @@
 import { create } from 'zustand'
 import { customerKey, customerZones } from '../data/customerZones.js'
 import { STATUS } from '../data/status.js'
-import { parseHash, buildHash } from './hashState.js'
+import { parseHash, buildHash, lessons } from './hashState.js'
 import { viewInfra, asOfMonth } from '../data/view.js'
 import { toMonth, monthKey } from '../data/timeline.js'
 import { buildEvents } from '../data/events.js'
 import { SINGLE_COMPANY } from '../config.js'
 
 // 처음 열 때 URL 해시(#date=…&site=…&c=…&color=…)를 읽어 그 상태로 시작합니다.
-const initial = parseHash(window.location.hash)
+function route(hash) {
+  if (!hash && !new URLSearchParams(window.location.search).has('record')) return {site:'childress',surface:'3d'}
+  return parseHash(hash)
+}
+const initial = route(window.location.hash)
+const collapsedFor = h => h.surface === '3d' ? !(h.building || h.zone || h.tab) : compactScreen()
 const snapshot = (raw, month) => viewInfra(raw, month, { observed: !new URLSearchParams(window.location.search).has('record') })
 
 // 타임라인 슬라이더 범위
@@ -28,6 +33,23 @@ let hoverSeq = 0
 
 export const useAppStore = create((set, get) => ({
   // ----- 데이터 -----
+  mode: initial.mode ?? 'site',
+  showLabels: false,
+  hideModeLabels:false,
+  timelineOpen: false,
+  scenarios: {},
+  editScenario: (key, edit) => set(st => ({ scenarios:{ ...st.scenarios, [key]:edit ? {...st.scenarios[key],...edit} : undefined } })),
+  setMode: mode => {
+    set({ mode, hideModeLabels:false, detailTab:'overview', timelineOpen:false, playing:false })
+    get().syncHash()
+  },
+  toggleTimeline: () => {
+    set(st => ({timelineOpen:!st.timelineOpen, playing:false, ...(compactScreen()?{campusPanelCollapsed:true}:{})}))
+    get().syncHash()
+  },
+  toggleLabels: () => set(st=>st.mode==='site'?{showLabels:!st.showLabels}:{hideModeLabels:!st.hideModeLabels}),
+  zoom: null,
+  zoomBy: direction => set({zoom:{direction}}),
   data: null,            // 화면용 데이터 = viewInfra(원본, 지금 날짜)
   loadError: null,
   // ----- 타임라인 -----
@@ -51,6 +73,7 @@ export const useAppStore = create((set, get) => ({
   cameraHomeSeq: 0,
   campusDragMode: 'rotate',
   skyMode: initial.sky ?? 'live',
+  lesson: initial.lesson ?? null,
   page: initial.page ?? null,              // 지도 대신 보여 줄 페이지: null(지도) | 'stock'(주가) | 'news'(뉴스)
   stockAt: initial.at ?? null,             // 주가 차트에서 강조할 날짜 (뉴스에서 "차트에서 보기")
   tour: null,                              // 자동 투어 진행 상태: null | { step: 몇 번째 단계(0부터), seq } (TourPlayer 가 읽음)           // 3D 캠퍼스 하늘: 'day' 낮 | 'dusk' 노을 | 'night' 밤 | 'live' 지금(현지 시각)
@@ -87,19 +110,19 @@ export const useAppStore = create((set, get) => ({
   // 원본(infra.json)을 받으면 시작 날짜를 정하고 화면용 데이터를 만듦
   setRaw: (raw) => {
     const asOf = asOfMonth(raw.as_of)
-    const h = parseHash(window.location.hash)
+    const h = route(window.location.hash)
     const m = Math.min(MONTH_MAX, Math.max(MONTH_MIN, h.date ? toMonth(h.date) : asOf))
     const data = snapshot(raw, m)
     const id = data.sites.some((s) => s.id === h.site) ? h.site : null
     set({ asOfMonth: asOf, month: m, data, events: buildEvents(raw),
-      selectedSiteId: id, view: id ? 'site' : h.hq ? 'hq' : 'globe', loadError: null, campusPanelCollapsed: compactScreen(),
+      selectedSiteId: id, view: id ? 'site' : h.hq ? 'hq' : 'globe', loadError: null, campusPanelCollapsed: collapsedFor(h), mode:h.mode ?? "site",
       surface: id ? h.surface ?? 'map' : h.hq ? '3d' : 'map', detailTab: h.tab ?? 'overview', // #hq=1 = 본사 3D 화면
       selectedBuildingId: data.sites.find((s)=>s.id===id)?.buildings.some((b)=>b.id===h.building) ? h.building : null,
       // 공유 링크(#building=)로 열면 카메라도 그 건물로 (전엔 선택만 되고 캠퍼스 전체 시점에 남았음)
       buildingFly: data.sites.find((s)=>s.id===id)?.buildings.some((b)=>b.id===h.building) ? { id: h.building, seq: 1 } : null,
       selectedZoneKey: customerZones(data.sites.find((s)=>s.id===id) ?? {buildings:[]},data.companies).some((z)=>z.key===h.zone) ? h.zone : null,
       activeCompanies: new Set((h.companies ?? []).filter((id) => raw.companies.some((c) => c.id === id))),
-      colorMode: h.color ?? 'status', skyMode: h.sky ?? 'live', page: h.page ?? null, stockAt: h.at ?? null,
+      colorMode: h.color ?? 'status', skyMode: h.sky ?? 'live', page: h.page ?? null, lesson: h.lesson ?? null, stockAt: h.at ?? null,
       hqCard: !id && h.hq && h.card ? { tab: h.card } : null, // #hq=1&card=promises → 약속 탭 카드가 열린 채
       // #hq=1 로 들어오면 지역 단추도 '본사'로 — 본사 화면에서 지도로 돌아가면 시드니가 보이게 (GeoMap 이 첫 지역으로 본사 처리)
       ...(!id && h.hq ? { mapRegion: { country: 'HQ', seq: get().mapRegion.seq } } : {}),
@@ -107,7 +130,7 @@ export const useAppStore = create((set, get) => ({
     get().syncHash()
   },
   // 날짜 바꾸기 → 그 날짜의 상태로 화면용 데이터 다시 계산
-  setMonth: (m) => {
+  setMonth: (m, sync=true) => {
     if (!Number.isFinite(m)) return
     const mm = Math.min(MONTH_MAX, Math.max(MONTH_MIN, Math.round(m)))
     const { data, month } = get()
@@ -127,7 +150,7 @@ export const useAppStore = create((set, get) => ({
       ...(!site?.buildings.some((b) => b.id === st.selectedBuildingId)
         ? { selectedBuildingId: null, buildingFly: null } : {}),
     })
-    if (!get().playing) get().syncHash()
+    if (sync && !get().playing) get().syncHash()
   },
   clearSiteGoneNotice: () => set({ siteGoneNotice: null }),
   setPlaying: (v) => {
@@ -135,26 +158,29 @@ export const useAppStore = create((set, get) => ({
     if (!v) get().syncHash()
   },
   // 지금 상태를 주소창 해시에 반영 (공유 링크용). 기준일이면 date 생략
-  syncHash: () => {
+  syncHash: (push=false) => {
     const st = get()
     const hash = buildHash({
       site: st.view === 'site' ? st.selectedSiteId : null,
       date: st.month != null && st.month !== st.asOfMonth ? monthKey(st.month) : null,
       companies: [...st.activeCompanies],
-      color: st.colorMode, surface: st.surface, tab: st.detailTab, building: st.selectedBuildingId, zone: st.selectedZoneKey,
-      sky: st.skyMode, page: st.page, at: st.stockAt, hq: st.view === 'hq',
+      color: st.colorMode, surface: st.surface, mode: st.mode, tab: st.detailTab, building: st.selectedBuildingId, zone: st.selectedZoneKey,
+      sky: st.skyMode, page: st.page, lesson: st.lesson, at: st.stockAt, hq: st.view === 'hq',
       card: st.view === 'hq' && st.hqCard ? st.hqCard.tab : null,
     })
-    window.history.replaceState(null, '', hash || window.location.pathname + window.location.search)
+    const method = push && window.history.pushState && hash !== window.location.hash && !st.tour ? 'pushState' : 'replaceState'
+    // Direct lesson links have no list behind them. Keep this flag across in-place lesson changes.
+    const fromStudy = st.lesson && (method === 'pushState' || window.history.state?.fromStudy)
+    window.history[method](fromStudy ? { fromStudy: true } : null, '', hash || window.location.pathname + window.location.search)
   },
   // 해시에서 생략된 값도 기본값으로 복원합니다. 데이터 로딩 전에는 setRaw가 처리합니다.
   applyHash: (hash) => {
     const st = get()
-    const h = parseHash(hash)
-    set({ page: h.page ?? null, stockAt: h.at ?? null }) // 페이지(주가·뉴스)는 시설 데이터 없이도 열림 → 먼저 반영
+    const h = route(hash)
+    set({ page: h.page ?? null, lesson: h.lesson ?? null, stockAt: h.at ?? null }) // 페이지(주가·뉴스)는 시설 데이터 없이도 열림 → 먼저 반영
     if (!st.data) return
     set({ playing: false })
-    st.setMonth(h.date ? toMonth(h.date) : st.asOfMonth)
+    st.setMonth(h.date ? toMonth(h.date) : st.asOfMonth, false)
     const next = get()
     const id = next.data.sites.some((s) => s.id === h.site) ? h.site : null
     set({
@@ -163,7 +189,7 @@ export const useAppStore = create((set, get) => ({
     })
     // 주소(해시)로 이동할 땐 카메라 전환 애니메이션 없이 바로 그 화면으로 (pending: null)
     set({ transitioning: false, surface: id ? h.surface ?? 'map' : h.hq ? '3d' : 'map', detailTab: h.tab ?? 'overview', selectedSiteId: id, view: id ? 'site' : h.hq ? 'hq' : 'globe', pending: null,
-      campusPanelCollapsed: compactScreen(), hqCard: !id && h.hq && h.card ? { tab: h.card } : null,
+      campusPanelCollapsed: collapsedFor(h), mode:h.mode ?? "site", playing:false, timelineOpen:false, hqCard: !id && h.hq && h.card ? { tab: h.card } : null,
       // 본사 주소로 바뀌면 지역도 '본사'로 (본사 화면에서 지도로 돌아가면 시드니)
       ...(!id && h.hq && get().mapRegion.country !== 'HQ' ? { mapRegion: { country: 'HQ', seq: get().mapRegion.seq + 1 } } : {}),
       selectedBuildingId: next.data.sites.find((s)=>s.id===id)?.buildings.some((b)=>b.id===h.building) ? h.building : null,
@@ -171,25 +197,29 @@ export const useAppStore = create((set, get) => ({
       selectedZoneKey: customerZones(next.data.sites.find((s)=>s.id===id) ?? {buildings:[]},next.data.companies).some((z)=>z.key===h.zone) ? h.zone : null })
     get().syncHash()
   },
-  setSurface: (surface) => { if (surface === '3d' && !get().selectedSiteId) return; set({ surface, pending: null, transitioning: false, ...(surface === '3d' && compactScreen() ? { campusPanelCollapsed: true } : {}) }); get().syncHash() },
+  setSurface: (surface) => { if (surface === '3d' && !get().selectedSiteId) return; set({ surface, playing:false, timelineOpen:false, pending: null, transitioning: false, ...(surface === '3d' ? { campusPanelCollapsed: true } : {}) }); get().syncHash(true) },
   // Map markers, co-located campus choices and the list all enter the same 3D view.
   // Set selection and surface atomically so no stale campus flashes during lazy loading.
   enterSite3D: (id) => {
     if (!get().data?.sites.some((site) => site.id === id)) return
-    set({ surface: '3d', view: 'site', selectedSiteId: id, detailTab: 'overview',
+    set({ page:null, lesson:null, playing:false, timelineOpen:false, surface: '3d', view: 'site', selectedSiteId: id, detailTab: 'overview',
       selectedBuildingId: null, selectedZoneKey: null, buildingFly: null, hoverId: null,
-      pending: null, transitioning: false, sheetOpen: false, campusPanelCollapsed: compactScreen(), siteGoneNotice: null })
-    get().syncHash()
+      pending: null, transitioning: false, sheetOpen: false, campusPanelCollapsed: true, siteGoneNotice: null })
+    get().syncHash(true)
   },
   setDetailTab: (detailTab) => { set({ detailTab }); get().syncHash() },
-  setCampusPanelCollapsed: (collapsed) => set({ campusPanelCollapsed: collapsed }),
+  setCampusPanelCollapsed: (collapsed) => {
+    const playing=get().playing
+    set({campusPanelCollapsed:collapsed,playing:false,timelineOpen:false})
+    if(playing)get().syncHash()
+  },
   mapFocusSeq: 0,
   focusSiteOnMap: (id) => {
     if (!get().data?.sites.some(site=>site.id===id)) return
-    set({surface:'map',view:'site',selectedSiteId:id,detailTab:'overview',sheetOpen:false,
+    set({page:null,lesson:null,surface:'map',view:'site',selectedSiteId:id,detailTab:'overview',sheetOpen:false,
       selectedBuildingId:null,selectedZoneKey:null,buildingFly:null,hoverId:null,
       pending:null,transitioning:false,mapCamera:null,mapFocusSeq:get().mapFocusSeq+1,campusPanelCollapsed:compactScreen(),siteGoneNotice:null})
-    get().syncHash()
+    get().syncHash(true)
   },
   setMapCamera: (mapCamera) => set({ mapCamera }),
   // 지역 단추 (북미·전체·…·본사): 지도에서 그 지역으로 날아감 ('본사'면 시드니 — 본사 카드를 누르면 3D 본사 화면)
@@ -201,10 +231,10 @@ export const useAppStore = create((set, get) => ({
   // 본사 3D 화면 (지도 본사 카드): 캠퍼스 선택을 풀고 3D 로 — 본사 건물 + 오른쪽 칸에 CEO·경영진 발언
   //   지역도 '본사'로 + 저장된 지도 시점을 지움 → 뒤로 가기로 지도에 돌아오면 늘 시드니 본사 (seq 는 그대로: 지금 지도를 날리지 않음)
   enterHq3D: () => {
-    set({ surface: '3d', view: 'hq', selectedSiteId: null, sheetOpen: false, hoverId: null, selectedBuildingId: null,
+    set({page:null,lesson:null, playing:false,timelineOpen:false,surface: '3d', view: 'hq', selectedSiteId: null, sheetOpen: false, hoverId: null, selectedBuildingId: null,
       buildingFly: null, selectedZoneKey: null, pending: null, transitioning: false, campusPanelCollapsed: false,
       mapRegion: { country: 'HQ', seq: get().mapRegion.seq }, mapCamera: null, hqCard: null })
-    get().syncHash()
+    get().syncHash(true)
   },
   // 가운데 카드 열기 (탭을 안 주면 약속 탭 — 2026-10-23 사용자 요청 "약속이 먼저") · 닫기 — 둘 다 주소의 card 도 바꿈
   openHqCard: (card) => { set({ hqCard: { tab: 'promises', ...(card ?? {}) } }); get().syncHash() },
@@ -216,7 +246,7 @@ export const useAppStore = create((set, get) => ({
     get().syncHash()
   },
   // 어느 화면(주가·뉴스 페이지, 다른 캠퍼스)에서든 본사 3D 화면으로 — ≡ 메뉴 '경영진 발언'(tab 없음)·'CEO 약속'(tab 'promises')
-  showHq: (tab = null) => { get().setPage(null); get().enterHq3D(); if (tab) get().openHqCard({ tab }) },
+  showHq: (tab = null) => { get().enterHq3D(); if (tab) get().openHqCard({ tab }) },
   setLoadError: (err) => set({ loadError: err }),
   // src: '3d'(캔버스 속 물체) | 'dom'(라벨·목록 등 HTML, 기본값)
   setHover: (id, src = 'dom') => {
@@ -244,7 +274,7 @@ export const useAppStore = create((set, get) => ({
     const next = id && st.selectedBuildingId === id && !fly ? null : id
     set({
       selectedBuildingId: next,
-      ...(next && !compactScreen() ? { campusPanelCollapsed: false } : {}),
+      ...(next ? { campusPanelCollapsed: false, playing:false, timelineOpen:false, detailTab:'overview' } : {}),
       selectedZoneKey: next && customerKey(selectSelectedSite(st)?.buildings.find((b) => b.id === next)?.customer) !== st.selectedZoneKey ? null : st.selectedZoneKey,
       buildingFly: fly && next ? { id: next, seq: (st.buildingFly?.seq ?? 0) + 1 } : st.buildingFly,
     })
@@ -254,18 +284,30 @@ export const useAppStore = create((set, get) => ({
     const st = get(), site = selectSelectedSite(st)
     if (st.pending || !site || !customerZones(site, st.data.companies).some((z) => z.key === key)) return
     if (st.selectedZoneKey === key) return st.requestCampusHome()
-    set({ selectedZoneKey: key, selectedBuildingId: null, buildingFly: null, hoverId: null, ...(!compactScreen() ? { campusPanelCollapsed: false } : {}) }); get().syncHash()
+    set({ selectedZoneKey: key, selectedBuildingId: null, buildingFly: null, hoverId: null, campusPanelCollapsed:false, playing:false, timelineOpen:false, detailTab:'overview' }); get().syncHash()
   },
   requestCampusHome: () => { if (!get().pending) { set({ cameraHomeSeq: get().cameraHomeSeq + 1, selectedBuildingId: null, buildingFly: null, hoverId: null, selectedZoneKey: null }); get().syncHash() } },
-  // 페이지 전환: null(지도) | 'portfolio' | 'stock' | 'news'. at = 주가 차트 강조 날짜. 지도 상태(캠퍼스)는 그대로 둬서 돌아오면 복원
+  // 목록에서 처음 자료를 열 때만 방문 기록 추가. 도해와 모형을 오가도 뒤로 한 번이면 목록.
+  setLesson: (lesson) => {
+    const st = get()
+    if (st.page !== 'study' || (lesson !== null && !lessons.includes(lesson))) return
+    if (!lesson && st.lesson && window.history.state?.fromStudy) {
+      window.history.back()
+      return
+    }
+    const opening = !st.lesson && !!lesson
+    set({ lesson })
+    get().syncHash(opening)
+  },
+  // 페이지 전환: null(지도) | 'portfolio' | 'stock' | 'news' | 'study'. at = 주가 차트 강조 날짜. 지도 상태(캠퍼스)는 그대로 둬서 돌아오면 복원
   //   fromTour = 투어가 연 페이지(사업 현황 전망 단계) → 투어를 끝내지 않음
   setPage: (page, at = null, { fromTour = false } = {}) => {
     if (get().tour && !fromTour) get().stopTour()
-    set({ page: page ?? null, stockAt: page === 'stock' ? at : null, sheetOpen: false, playing: false })
-    get().syncHash()
+    set({ page: page ?? null, lesson: null, stockAt: page === 'stock' ? at : null, sheetOpen: false, playing: false })
+    get().syncHash(true)
   },
   // 자동 투어: 시작 → 단계 이동 → 끝. 끝낼 땐 날짜·하늘을 기본으로 되돌림 (투어가 바꿔 둔 값이 남지 않게)
-  startTour: () => { if (get().data) set({ tour: { step: 0, seq: (get().tour?.seq ?? 0) + 1 }, playing: false }) },
+  startTour: () => { if (get().data) set({ mode:'site', timelineOpen:false, tour: { step: 0, seq: (get().tour?.seq ?? 0) + 1 }, playing: false }) },
   setTourStep: (step) => { const t = get().tour; if (t) set({ tour: { ...t, step } }) },
   stopTour: () => {
     const st = get()
@@ -291,8 +333,8 @@ export const useAppStore = create((set, get) => ({
     get().syncHash()
   },
   goGlobe: () => {
-    set({ pending: null, transitioning: false, surface: 'map', detailTab: 'overview', view: 'globe', selectedSiteId: null, hoverId: null, selectedBuildingId: null, buildingFly: null, selectedZoneKey: null })
-    get().syncHash()
+    set({ page:null, lesson:null, playing:false, timelineOpen:false, pending: null, transitioning: false, surface: 'map', detailTab: 'overview', view: 'globe', selectedSiteId: null, hoverId: null, selectedBuildingId: null, buildingFly: null, selectedZoneKey: null })
+    get().syncHash(true)
   },
 
   // 범례 클릭: 해당 상태만 강조 (다시 클릭하면 해제)

@@ -36,6 +36,7 @@ export default {
     gpu: 'GPU',
     target: '목표',
     energized: '통전',
+    inspectGrid: '송전선과 변전소 가까이 보기',
     energizeTarget: '통전 목표', // 통전 전 변전소: "통전 목표 2028"
     notEnergized: '통전 전',     // 목표 날짜도 모를 때
     delivered: '인도',

@@ -123,7 +123,8 @@ function build(list, paint) {
   const position = new Float32Array(total * 3)
   const normal = new Float32Array(total * 3)
   const uv = withUv ? new Float32Array(total * 2) : null
-  const color = paint ? new Float32Array(total * 3) : null
+  const vertexColors = list[0].material.vertexColors && list.every(p=>p.geometry.attributes.color?.itemSize===3)
+  const color = paint || vertexColors ? new Float32Array(total * 3) : null
   const rm = paint ? new Float32Array(total * 2) : null
   const index = []
   let base = 0
@@ -131,6 +132,15 @@ function build(list, paint) {
     position.set(b.position, base * 3)
     normal.set(b.normal, base * 3)
     if (uv) uv.set(b.uv, base * 2)
+    if (vertexColors) {
+      const source = list[k].geometry.attributes.color
+      for (let i=0;i<b.count;i++) {
+        const j = (base+i)*3
+        color[j] = source.getX(i)
+        color[j+1] = source.getY(i)
+        color[j+2] = source.getZ(i)
+      }
+    }
     if (paint) {
       const m = list[k].material
       for (let i = 0; i < b.count; i++) {

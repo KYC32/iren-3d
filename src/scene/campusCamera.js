@@ -93,7 +93,7 @@ export function campusViewport(width, height) {
   const topEdge = metricsFloating
     ? box('.metrics-toggle')?.bottom ?? box('.topbar')?.bottom
     : (compact ? box('.campus-metrics')?.bottom : null) ?? box('.kpis')?.bottom ?? box('.topbar')?.bottom
-  const top = (topEdge ?? 150) + 18
+  const top = box('.campus-head')?.bottom ?? (topEdge ?? 150) + 18
   if ((width < 768 || panel?.bottomDocked) && height <= 500) return { left: 18, right: panel?.collapsed ? panel.rect.left - 18 : width - 18, top: (box('.topbar')?.bottom ?? 110) + 12, bottom: (box('.bottom')?.top ?? height - 100) - 12 }
   if (panel?.bottomDocked || width < 768) return { left: 18, right: width - 18, top, bottom: Math.min(panel?.rect.top ?? height - 8, box('.bottom')?.top ?? height - 8) - 14 }
   const bottom = box('.bottom')

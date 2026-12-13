@@ -2,23 +2,21 @@
 // App — 3D 캔버스(뒤) + HTML 오버레이(앞)
 // 오버레이 전체는 pointer-events:none 이고 패널만 클릭을 받습니다.
 // =============================================================
-import { useEffect, useState, lazy, Suspense } from 'react'
+import { useEffect, Component, lazy, Suspense } from 'react'
 import { useAppStore } from './store/useAppStore.js'
 import { loadSites } from './data/loadSites.js'
 import { useT } from './i18n/useT.js'
-const Scene = lazy(() => import('./scene/Scene.jsx'))
+const loadScene=()=>import('./scene/Scene.jsx')
+const Scene = lazy(loadScene)
 import TopBar from './ui/TopBar.jsx'
-// 3D 화면 전용 HUD(KPI 판·범례·타임라인): 지도 첫 화면엔 안 나오므로 3D 로 바꿀 때 3D 장면과 함께 받음 (첫 화면 번들 밖)
-const KpiBar = lazy(() => import('./ui/KpiBar.jsx'))
-const Legend = lazy(() => import('./ui/Legend.jsx'))
-const TimelineSlider = lazy(() => import('./ui/TimelineSlider.jsx'))
-import CampusPanel from './ui/CampusPanel.jsx'
-import MapSidebar, { RegionControls } from './ui/MapSidebar.jsx'
+const CampusPanel = lazy(()=>import('./ui/CampusPanel.jsx'))
+const MapSidebar = lazy(()=>import('./ui/MapSidebar.jsx'))
+const RegionControls = lazy(()=>import('./ui/MapSidebar.jsx').then(m=>({default:m.RegionControls})))
+const hud=()=>import('./ui/CampusHud.jsx')
+const CampusHead=lazy(()=>hud().then(m=>({default:m.CampusHead})))
+const CampusDock=lazy(()=>hud().then(m=>({default:m.CampusDock})))
 const loadGeoMap = () => import('./map/GeoMap.jsx')
 const GeoMap = lazy(loadGeoMap)
-// 첫 화면이 실제 지도면(주소에 surface=3d·hq=1 이 없으면) 지도 코드(약 280KB)를 앱 시작과 동시에 받기 시작.
-// 예전엔 데이터(infra.json)를 받고 화면을 그린 "다음"에야 받기 시작해, 느린 휴대폰에선 그만큼 지도가 늦게 떴음
-if (typeof window !== 'undefined' && !/surface=3d|(^|[#&])hq=1/.test(window.location.hash)) loadGeoMap()
 import Footer from './ui/Footer.jsx'
 import { RECORD } from './record/recordMode.js'
 import { useSkyDark } from './ui/useSkyDark.js'
@@ -27,6 +25,7 @@ const TourPlayer = lazy(() => import('./ui/TourPlayer.jsx'))
 // 사업 현황·주가·뉴스 페이지: 상단 네비로 들어갈 때만 불러옴 (첫 화면 번들 밖)
 const PortfolioPage = lazy(() => import('./pages/PortfolioPage.jsx'))
 const StockPage = lazy(() => import('./pages/StockPage.jsx'))
+const StudyPage = lazy(() => import('./pages/StudyPage.jsx'))
 const NewsPage = lazy(() => import('./pages/NewsPage.jsx'))
 // 날짜 때문에 캠퍼스에서 지도로 나왔을 때만 보이는 안내 → 그때 받음 (첫 화면 용량 절약)
 const SiteGoneNotice = lazy(() => import('./ui/SiteGoneNotice.jsx'))
@@ -35,9 +34,27 @@ const StatementsCard = lazy(() => import('./ui/StatementsCard.jsx'))
 // 휴대폰 본사 화면: CEO 배지·말풍선을 화면 아래에 (넓은 화면에선 CSS 로 숨김 — 그땐 빌딩 옆 3D 위치에)
 const HqDock = lazy(() => import('./ui/HqDock.jsx'))
 
+class SceneBoundary extends Component {
+  state = {failed:false}
+  onFailure = () => this.setState({failed:true})
+  componentDidMount(){
+    window.addEventListener('webglcontextcreationerror',this.onFailure,true)
+  }
+  componentWillUnmount(){
+    window.removeEventListener('webglcontextcreationerror',this.onFailure,true)
+  }
+  static getDerivedStateFromError(){return {failed:true}}
+  render(){
+    if(!this.state.failed) return this.props.children
+    const ko=this.props.lang==='ko'
+    return <div className="render-error">{ko?'3D를 표시할 수 없습니다.':'3D unavailable.'}
+      <button onClick={()=>useAppStore.getState().setCampusPanelCollapsed(false)}>{ko?'건물 목록 보기':'Browse buildings'}</button>
+      <button onClick={()=>useAppStore.getState().setPage('portfolio')}>{ko?'사업 현황':'Business'}</button></div>
+  }
+}
 export default function App() {
   const t = useT()
-  const [metricsOpen, setMetricsOpen] = useState(false)
+  const mode = useAppStore(s=>s.mode)
   const data = useAppStore((s) => s.data)
   const loadError = useAppStore((s) => s.loadError)
   const surface = useAppStore((s) => s.surface)
@@ -59,19 +76,14 @@ export default function App() {
   const touring = useAppStore((s) => !!s.tour)
   const siteGone = useAppStore((s) => !!s.siteGoneNotice)
   const page = useAppStore((s) => s.page)
-  const month = useAppStore((s) => s.month)
-  // 지도 화면엔 타임라인이 없으므로 늘 기준일 모습 — 3D·사업 현황 페이지에서 옮긴 날짜는 지도로 오면 기준일로 되돌림 (투어 중엔 그대로)
-  useEffect(() => {
-    const st = useAppStore.getState()
-    if (RECORD || !st.data || st.tour || page || surface !== 'map' || st.month === st.asOfMonth) return
-    st.setPlaying(false)
-    st.setMonth(st.asOfMonth)
-  }, [surface, page, month, touring])
-  // 주가·뉴스 페이지는 지도 없이 열리므로 부팅 화면을 바로 넘김. 데이터 로딩 실패 때도 넘김(오류 메시지가 보여야 함)
-  useEffect(() => { if (page || loadError) window.__bootReady?.() }, [page, loadError])
+  const campus = !page && data && surface==='3d' && view==='site'
 
-  // 처음 한 번 infra.json 로드
   useEffect(() => {
+    const initial=useAppStore.getState()
+    if(!initial.page && !RECORD){
+      if(initial.surface==='3d'){loadScene();hud()}
+      else loadGeoMap()
+    }
     loadSites()
       .then((raw) => useAppStore.getState().setRaw(raw))
       .catch((e) => useAppStore.getState().setLoadError(e.message))
@@ -101,38 +113,34 @@ export default function App() {
   }
 
   return (
-    <div className={`app view-${view} surface-${surface} camera-${dragMode}${panelCollapsed?' detail-collapsed':''}${skyDark?' sky-dark':''}${touring?' touring':''}${page?' has-page':''}`}>
-      <div className="canvas-wrap">{data && <Suspense fallback={<div className="scene-loading" role="status">{surface==='map'?(lang==='ko'?'실제 지도 불러오는 중…':'Loading geographic map…'):t.sceneLoading}</div>}>{surface==='map'?<GeoMap/>:<Scene />}</Suspense>}</div>
+    <div className={`app edition mode-${mode} view-${view} surface-${surface} camera-${dragMode}${panelCollapsed?' detail-collapsed':''}${skyDark?' sky-dark':''}${touring?' touring':''}${page?' has-page':''}`}>
+      <div className="canvas-wrap">{!page && data && <Suspense fallback={<div className="scene-loading" role="status">{surface==='map'?(lang==='ko'?'실제 지도 불러오는 중…':'Loading geographic map…'):t.sceneLoading}</div>}>{surface==='map'?<GeoMap/>:<SceneBoundary lang={lang}><Scene /></SceneBoundary>}</Suspense>}</div>
 
       {/* 뷰 전환 시 덮는 페이드 막 */}
       <div className={`fade${transitioning ? ' on' : ''}`} />
 
       <div className="overlay">
         <TopBar />
-        {/* 주가·뉴스 페이지: 지도 위를 덮는 스크롤 영역 (지도는 그대로 두어 돌아올 때 다시 그리지 않음) */}
-        {page && <Suspense fallback={<div className="page-scroll panel"><div className="page-loading">{t.loading}</div></div>}>{page === 'portfolio' ? <PortfolioPage /> : page === 'stock' ? <StockPage /> : <NewsPage />}</Suspense>}
-        {/* KPI 판은 3D 화면에만 (지도 화면의 포트폴리오 사업 현황은 "현황" 페이지로 옮김) */}
-        {/* 본사 화면엔 KPI 판·범례·타임라인 없음 (캠퍼스 시설 숫자라 본사 건물과 상관없음) */}
-        {/* 모바일에선 KPI 판을 '전력 현황' 단추로 펼침 (global.css .campus-metrics) */}
-        {!page && data && surface === '3d' && view !== 'hq' && <Suspense fallback={null}><div className={`campus-metrics${metricsOpen ? " is-open" : ""}`}><button className="metrics-toggle" aria-expanded={metricsOpen} onClick={() => setMetricsOpen(!metricsOpen)}>{lang === "ko" ? "전력 현황" : "Power summary"} {metricsOpen ? "−" : "+"}</button><KpiBar /></div></Suspense>}
-        {!page && data && surface==='map' && <RegionControls/>}
+
+        {page && <Suspense fallback={<div className="page-scroll panel"><div className="page-loading">{t.loading}</div></div>}>{page === 'portfolio' ? <PortfolioPage /> : page === 'stock' ? <StockPage /> : page === 'study' ? <StudyPage /> : <NewsPage />}</Suspense>}
+        {campus && <Suspense fallback={null}><CampusHead/></Suspense>}
+        {!page && data && surface==='map' && <Suspense fallback={null}><RegionControls/></Suspense>}
         {!page && <div className="middle">
-          {data && surface === 'map' && <MapSidebar />}
+          {data && surface === 'map' && <Suspense fallback={null}><MapSidebar /></Suspense>}
           <div className="spacer" />
-          {data && view === 'site' && <CampusPanel />}
+          {data && view === 'site' && (!campus || !panelCollapsed) && <Suspense fallback={null}><CampusPanel /></Suspense>}
         </div>}
         {!page && <div className="bottom">
-          {/* 범례·타임라인은 한 번에 나타나도록 같은 Suspense 로 묶음. 지도 화면엔 타임라인 없음 (현황 페이지·3D 에 있음) */}
-          {data && surface === '3d' && view !== 'hq' && <Suspense fallback={null}><details className="mobile-legend"><summary>{lang === "ko" ? "상태 범례" : "Legend"}</summary><Legend /></details><div className="desktop-legend"><Legend /></div><TimelineSlider /></Suspense>}
+          {campus && <Suspense fallback={null}><CampusDock/></Suspense>}
           {data && view === 'hq' && <Suspense fallback={null}><HqDock /></Suspense>}
-          {surface==='3d'?<Footer />:<div className="geographic-note">{lang==='ko'?'비공식 리서치 · 현황은 확인 기록, 목표는 전망':'Independent research · Reported status and targets are separate'}</div>}
+          {!campus && (surface==='3d'?<Footer />:<div className="geographic-note">{lang==='ko'?'비공식 리서치 · 현황은 확인 기록, 목표는 전망':'Independent research · Reported status and targets are separate'}</div>)}
         </div>}
       </div>
 
       {/* 날짜 때문에 캠퍼스에서 지도로 나왔을 때 이유 안내 (지도 화면에서만) */}
       {data && !page && surface === 'map' && siteGone && <Suspense fallback={null}><SiteGoneNotice /></Suspense>}
       {data && touring && <Suspense fallback={null}><TourPlayer /></Suspense>}
-      {data && view === 'hq' && hqCard && <Suspense fallback={null}><StatementsCard /></Suspense>}
+      {!page && data && view === 'hq' && hqCard && <Suspense fallback={null}><StatementsCard /></Suspense>}
       {!page && !data && !loadError && <div className="center-msg">{t.loading}</div>}
       {loadError && <pre className="center-msg error">{loadError}</pre>}
     </div>

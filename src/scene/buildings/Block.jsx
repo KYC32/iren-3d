@@ -11,7 +11,7 @@
 // 완성된 데이터홀을 선택하면 지붕을 걷어 낸 단면으로 바뀌고 추정 GPU 랙이 줄지어 솟아오릅니다 (HallInterior).
 // 실제 모양 3D 모형(GLB)이 있는 건물(block.model — 차일드레스 Horizon 1~4)은 상자 대신 그 모형으로 그립니다 (HorizonHall).
 // =============================================================
-import { Component, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import { Component, Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox, Line } from '@react-three/drei'
 import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
@@ -30,7 +30,7 @@ const BODY = '#eef1f5'      // 건물 외벽 (밝은 흰색)
 const CONCRETE = '#d9dde8'  // 슬래브
 const STEEL = '#8f99b3'     // 골조
 // 골조 기둥 재질: 모든 건설 중 블록이 같이 씀 (기둥끼리 합칠 때 재질이 하나면 그대로 둠)
-const STEEL_MAT = new MeshStandardMaterial({ color: STEEL })
+const STEEL_MAT = new MeshStandardMaterial({ color: "#65737a", metalness: .38, roughness: .55 })
 
 // 마우스 판정에서 빼는 표시 (불빛 웅덩이는 건물보다 넓어서, 판정에 넣으면 옆 빈 땅에서도 호버가 걸림)
 export const noHit = () => null
@@ -40,7 +40,7 @@ const GROW_SEC = 0.6 // 솟아오르는 애니메이션 길이 (초)
 const easeOutBack = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
 
 // racks: 선택된 데이터홀이면 이 블록에 그릴 추정 랙 수 (아니면 0)
-export default function Block({ block, appearance, hovered, selected, dimmed, racks = 0, onHover, onLeave, onSelect }) {
+export default function Block({ block, assets, stages, appearance, hovered, selected, dimmed, racks = 0, onHover, onLeave, onSelect }) {
   const { x, z, w, d, h, kind, status } = block
   const handlers = block.buildingId
     ? {
@@ -53,6 +53,8 @@ export default function Block({ block, appearance, hovered, selected, dimmed, ra
 
   // 필터에서 빠진 상태는 바닥 풋프린트만 남겨 "흐리게" 보이게 합니다
   const mode = dimmed ? 'dimmed' : kind === 'lot' ? 'planned' : status
+  const Works = assets?.Construction ?? ConstructionHall
+  const Mining = assets?.MiningHall ?? PhotoMiningHall
   const photoSheds = appearance && kind === 'miner_hall' && ['operating','delivered','decommissioning'].includes(mode)
   // 밤 불빛: 가동·고객 인수 = 환하게, 시운전 = 희미하게, 그 밖(건설·계획·필터로 흐림)은 꺼짐
   //   채굴 홀은 주황, AI 데이터홀은 하늘색 → 밤에 보면 "지금 돈을 버는 건물"과 그 종류가 한눈에
@@ -62,7 +64,7 @@ export default function Block({ block, appearance, hovered, selected, dimmed, ra
   const windowMat = live ? (miner ? nm.minerWindow : nm.aiWindow)
     : mode === 'commissioning' ? nm.pendingWindow
     : mode === 'decommissioning' ? nm.fadingWindow : null
-  const poolMat = live ? (miner ? nm.minerPool : nm.aiPool) : null
+  const poolMat = live ? (miner ? nm.minerPool : assets ? nm.hallApron : nm.aiPool) : null
   // 속 보기: 선택된 완성 데이터홀(가동·인수·시운전)만 지붕을 열고 랙을 보여 줌
   const open = racks > 0 && !miner && (live || mode === 'commissioning')
 
@@ -70,10 +72,12 @@ export default function Block({ block, appearance, hovered, selected, dimmed, ra
   // "실제 상태"(빈 칸/계획/건설/가동…)가 바뀔 때만 재생. 필터로 흐려지는 건 상태 변화가 아니라서 제외.
   // 시계는 R3F 시계(clock.elapsedTime)를 써서 영상 녹화(프레임을 직접 넘김)에서도 똑같이 재생됨.
   const growRef = useRef()
+  const reducedMotion = useReducedMotion()
   const anim = useRef({ first: true, pending: false, start: 0 })
   const shape = kind === 'lot' ? 'lot' : status
   useLayoutEffect(() => {
     if (anim.current.first) { anim.current.first = false; return } // 처음 화면에 나타날 땐 재생 안 함
+    if (reducedMotion) return
     anim.current.pending = true // 다음 프레임에서 시작 시각을 기록
   }, [shape])
   useFrame(({ clock }) => {
@@ -92,14 +96,14 @@ export default function Block({ block, appearance, hovered, selected, dimmed, ra
       {selected && (
         <mesh position={[0, 0.025, 0]} receiveShadow>
           <boxGeometry args={[w + 1.1, 0.04, d + 1.1]} />
-          <meshBasicMaterial color="#2f6bed" transparent opacity={0.7} />
+          <meshBasicMaterial color="#118766" transparent opacity={0.7} />
         </mesh>
       )}
       {/* 호버 하이라이트: 바닥의 파란 테두리 판 */}
       {hovered && !selected && (
         <mesh position={[0, 0.03, 0]} receiveShadow>
           <boxGeometry args={[w + 0.7, 0.04, d + 0.7]} />
-          <meshBasicMaterial color="#2f6bed" transparent opacity={0.45} />
+          <meshBasicMaterial color="#118766" transparent opacity={0.45} />
         </mesh>
       )}
       {/* 밤에 건물 둘레 바닥으로 번지는 불빛 (낮에는 재질이 꺼져 있어 그려지지 않음) */}
@@ -109,10 +113,11 @@ export default function Block({ block, appearance, hovered, selected, dimmed, ra
         </mesh>
       )}
       <group ref={growRef}>
-      {photoSheds && <PhotoMiningHall w={w} d={d} h={h} appearance={appearance} status={status} nightMaterial={windowMat}/>}
-      {!photoSheds && live && <Hall model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} spinning nightMaterial={windowMat} racks={open ? racks : 0} />}
-      {mode === 'commissioning' && <Hall model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} beacon nightMaterial={windowMat} racks={open ? racks : 0} />}
-      {mode === 'under_construction' && <ConstructionHall w={w} d={d} h={h} progress={block.progress} />}
+      {photoSheds && <Mining w={w} d={d} h={h} appearance={appearance} status={status} nightMaterial={windowMat}/>}
+      {!photoSheds && live && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} spinning nightMaterial={windowMat} racks={open ? racks : 0} />}
+      {mode === 'commissioning' && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} beacon nightMaterial={windowMat} racks={open ? racks : 0} />}
+      {mode === 'under_construction' && <Works w={w} d={d} h={h} stages={stages} />}
+      {assets && mode === 'planned' && <assets.Survey/>}
       {mode === 'planned' && <GhostFootprint w={w} d={d} h={kind === 'lot' ? 0.05 : h} solidish={kind !== 'lot'} />}
       {!photoSheds && mode === 'decommissioning' && <MinerHall w={w} d={d} h={h} nightMaterial={windowMat} />}
       {mode === 'dimmed' && <GhostFootprint w={w} d={d} h={0.05} />}
@@ -122,9 +127,10 @@ export default function Block({ block, appearance, hovered, selected, dimmed, ra
 }
 
 // ---------- 완성된 데이터홀: 3D 모형이 있으면 모형, 받는 동안·못 받으면 아래 상자 ----------
-function Hall({ model, ...props }) {
-  if (model !== 'horizon-hall') return <FinishedHall {...props} />
-  const box = <FinishedHall {...props} />
+function Hall({ assets, model, ...props }) {
+  const Shell = assets?.Hall ?? FinishedHall
+  const box = <Shell {...props} />
+  if (model !== 'horizon-hall') return box
   return (
     <ModelBoundary fallback={box}>
       <Suspense fallback={box}>
@@ -283,51 +289,52 @@ export function NightWindows({ w, d, h, material, rows = [0.34, 0.66] }) {
 }
 
 // ---------- 건설중 데이터홀 ----------
-function ConstructionHall({ w, d, h, progress = 0.3 }) {
-  const st = styleOf('under_construction')
-  const wallH = Math.max(0.15, h * progress)
-  // 기둥 위치: 네 모서리 + 긴 변 중간 → 같은 강철 재질 조각 6개 (MergedParts 가 하나로 합쳐 그림)
-  const columns = useMemo(() => {
-    const geometry = new BoxGeometry(0.16, h, 0.16)
-    return [
-      [-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2],
-      [-w / 2, 0], [w / 2, 0],
-    ].map(([cx, cz]) => partOf(geometry, STEEL_MAT, { position: [cx * 0.97, h / 2, cz * 0.97], castShadow: true }))
-  }, [w, d, h])
-  useEffect(() => () => columns[0].geometry.dispose(), [columns]) // 원본 기둥 모양은 합친 뒤 필요 없으니 정리
-  // 지붕 높이의 테두리 보 (선)
-  const top = h
-  const beam = [
-    [-w / 2, top, -d / 2], [w / 2, top, -d / 2], [w / 2, top, d / 2], [-w / 2, top, d / 2], [-w / 2, top, -d / 2],
-  ]
-  return (
-    <group>
-      <mesh position={[0, 0.08, 0]} receiveShadow castShadow>
-        <boxGeometry args={[w + 0.3, 0.16, d + 0.3]} />
-        <meshStandardMaterial color={CONCRETE} roughness={0.9} />
-      </mesh>
-      {/* 기둥 6개를 메시 하나로 (건설 중 블록이 많은 캠퍼스에서 그리기 호출이 블록마다 10번 줄어듦) */}
-      <MergedParts parts={columns} />
-      <Line points={beam} color={STEEL} lineWidth={1.5} />
-      {/* 진행률만큼 올라온 벽 (반투명 코럴) */}
-      <mesh position={[0, 0.16 + wallH / 2, 0]} castShadow>
-        <boxGeometry args={[w * 0.94, wallH, d * 0.94]} />
-        <meshStandardMaterial color={st.color} transparent opacity={0.5} roughness={0.8} />
-      </mesh>
-      {/* 공사장 펜스 (점선) */}
-      <Line
-        points={[[-w / 2 - 0.5, 0.3, -d / 2 - 0.5], [w / 2 + 0.5, 0.3, -d / 2 - 0.5], [w / 2 + 0.5, 0.3, d / 2 + 0.5], [-w / 2 - 0.5, 0.3, d / 2 + 0.5], [-w / 2 - 0.5, 0.3, -d / 2 - 0.5]]}
-        color={st.color}
-        lineWidth={1.2}
-        dashed
-        dashSize={0.35}
-        gapSize={0.25}
-      />
-    </group>
-  )
+const unitBox = new BoxGeometry()
+const concrete = new MeshStandardMaterial({color:'#c9c4b7',roughness:0.94})
+const cladding = new MeshStandardMaterial({color:'#deded6',roughness:0.63,metalness:0.12})
+const mechanical = new MeshStandardMaterial({color:'#46575b',roughness:0.52,metalness:0.32})
+const safety = new MeshStandardMaterial({color:'#c38536',roughness:0.78})
+
+// The frame is schematic. Only show enclosed bays and plant on evidence of
+// completed structure and active fit-out. Unknown sites keep the generic frame.
+function ConstructionHall({ w, d, h, stages }) {
+  const parts = useMemo(() => {
+    const items=[]
+    const put=(mat,x,y,z,a,b,c)=>items.push(partOf(unitBox,mat,{
+      position:[x,y,z], scale:[a,b,c],castShadow:true,receiveShadow:true,
+    }))
+    const bays=6, pitch=d/bays
+    const shell=stages?.[2]==='2'
+    put(concrete,0,.085,0,w+.28,.17,d+.28)
+    for(let j=0;j<=bays;j++){
+      const z=j*pitch-d/2
+      for(const sign of [-1,1]){
+        const x=sign*(w/2-.08)
+        put(STEEL_MAT,x,h/2,z,.105,h,.105)
+        if(!shell)put(safety,x,.25,z,.15,.24,.15)
+      }
+      put(STEEL_MAT,0,h,z,w,.115,.1)
+      if(j===bays)continue
+      if(shell){
+        put(cladding,0,h/2+.08,z+pitch/2,w-.1,h-.16,pitch-.035)
+        put(concrete,0,h+.07,z+pitch/2,w+.14,.095,pitch-.025)
+        if(stages[3]==='2'||j<2)put(mechanical,-w*.3,h+.26,z+pitch/2,w*.17,.31,pitch*.67)
+        if(stages[4]==='1'&&j<4){
+          put(STEEL_MAT,w*.25,h+.25,z+pitch/2,w*.27,.28,pitch*.75)
+          put(mechanical,w*.25,h+.405,z+pitch/2,w*.19,.04,pitch*.58)
+        }
+      } else if(j<3) {
+        put(cladding,0,h+.07,z+pitch/2,w*.96,.065,pitch-.035)
+      }
+    }
+    for(const x of [-.48,0,.48])put(STEEL_MAT,x*w,h,0,.085,.12,d)
+    if(shell)put(mechanical,0,h*.28,d/2,w*.24,h*.53,.09)
+    else for(let i=0;i<4;i++)put(safety,-w*.3,.24+i*.1,d*.27,w*.12,.085,d*.29)
+    return items
+  },[w,d,h,stages])
+  return <MergedParts parts={parts}/>
 }
 
-// ---------- 계획(유령) 풋프린트 ----------
 function GhostFootprint({ w, d, h, solidish }) {
   const st = styleOf('planned')
   const y = 0.06

@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react'
 import { readFileSync } from 'node:fs'
 import { trimMaplibreCss } from './scripts/lib/maplibre-css.mjs'
 
-// 부팅 화면(GPU 랙 그림)을 index.html 의 <!-- rack --> 자리에 끼워 넣음
+// Study의 GPU 랙 그림을 rack.html 의 <!-- rack --> 자리에 끼워 넣음
 //   그림은 scripts/anatomy/rack/build.mjs 가 만든 src/boot/rack.html (SVG + 작은 스크립트, 지도 코드와 별개)
 //   JS 번들이 아니라 HTML 에 들어가므로 번들 예산(check-size)과 무관하고, 받자마자 그려짐
 const bootFigure = () => ({
@@ -27,6 +27,7 @@ export default defineConfig({
   build: {
     manifest: true, // 번들 검사에서 동적 3D 진입점까지 합산
     rolldownOptions: {
+      input: ['index.html', 'rack.html'],
       output: {
         codeSplitting: {
           groups: [

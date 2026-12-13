@@ -24,20 +24,20 @@ const LOOK = {
   air: { body: '#3b4559', led: '#7cc0ff' },
 }
 
-export default function HallInterior({ w, d, h, racks, liquid }) {
+export default function HallInterior({ w, d, h, racks, liquid, cabinet }) {
   const grid = useMemo(() => rackGrid(w, d, racks), [w, d, racks])
   const s = grid.size
   const rackH = Math.min(h * 0.42, s * 3.7) // 실제 랙 비율(높이 ≈ 폭의 3.7배), 건물 높이의 42% 이하
   const look = liquid ? LOOK.liquid : LOOK.air
   // 높이 1짜리 상자를 바닥 기준으로 옮겨 둠 → scale.y 만 키우면 바닥에서 위로 자람
   const geo = useMemo(() => ({
-    body: new BoxGeometry(2 * s, 1, s * 0.94).translate(0, 0.5, 0),
+    body: cabinet ? cabinet(s,liquid) : new BoxGeometry(2 * s, 1, s * 0.94).translate(0, 0.5, 0),
     led: new BoxGeometry(0.012, 1, s * 0.62).translate(0, 0.5, 0),
-  }), [s])
+  }), [s,cabinet,liquid])
   const mat = useMemo(() => ({
-    body: new MeshStandardMaterial({ color: look.body, roughness: 0.55, metalness: 0.35 }),
+    body: new MeshStandardMaterial({ vertexColors: !!cabinet, color: cabinet ? 0xffffff : look.body, roughness: 0.55, metalness: 0.35 }),
     led: new MeshBasicMaterial({ color: look.led, toneMapped: false }),
-  }), [look])
+  }), [look,cabinet])
   useEffect(() => () => { geo.body.dispose(); geo.led.dispose() }, [geo])
   useEffect(() => () => { mat.body.dispose(); mat.led.dispose() }, [mat])
 
@@ -86,10 +86,10 @@ export default function HallInterior({ w, d, h, racks, liquid }) {
   return (
     <group>
       {/* 바닥판: 밝은 회색 (랙이 잘 보이게) */}
-      <mesh position={[0, FLOOR_Y - 0.01, 0]} receiveShadow raycast={noHit}>
+      {!cabinet && <mesh position={[0, FLOOR_Y - 0.01, 0]} receiveShadow raycast={noHit}>
         <boxGeometry args={[w - 0.2, 0.02, d - 0.2]} />
         <meshStandardMaterial color="#d6dbe4" roughness={0.9} />
-      </mesh>
+      </mesh>}
       <instancedMesh ref={body} args={[geo.body, mat.body, grid.racks.length]} castShadow receiveShadow raycast={noHit} />
       <instancedMesh ref={led} args={[geo.led, mat.led, grid.racks.length]} raycast={noHit} />
     </group>

@@ -8,16 +8,11 @@
 //   전기(초록)·찬물(파랑)·데워진 물(빨강)이 도는 길을 점이 따라 흐름 (HallFlows)
 // 모형 받기·정리는 horizonModel.js (확대 보기 창과 같이 씀). 이 파일은 Block.jsx 가 처음 필요할 때 받음
 // 받는 동안이나 실패하면 Block.jsx 가 예전 상자(FinishedHall)를 그대로 그림
-// 배치·대수는 회사가 밝히지 않은 그림 표현 → 속을 열면 그 안내 + "가까이 보기"(확대 창) 단추를 띄움
 // =============================================================
 import { use, useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Maximize2 } from 'lucide-react'
 import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
 import { useReducedMotion } from '../useReducedMotion.js'
-import { useAppStore } from '../../store/useAppStore.js'
-import { openFigure } from '../../ui/figureState.js'
-import { CampusLabel } from '../CampusLabel.jsx'
 import { NightWindows } from './Block.jsx'
 import { fitScale } from '../horizonHall.js'
 import { loadHorizonModel, cloneParts, makeRacks } from './horizonModel.js'
@@ -30,7 +25,6 @@ export default function HorizonHall({ w, d, status, beacon, nightMaterial, racks
   const model = use(loadHorizonModel())
   const parts = useMemo(() => cloneParts(model), [model])
   const rackMeshes = useMemo(() => makeRacks(model), [model])
-  const lang = useAppStore((s) => s.lang)
   const reduced = useReducedMotion()
   const open = racks > 0
   const s = fitScale(model.lot, w, d)    // 부지 60 × 90 m → 블록 4 × 6 이면 1/15
@@ -66,7 +60,6 @@ export default function HorizonHall({ w, d, status, beacon, nightMaterial, racks
     if (g.scale.y !== y) g.scale.y = y
   })
 
-  const en = lang === 'en'
   return (
     <group>
       {/* 기단 + 마우스 판정용 투명 상자 (모형 자체는 판정에서 뺌) */}
@@ -95,17 +88,6 @@ export default function HorizonHall({ w, d, status, beacon, nightMaterial, racks
         </group>
       )}
       {beacon && <Beacon position={[(B.cx + B.w / 2) * s - 0.2, bTop + 0.35, (B.cz + B.d / 2) * s - 0.2]} reduced={reduced} />}
-      {/* 속을 열면: 배치·대수는 그림 표현이라는 안내 + 확대 창 단추 (마당 앞 오른쪽 모서리) */}
-      {open && (
-        <CampusLabel position={[w / 2 - 0.2, PLINTH + 0.3, d / 2]} priority={18}>
-          <div className="hz-note" title={en ? model.info.note_en : model.info.note_ko}>
-            <span>{en ? '3D model · layout and counts are illustrative' : '3D 모형 · 배치·대수는 그림 표현'}</span>
-            <button type="button" className="hz-note-zoom" onClick={(e) => { e.stopPropagation(); openFigure('horizon-hall', '3d') }}>
-              <Maximize2 size={12} aria-hidden="true" />{en ? 'Look closer' : '가까이 보기'}
-            </button>
-          </div>
-        </CampusLabel>
-      )}
     </group>
   )
 }

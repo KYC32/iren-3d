@@ -50,10 +50,12 @@ export function nightMaterials() {
     fadingWindow: windowMat(MINER_LIGHT),  // 축소(폐쇄 진행) 중 채굴 홀 창문 (희미하게)
     aiPool: poolMat(new Color(AI_LIGHT).multiplyScalar(0.8)),
     minerPool: poolMat(new Color(MINER_LIGHT).multiplyScalar(0.8)),
+    yardPool: poolMat('#ffe5b4'),
+    hallApron: poolMat(AI_LIGHT),
     aviation: new MeshBasicMaterial({ color: '#ff4a3d', toneMapped: false, visible: false }), // 크레인 꼭대기 항공 장애등
     headlight: new MeshBasicMaterial({ color: '#fff3d1', toneMapped: false, visible: false }), // 트럭 전조등
   }
-  mats.aiPool.map = mats.minerPool.map = glow()
+  mats.aiPool.map = mats.minerPool.map = mats.yardPool.map = mats.hallApron.map = glow()
   return mats
 }
 
@@ -64,7 +66,7 @@ export function updateNightMaterials(t, steady) {
   const L = SKY.lights
   const on = L > 0.01
   // 세기: 가동 = 1, 시운전 = 0.6 (0.4 에선 밤 화면에서 꺼진 것처럼 보였음), 축소 중 채굴 = 0.55, 바닥 번짐 AI 1 · 채굴 0.9
-  for (const [mat, k] of [[m.aiWindow, 1], [m.minerWindow, 1], [m.pendingWindow, 0.6], [m.fadingWindow, 0.55], [m.aiPool, 1], [m.minerPool, 0.9]]) {
+  for (const [mat, k] of [[m.aiWindow, 1], [m.minerWindow, 1], [m.pendingWindow, 0.6], [m.fadingWindow, 0.55], [m.aiPool, 1], [m.minerPool, 0.9], [m.yardPool, .33], [m.hallApron, .49]]) {
     mat.opacity = L * k
     mat.visible = on
   }
