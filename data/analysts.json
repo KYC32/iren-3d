@@ -7,11 +7,11 @@
       "name": "Nasdaq",
       "url": "https://www.nasdaq.com/market-activity/stocks/iren/analyst-research"
     },
-    "fetched_at": "2026-11-07T02:14:22.608Z",
+    "fetched_at": "2026-12-08T07:50:21.277Z",
     "mean_rating": "Buy",
     "low": 30,
-    "high": 99,
-    "mean": 60,
+    "high": 79,
+    "mean": 55.1,
     "buy": 8,
     "hold": 3,
     "sell": 0
@@ -220,10 +220,10 @@
   "eps": {
     "next": {
       "quarter": "Dec 2026",
-      "eps": -0.38,
-      "high": -0.04,
-      "low": -0.55,
-      "estimates": 3
+      "eps": -0.62,
+      "high": -0.32,
+      "low": -0.88,
+      "estimates": 4
     },
     "history": [
       {
