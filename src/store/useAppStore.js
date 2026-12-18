@@ -107,7 +107,7 @@ export const useAppStore = create((set, get) => ({
   hqCard: null,
 
   // ----- 액션 -----
-  // 원본(infra.json)을 받으면 시작 날짜를 정하고 화면용 데이터를 만듦
+  // 첫 화면 자료를 받으면 시작 날짜를 정하고 화면용 데이터를 만듦
   setRaw: (raw) => {
     const asOf = asOfMonth(raw.as_of)
     const h = route(window.location.hash)

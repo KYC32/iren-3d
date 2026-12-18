@@ -6,12 +6,16 @@ import { History, Link2 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
 import { useT } from '../i18n/useT.js'
 import { REPO_URL } from '../config.js'
+import InfraPart from './InfraPart.jsx'
 
 export default function ChangeLog() {
+  return <InfraPart part="history">{log => <Entries log={log} />}</InfraPart>
+}
+
+function Entries({ log }) {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
-  const log = useAppStore((s) => s.data?.raw.changelog)
-  if (!log?.length) return <div className="sp-empty">{t.changelog.empty}</div>
+  if (!log.length) return <div className="sp-empty">{t.changelog.empty}</div>
   return (
     <div className="changelog">
       <div className="up-hint"><History size={12} /> {t.changelog.hint}</div>
