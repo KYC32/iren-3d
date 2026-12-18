@@ -6,7 +6,7 @@ import HallInterior from '../buildings/HallInterior.jsx'
 import { cabinet } from './racks.js'
 import { Model } from './Model.jsx'
 import { hallShell, miningSheds, roofRotors } from './halls.js'
-import { worksPhase, works, survey } from './construction.js'
+import { worksPhase, works } from './construction.js'
 
 // One copy per distinct design, shared by repeated power blocks and timeline dates.
 const models = new Map()
@@ -15,7 +15,6 @@ function shape(key, make) {
   return models.get(key)
 }
 const vents = roofRotors()
-const stakes = survey()
 
 function StatusStrip({status,y,z,width=4}) {
   return <mesh position={[0,y,z]}>
@@ -34,10 +33,6 @@ export function MiningHall({status,nightMaterial}) {
       </mesh>)}
     <StatusStrip status={status} y={.142} z={3}/>
   </group>
-}
-
-export function Survey() {
-  return <Model shape={stakes}/>
 }
 
 export function Construction({h,stages}) {

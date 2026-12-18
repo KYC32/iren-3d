@@ -5,13 +5,12 @@
 // 차량은 vehicles.js에서 생성. 차일드레스 장비는 childress/equipment.js, 나머지 장비는 public/models/campus-props.glb.gz (scripts/blender/campus-props.py · Kenney Car Kit / City Kit Industrial, CC0)
 //   종류마다 InstancedMesh 하나 → 차 8대·장비 수십 개여도 그리기 호출은 종류 수(최대 8)만큼
 //   모형을 못 받으면 주차장과 차를 그리고 공사 장비는 생략 (화면은 그대로 동작)
-// SiteView 가 지연 로딩(React.lazy) → GLTFLoader 와 함께 첫 3D 지도 묶음 밖
+// 공사 장비의 예비 GLB가 필요할 때만 해석기를 불러온다.
 // =============================================================
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { MeshStandardMaterial, Object3D } from 'three'
 import { campusProps } from '../campusProps.js'
 import { vehicleGeometry, vehicleMaterial, isPassengerVehicle } from '../vehicles.js'
-import { loadPackedGlb } from './packedGlb.js'
 
 const MODEL_URL = '/models/campus-props.glb.gz'
 const noHit = () => null   // 마우스 판정에서 뺌 (소품 때문에 건물 클릭이 막히지 않게)
@@ -20,7 +19,7 @@ const dummy = new Object3D()
 // 모형은 한 번만 받아 모든 캠퍼스가 같이 씀: { loader: geometry, … }
 let modelPromise = null
 function loadPropsModel() {
-  modelPromise ??= loadPackedGlb(MODEL_URL).then((gltf) => {
+  modelPromise ??= import('./packedGlb.js').then(({ loadPackedGlb }) => loadPackedGlb(MODEL_URL)).then((gltf) => {
     const geo = {}
     gltf.scene.traverse(o => {
       if (!o.isMesh || !o.name.startsWith('prop_')) return
