@@ -7,7 +7,7 @@ import { schedule, sumAnnual, money, assumedAnnual, stages, steps, knownMonth } 
 // =============================================================
 import { logoKeyOf, BRAND_COLOR } from '../ui/logos/index.jsx'
 import { customerKey } from '../data/customerZones.js'
-import { Suspense, lazy, use, useCallback, useMemo, useRef } from 'react'
+import { Suspense, lazy, use, useState, useCallback, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { SKY } from './nightLights.js'
 import { Line, RoundedBox } from '@react-three/drei'
@@ -23,6 +23,8 @@ import GridConnection from './buildings/GridConnection.jsx'
 import { campusAppearance } from './campusAppearance.js'
 import { campusLandscape } from './campusLandscape.js'
 import { groundY, withRealTerrain } from './campusTerrain.js'
+import { loadTerrain } from './terrainLoader.js'
+import Html from './SafeHtml.jsx'
 import CampusLandscape from './buildings/CampusLandscape.jsx'
 import ZoneCallouts from './ZoneCallouts.jsx'
 import { contentBox } from './campusCamera.js'
@@ -46,11 +48,26 @@ function loadCampusModels() {
 }
 
 export default function SiteView({ site }) {
-  const assets = use(loadCampusModels())
+  // Scene은 site.id를 key로 쓴다. 늦게 끝난 다른 부지의 요청은 이 트리에 적용되지 않는다.
+  const [request, setRequest] = useState(() => loadTerrain(site.id))
+  const models = loadCampusModels()
+  const lang = useAppStore(s => s.lang)
+  const grid = request && use(request)
+  if (request && !grid) return (
+    <Html center calculatePosition={(_, __, size) => [size.width / 2, size.height / 2]} zIndexRange={[15, 15]}>
+      <button type="button" className="terrain-retry" onClick={() => setRequest(loadTerrain(site.id, true))}>
+        {lang === 'ko' ? '지형을 불러오지 못했습니다. 다시 시도' : 'Terrain unavailable. Retry'}
+      </button>
+    </Html>
+  )
+  return <Campus site={site} grid={grid} assets={use(models)} />
+}
+
+function Campus({ site, grid, assets }) {
   const Dock = assets?.ReceivingBay ?? ReceivingBay
   const TowerCrane = assets?.Crane ?? Crane
   const appearance = campusAppearance(site.id)
-  const landscape = withRealTerrain(site.id, campusLandscape(site.id))
+  const landscape = withRealTerrain(site.id, campusLandscape(site.id), grid)
   const t = useT()
   const lang = useAppStore((s) => s.lang)
   const hoverId = useAppStore((s) => s.hoverId)
