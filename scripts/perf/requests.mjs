@@ -75,6 +75,25 @@ export function requests(events, origin, files) {
   return rows
 }
 
+// Dedicated worker loading sometimes finishes outside the page CDP session.
+// Only join a unique same-origin resource. Resource Timing uses a standardized
+// header allowance, so never silently substitute it for CDP wire bytes.
+export function completeWorkers(rows, timings) {
+  for (const item of timings) {
+    const url = label(new URL(item.name))
+    const matches = rows.filter(r => r.kind === 'own' && r.url === url)
+    if (matches.length !== 1 || timings.filter(t => t.name === item.name).length !== 1) continue
+    const r = matches[0]
+    if (r.end !== null || !(item.end >= r.start) || item.status !== 200) continue
+    r.end = item.end
+    r.status = item.status
+    r.endSource = 'resource-timing'
+    r.resourceTransfer = item.transfer > 0 ? item.transfer : null
+    if (item.cached) r.cache = 'resource-cache'
+  }
+  return rows
+}
+
 export function summarize(rows) {
   const count = rows.length
   const unique = new Set(rows.map(r => r.url)).size
@@ -84,7 +103,7 @@ export function summarize(rows) {
   const pending = unknown('end')
   return {
     count, duplicates: count - unique, pending, failed,
-    cached: rows.filter(r => ['memory', 'disk'].includes(r.cache)).length,
+    cached: rows.filter(r => ['memory', 'disk', 'resource-cache'].includes(r.cache)).length,
     revalidated: rows.filter(r => r.cache === 'revalidated').length,
     missingTransfer: unknown('transfer'), transfer: total('transfer'),
     missingFiles: unknown('gzip'), gzip: failed || pending ? null : total('gzip'),

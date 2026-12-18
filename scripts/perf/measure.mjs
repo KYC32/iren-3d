@@ -1,5 +1,5 @@
 import { appendFileSync } from 'node:fs'
-import { inventory, requests, windows } from './requests.mjs'
+import { completeWorkers, inventory, requests, windows } from './requests.mjs'
 
 export const routes = {
   childress: '/', night: '/#site=childress&surface=3d&sky=night',
@@ -88,6 +88,13 @@ export async function visit(page, config, key, mode, files, hooks = {}) {
     await hooks.poll?.(page, state)
     if (state.now >= 10_000 || (mode === 'prime' && ready != null)) {
       rows = requests(events, origin, files)
+      if (key === 'map') {
+        const workers = await page.evaluate(() => performance.getEntriesByType('resource')
+          .filter(r => r.name.startsWith(location.origin + '/assets/maplibre-gl-worker-'))
+          .map(r => ({ name: r.name, end: r.responseEnd, status: r.responseStatus,
+            transfer: r.transferSize, cached: r.deliveryType === 'cache' })))
+        completeWorkers(rows, workers)
+      }
       const own = rows.filter(r => r.kind === 'own')
       const pending = own.some(r => r.end == null)
       if (!pending && ready != null && state.ok && own.length) {

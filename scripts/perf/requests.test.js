@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { gzipSync } from 'node:zlib'
-import { gzipBytes, requests, summarize, windows } from './requests.mjs'
+import { completeWorkers, gzipBytes, requests, summarize, windows } from './requests.mjs'
 
 const origin = 'http://localhost'
 const files = { '/index.html': { gzip: 10 }, '/a.js': { gzip: 20 } }
@@ -48,4 +48,13 @@ test('separate map traffic and avoid persisting URL secrets', () => {
   expect(JSON.stringify(rows)).not.toContain('xyz')
   const { own, tiles, external } = windows(rows, 4000)
   expect([own.transfer, tiles.transfer, external.transfer]).toEqual([123, 40, 30])
+})
+
+test('worker completion can be observed without fabricating CDP transfer bytes', () => {
+  const name = origin + '/a.js'
+  const worker = { name, status: 200, end: 1400, transfer: 600 }
+  const rows = parse(send(name, 2))
+  expect(completeWorkers(rows, [worker, worker])[1].end).toBeNull()
+  expect(summarize(completeWorkers(rows, [worker]))).toMatchObject({ gzip: 30, pending: 0, transfer: null })
+  expect(rows[1].resourceTransfer).toBe(600)
 })
