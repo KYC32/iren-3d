@@ -12,7 +12,7 @@ import { ExternalLink, ChartLine } from 'lucide-react'
 import PageShell from './PageShell.jsx'
 import { useAppStore } from '../store/useAppStore.js'
 import { useT } from '../i18n/useT.js'
-import { loadNews } from '../data/loadFeeds.js'
+import { loadNews, loadNewsKo } from '../data/loadNews.js'
 import { KIND_LABEL, domainOf, itemLabels, filingsAfter, filingTitle, sortNews } from '../data/news.js'
 import { siteReleases } from '../data/companyNews.js'
 
@@ -49,7 +49,7 @@ export default function NewsPage() {
   const [koFile, setKoFile] = useState(null)
   useEffect(() => {
     if (!ko || tab !== 'press' || koFile) return
-    fetch('/data/news-ko.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((f) => f && setKoFile(f)).catch(() => {})
+    loadNewsKo().then(setKoFile).catch(() => {})
   }, [ko, tab, koFile])
   // 원문 제목 → 번역 (같은 제목이 다른 기사 번호로 또 나와도 같은 번역을 씀)
   const koOf = useMemo(() => new Map(Object.values(koFile?.items ?? {}).map((v) => [v.src, v.ko])), [koFile])
