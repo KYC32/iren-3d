@@ -107,7 +107,13 @@ function startDrawCounter({ mobile, hq }) {
 
 async function gesture(page, profile, key) {
   const begin = await page.evaluate(startDrawCounter, { mobile: profiles[profile].mobile, hq: key === 'hq' })
-  await page.waitForFunction(() => !!window.irenTrace, undefined, { timeout: 45_000 })
+  // A single long browser wait can block the other pages' commands for
+  // 30 seconds. Release the bridge between checks so lanes can start together.
+  const deadline = performance.now() + 45_000
+  while (!await page.evaluate(() => !!window.irenTrace)) {
+    if (performance.now() >= deadline) throw Error('Gesture did not finish')
+    await pause(500)
+  }
   const { frames, result, end, visible, maxLag } = await page.evaluate(() => {
     const trace = window.irenTrace
     delete window.irenTrace
@@ -165,6 +171,8 @@ async function trial(page, profile, config, key, index) {
       // Keep the same scene running and use the page clock, not a fixed host delay.
       while (await page.evaluate(t => performance.now() < t, before.start + 300_000)) await pause(500)
       const after = await gesture(page, profile, key)
+      const gap = after.start - before.start
+      if (gap < 300_000 || gap > 301_000) throw Error('Invalid five minute interval: ' + gap)
       record({ phase: 'fiveMinutes', ...after, drop: drop(before.display, after.display) })
     }
   }
