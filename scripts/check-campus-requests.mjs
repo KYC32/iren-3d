@@ -9,10 +9,10 @@ const required = new Set([...sites, 'night', 'hq', 'map', 'portfolio', 'stock', 
 const expected = key => {
   const id = key === 'night' ? 'childress' : key
   if (!sites.includes(id)) return []
-  const files = []
+  const files = ['childress/assets.js']
   if (['childress', 'sweetwater-1', 'kiowa', 'prince-george'].includes(id)) files.push('terrain/' + id + '.json')
   if (id !== 'redbank') files.push('childress/Utility.jsx')
-  if (['childress', 'sweetwater-1', 'prince-george', 'mackenzie'].includes(id)) files.push('childress/developed.js')
+  if (['childress', 'sweetwater-1', 'prince-george', 'mackenzie'].includes(id)) files.push('childress/developed.js', 'buildings/CampusProps.jsx')
   else files.push('childress/Field.jsx')
   if (['childress', 'sweetwater-1', 'sweetwater-2'].includes(id)) files.push('childress/Texas.jsx')
   if (id === 'childress') files.push('buildings/HorizonHall.jsx')
