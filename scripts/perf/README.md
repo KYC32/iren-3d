@@ -24,3 +24,27 @@ node scripts/perf/run.mjs --space "$SPACE" --lanes p1:m4 --runs 5 --revisit --ou
 ```sh
 ego-browser nodejs -e "const task = await taskSpace($SPACE); await task.finish({ keep: [] })"
 ```
+
+## 렌더 진단
+
+진단 코드는 일반 Vite 설정과 앱에서 참조하지 않는다. 아래 명령만 별도 폴더에 계측을 주입한 빌드를 만든다. 계측 위치가 변경되면 빌드를 중단하므로 일치하는 위치를 검토한다. 진단 서버는 로컬에만 연다.
+
+```sh
+node scripts/perf/build.mjs
+node_modules/.bin/vite preview --host 127.0.0.1 --port 49162 --outDir node_modules/.iren-diagnostic --strictPort
+```
+
+위에서 만든 같은 공간 번호와 비어 있는 결과 파일 경로를 사용한다. 아래는 4배 감속 예시다. 일반 프리뷰는 별도의 49160 포트를 사용한다.
+
+```sh
+node scripts/perf/run.mjs --space "$SPACE" --origin http://127.0.0.1:49162 --task render --keys childress,night,sweetwater-1,prince-george,kiowa,hq --runs 5 --output "$OUT"
+node scripts/perf/run.mjs --space "$SPACE" --origin http://127.0.0.1:49162 --task cycles --keys childress --runs 1 --output "$OUT"
+node scripts/perf/run.mjs --space "$SPACE" --origin http://127.0.0.1:49162 --task soak --keys childress --runs 1 --output "$OUT"
+node scripts/perf/run.mjs --space "$SPACE" --origin http://127.0.0.1:49160 --task plain --keys childress --runs 1 --output "$OUT"
+```
+
+- `render`는 콜드 진입 후 지형과 건물 또는 계획 구획이 함께 그려진 주 화면 제출(`main`), 카메라 컨트롤 준비(`interactive`), 첫 드래그 시작(`down`), 컨트롤 이벤트(`input`), 실제 카메라 위치·방향 변화가 반영된 렌더(`response`)와 세부 모형(`detail`)을 탐색 시작 기준 ms로 남긴다. 준비된 화면을 확인하고 입력하므로 폴링 지연도 포함된다. 본사는 도시와 타워, 카이오와는 밭 가장자리, 개발 부지는 소품 그룹, 차일드레스는 현재 자료의 Horizon 1·2 GLB가 모두 그려져야 한다. 표시 순서는 미리 가정하지 않는다.
+- `cpu`는 동기 함수 호출 수와 경과 시간(ms)이다. `total`은 하위 함수 포함, `self`는 계측한 하위 함수를 빼고 남은 시간이다. 합산 시 중첩을 주의한다. `kitFinish`는 완성된 형상을 버퍼로 변환하는 부분만 잰다. 미호출 함수는 표본에 없다.
+- `gesture`는 화면 폭의 12% 진폭으로 30초 동안 좌우 6주기, 100ms 간격 300개 지점을 페이지 안에서 합성 PointerEvent(터치 또는 마우스)로 입력한다. 첫 입력 확인에는 브라우저 CDP 입력을 사용한다. `soak`는 같은 장면의 애니메이션을 유지하고 첫 조작 시작 300초 후 같은 조작을 반복한다. `plain`은 동일한 외부 WebGL 계수기를 일반 프리뷰에서 실행한다. `maxLag`는 예정 시각 대비 최대 입력 발송 지연이다.
+- `display`는 해당 캔버스의 기본 프레임버퍼에 실제 WebGL 그리기 호출이 있는 타임라인 틱만 세며 같은 틱의 다중 패스를 한 번으로 묶는다. `renderer`는 진단 빌드에서 주 렌더 완료 후 같은 틱의 후처리·그림자까지 포함한 호출 수, 삼각형, CPU 제출 시간을 수집한다. `shadow`는 합계에 이미 포함된다. 이는 브라우저 렌더 제출 기록이며 GPU 실행 완료나 패널 표시 시각은 미확인이다. 평균 FPS는 30초 전체, 최저 FPS는 시작부터 1초씩 나눈 30개 구간 중 최솟값, p95는 프레임 간격을 오름차순 정렬한 뒤 95% 순위를 올림한 값이다.
+- `cycles`는 문서를 다시 열지 않고 차일드레스 → 스위트워터 1 → 프린스조지 → 본사 → 차일드레스를 10회 반복한다. 세부 모형 확인 후 450ms, 복귀 시 1.5초, 마지막에는 추가로 15초 대기 후 Three.js 자원 수와 CDP 힙 사용량을 기록한다. GC를 강제하지 않는다. 자원 개수는 GPU 메모리 바이트나 누수 확정치로 환산하지 않는다.
