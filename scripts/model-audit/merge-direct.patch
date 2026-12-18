@@ -1,0 +1,130 @@
+--- a/src/scene/mergeStatic.js
++++ b/src/scene/mergeStatic.js
+@@ -40,32 +40,4 @@
+ // 꼭짓점 값으로 칠할 수 있는 재질 (표준·물리 재질: 색·거칠기·금속성이 모두 있음)
+ const canPaint = (m) => m.isMeshStandardMaterial && !m.vertexColors
+-
+-// ---------- 모양 하나를 기준 틀 좌표로 굽기 ----------
+-// 결과: 위치·법선(+ 모두 있으면 uv)만 남긴 Float32 배열 묶음과 삼각형 번호
+-const _n = new Vector3(), _v = new Vector3(), _nm = new Matrix3()
+-function bake(geometry, matrix) {
+-  const pos = geometry.getAttribute('position')
+-  const nor = geometry.getAttribute('normal')
+-  const uv = geometry.getAttribute('uv')
+-  const count = pos.count
+-  const out = { count, position: new Float32Array(count * 3), normal: new Float32Array(count * 3), uv: uv ? new Float32Array(count * 2) : null }
+-  _nm.getNormalMatrix(matrix)
+-  for (let i = 0; i < count; i++) {
+-    _v.fromBufferAttribute(pos, i).applyMatrix4(matrix)
+-    out.position.set([_v.x, _v.y, _v.z], i * 3)
+-    if (nor) {
+-      _n.fromBufferAttribute(nor, i).applyMatrix3(_nm).normalize()
+-      out.normal.set([_n.x, _n.y, _n.z], i * 3)
+-    }
+-    if (uv) out.uv.set([uv.getX(i), uv.getY(i)], i * 2)
+-  }
+-  // 삼각형 번호: 없으면 0,1,2,… 로 만듦
+-  const index = geometry.index ? Array.from({ length: geometry.index.count }, (_, i) => geometry.index.getX(i)) : Array.from({ length: count }, (_, i) => i)
+-  // 배율이 음수(좌우 뒤집기)면 삼각형을 감는 방향이 뒤집혀 앞뒷면이 바뀜 → 두 꼭짓점 순서를 바꿔 되돌림
+-  if (matrix.determinant() < 0) for (let i = 0; i < index.length; i += 3) [index[i + 1], index[i + 2]] = [index[i + 2], index[i + 1]]
+-  out.index = index
+-  out.hasNormal = !!nor
+-  return out
+-}
+
+ // ---------- 합친 재질 (꼭짓점 색·거칠기·금속성으로 칠함) ----------
+@@ -115,41 +87,60 @@
+ }
+
+-// 같은 겉모습 조각들을 실제로 이어 붙임
++// 조각별 임시 배열 없이 변환한 꼭짓점과 삼각형을 최종 버퍼에 바로 쓴다.
++const _n = new Vector3(), _v = new Vector3(), _nm = new Matrix3()
+ function build(list, paint) {
+-  const baked = list.map((p) => bake(p.geometry, p.matrix))
+-  const total = baked.reduce((n, b) => n + b.count, 0)
+-  const withUv = baked.every((b) => b.uv)
+-  const withNormal = baked.every((b) => b.hasNormal)
++  let total = 0, indexCount = 0
++  for (const { geometry } of list) {
++    const count = geometry.attributes.position.count
++    total += count
++    indexCount += geometry.index?.count ?? count
++  }
++  const withUv = list.every(p => p.geometry.attributes.uv)
++  const withNormal = list.every(p => p.geometry.attributes.normal)
++  const vertexColors = list[0].material.vertexColors && list.every(p => p.geometry.attributes.color?.itemSize === 3)
+   const position = new Float32Array(total * 3)
+   const normal = new Float32Array(total * 3)
+   const uv = withUv ? new Float32Array(total * 2) : null
+-  const vertexColors = list[0].material.vertexColors && list.every(p=>p.geometry.attributes.color?.itemSize===3)
+   const color = paint || vertexColors ? new Float32Array(total * 3) : null
+   const rm = paint ? new Float32Array(total * 2) : null
+-  const index = []
+-  let base = 0
+-  baked.forEach((b, k) => {
+-    position.set(b.position, base * 3)
+-    normal.set(b.normal, base * 3)
+-    if (uv) uv.set(b.uv, base * 2)
+-    if (vertexColors) {
+-      const source = list[k].geometry.attributes.color
+-      for (let i=0;i<b.count;i++) {
+-        const j = (base+i)*3
+-        color[j] = source.getX(i)
+-        color[j+1] = source.getY(i)
+-        color[j+2] = source.getZ(i)
++  const index = total > 65535 ? new Uint32Array(indexCount) : new Uint16Array(indexCount)
++  let base = 0, cursor = 0
++  for (const { geometry: source, material, matrix } of list) {
++    const attr = source.attributes
++    const count = attr.position.count
++    if (withNormal) _nm.getNormalMatrix(matrix)
++    for (let i = 0; i < count; i++) {
++      const j = (base + i) * 3, k = (base + i) * 2
++      _v.fromBufferAttribute(attr.position, i).applyMatrix4(matrix).toArray(position, j)
++      if (withNormal) _n.fromBufferAttribute(attr.normal, i).applyMatrix3(_nm).normalize().toArray(normal, j)
++      if (uv) {
++        uv[k] = attr.uv.getX(i)
++        uv[k + 1] = attr.uv.getY(i)
++      }
++      if (paint) {
++        material.color.toArray(color, j)
++        rm[k] = material.roughness
++        rm[k + 1] = material.metalness
++      } else if (vertexColors) {
++        color[j] = attr.color.getX(i)
++        color[j + 1] = attr.color.getY(i)
++        color[j + 2] = attr.color.getZ(i)
+       }
+     }
+-    if (paint) {
+-      const m = list[k].material
+-      for (let i = 0; i < b.count; i++) {
+-        color.set([m.color.r, m.color.g, m.color.b], (base + i) * 3) // three 의 재질 색은 이미 선형 값 → 꼭짓점 색도 선형으로 그대로
+-        rm.set([m.roughness, m.metalness], (base + i) * 2)
++
++    const first = cursor
++    const indices = source.index
++    const length = indices?.count ?? count
++    for (let i = 0; i < length; i++) index[cursor++] = base + (indices ? indices.getX(i) : i)
++    // 반사 변환된 조각의 앞면 방향만 되돌린다.
++    if (matrix.determinant() < 0) {
++      for (let i = first; i < cursor; i += 3) {
++        const second = index[i + 1]
++        index[i + 1] = index[i + 2]
++        index[i + 2] = second
+       }
+     }
+-    for (const i of b.index) index.push(base + i)
+-    base += b.count
+-  })
++    base += count
++  }
+   const geometry = new BufferGeometry()
+   geometry.setAttribute('position', new BufferAttribute(position, 3))
+@@ -158,5 +149,5 @@
+   if (color) geometry.setAttribute('color', new BufferAttribute(color, 3))
+   if (rm) geometry.setAttribute('mergedRM', new BufferAttribute(rm, 2))
+-  geometry.setIndex(total > 65535 ? new BufferAttribute(new Uint32Array(index), 1) : new BufferAttribute(new Uint16Array(index), 1))
++  geometry.setIndex(new BufferAttribute(index, 1))
+   if (!withNormal) geometry.computeVertexNormals()
+   geometry.computeBoundingSphere()

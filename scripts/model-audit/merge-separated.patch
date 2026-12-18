@@ -1,0 +1,86 @@
+--- a/src/scene/mergeStatic.js
++++ b/src/scene/mergeStatic.js
+@@ -89,4 +89,25 @@
+ // 조각별 임시 배열 없이 변환한 꼭짓점과 삼각형을 최종 버퍼에 바로 쓴다.
+ const _n = new Vector3(), _v = new Vector3(), _nm = new Matrix3()
++function writeVectors(pos, position, base, matrix, nor, normal) {
++  if (nor) _nm.getNormalMatrix(matrix)
++  for (let i = 0; i < pos.count; i++) {
++    const offset = (base + i) * 3
++    _v.fromBufferAttribute(pos, i).applyMatrix4(matrix).toArray(position, offset)
++    if (nor) _n.fromBufferAttribute(nor, i).applyNormalMatrix(_nm).toArray(normal, offset)
++  }
++}
++
++function writeIndices(source, count, index, first, base, flip) {
++  const length = source?.count ?? count
++  for (let i = 0; i < length; i++) index[first + i] = base + (source ? source.getX(i) : i)
++  // 반사 변환된 조각의 앞면 방향만 되돌린다.
++  if (flip) for (let i = first; i < first + length; i += 3) {
++    const second = index[i + 1]
++    index[i + 1] = index[i + 2]
++    index[i + 2] = second
++  }
++  return first + length
++}
++
+ function build(list, paint) {
+   let total = 0, indexCount = 0
+@@ -107,38 +128,26 @@
+   let base = 0, cursor = 0
+   for (const { geometry: source, material, matrix } of list) {
+-    const attr = source.attributes
+-    const count = attr.position.count
+-    if (withNormal) _nm.getNormalMatrix(matrix)
+-    for (let i = 0; i < count; i++) {
+-      const j = (base + i) * 3, k = (base + i) * 2
+-      _v.fromBufferAttribute(attr.position, i).applyMatrix4(matrix).toArray(position, j)
+-      if (withNormal) _n.fromBufferAttribute(attr.normal, i).applyMatrix3(_nm).normalize().toArray(normal, j)
+-      if (uv) {
+-        uv[k] = attr.uv.getX(i)
+-        uv[k + 1] = attr.uv.getY(i)
++    const { position: pos, normal: nor, uv: tex, color: tint } = source.attributes
++    const count = pos.count
++    writeVectors(pos, position, base, matrix, withNormal && nor, normal)
++    if (uv) for (let i = 0; i < count; i++) {
++      uv[(base + i) * 2] = tex.getX(i)
++      uv[(base + i) * 2 + 1] = tex.getY(i)
++    }
++    if (paint) {
++      for (let i = 0; i < count; i++) {
++        material.color.toArray(color, (base + i) * 3)
++        rm[(base + i) * 2] = material.roughness
++        rm[(base + i) * 2 + 1] = material.metalness
+       }
+-      if (paint) {
+-        material.color.toArray(color, j)
+-        rm[k] = material.roughness
+-        rm[k + 1] = material.metalness
+-      } else if (vertexColors) {
+-        color[j] = attr.color.getX(i)
+-        color[j + 1] = attr.color.getY(i)
+-        color[j + 2] = attr.color.getZ(i)
++    } else if (vertexColors) {
++      // Kit 색은 이미 선형 RGB다. 정수·교차 속성은 Three의 변환을 거친다.
++      if (tint.isBufferAttribute && tint.array instanceof Float32Array && tint.count === count) {
++        color.set(tint.array, base * 3)
++      } else for (let i = 0; i < count; i++) {
++        _v.fromBufferAttribute(tint, i).toArray(color, (base + i) * 3)
+       }
+     }
+-
+-    const first = cursor
+-    const indices = source.index
+-    const length = indices?.count ?? count
+-    for (let i = 0; i < length; i++) index[cursor++] = base + (indices ? indices.getX(i) : i)
+-    // 반사 변환된 조각의 앞면 방향만 되돌린다.
+-    if (matrix.determinant() < 0) {
+-      for (let i = first; i < cursor; i += 3) {
+-        const second = index[i + 1]
+-        index[i + 1] = index[i + 2]
+-        index[i + 2] = second
+-      }
+-    }
++    cursor = writeIndices(source.index, count, index, cursor, base, matrix.determinant() < 0)
+     base += count
+   }
