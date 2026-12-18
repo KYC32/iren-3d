@@ -1,11 +1,11 @@
-import { useMemo, useEffect, memo } from 'react'
+import { useMemo, useEffect, memo, lazy, Suspense } from 'react'
 import { Instances, Instance } from '@react-three/drei'
 import { DataTexture, RepeatWrapping, LinearMipmapLinearFilter, BufferGeometry, PlaneGeometry, Float32BufferAttribute, Color } from 'three'
 import { REAL_TERRAIN_MARGIN, contourSegments, landscapePlants, terrainHeight } from '../campusLandscape.js'
 import { landFade, roadStrip } from '../campusTerrain.js'
-import Kangaroos from './Kangaroos.jsx'
-import Longhorns from './Longhorns.jsx'
-import TexasVegetation from './TexasVegetation.jsx'
+// Only needed for the low-detail fallback when the shared kit fails.
+const TexasVegetation = lazy(() => import('./TexasVegetation.jsx'))
+const Longhorns = lazy(() => import('./Longhorns.jsx'))
 
 // Small, tileable aggregate texture with mipmaps for distant terrain.
 function groundGrain(){
@@ -170,18 +170,6 @@ function Vegetation({ plants, profile }) {
   </group>
 }
 
-function WindTurbine({ position, scale = 1 }) {
-  // Distant landscape reference only; deliberately not connected to campus power flows.
-  return <group position={position} scale={scale}>
-    <mesh castShadow position={[0,3.7,0]}><cylinderGeometry args={[.11,.24,7.4,8]}/><meshStandardMaterial color="#e7eae0" roughness={.8}/></mesh>
-    <mesh position={[0,7.4,0]}><boxGeometry args={[.5,.4,.85]}/><meshStandardMaterial color="#e7eae0"/></mesh>
-    <group position={[0,7.4,.5]} rotation={[0,0,.3]}>
-      {[0,1,2].map(i=><group key={i} rotation={[0,0,i*Math.PI*2/3]}><mesh position={[0,1.4,0]} rotation={[0,0,-.07]}><boxGeometry args={[.16,2.8,.07]}/><meshStandardMaterial color="#e7eae0" roughness={.8}/></mesh></group>)}
-      <mesh><sphereGeometry args={[.2,8,6]}/><meshStandardMaterial color="#d9e0d7"/></mesh>
-    </group>
-  </group>
-}
-
 // 실제로 쓰는 값(사이트·경관 설정·부지 크기·도로·송전선 위치)이 같으면 다시 그리지 않음.
 // SiteView 는 호버·타임라인마다 다시 그려지는데, 식생 인스턴스(숲 사이트 약 1,000개)까지 매번 다시
 // 계산하면 끊김이 생김. layout 객체는 날짜마다 새로 만들어지므로 안의 숫자만 비교합니다.
@@ -197,17 +185,15 @@ function CampusLandscape({ siteId, layout, profile, assets, developed }) {
     <LandscapeGround side={side} profile={profile}/>
     {profile.realTerrain && <Contours side={side} profile={profile}/>}
     <TerrainRoad highway={assets?.highway} bay={developed ? layout.receiving : null} side={side} road={road} profile={profile}/>
-    {assets ? <assets.Pasture profile={profile} plants={plants} side={side} relief={profile.relief}/> : <Vegetation plants={plants} profile={profile}/>}
-    {profile.kangaroos && <Kangaroos side={side} relief={profile.relief}/>}
-    {!assets && profile.longhorns && <Longhorns side={side} relief={profile.relief}/>}
+    {assets ? <assets.Pasture texas={assets.texas} profile={profile} plants={plants} side={side} relief={profile.relief}/> : <Suspense fallback={null}><Vegetation plants={plants} profile={profile}/></Suspense>}
+    {assets?.Kangaroos && <assets.Kangaroos side={side} relief={profile.relief}/>}
+    {!assets && profile.longhorns && <Suspense fallback={null}><Longhorns side={side} relief={profile.relief}/></Suspense>}
     {/* Cleared perimeter separates the facility from native vegetation. */}
     {[-1,1].map(s=><group key={s}>
       <mesh position={[s*(side/2+.65),-.16,0]} receiveShadow><boxGeometry args={[1.3,.1,side]}/><meshStandardMaterial color={profile.ground} roughness={1}/></mesh>
       <mesh position={[0,-.16,s*(side/2+.65)]} receiveShadow><boxGeometry args={[side+2.6,.1,1.3]}/><meshStandardMaterial color={profile.ground} roughness={1}/></mesh>
     </group>)}
-    {profile.turbines && [-1,0,1].map((v,i)=><WindTurbine key={i} position={[v*side*.47,profile.realTerrain?terrainHeight(v*side*.47,-side*.96,side,profile.relief):0,-side*.96]} scale={.85+i*.1}/>)}
-    {profile.ridges && [-1,0,1].map((v,i)=><mesh key={i} position={[v*side*.52,-1.5,-side*1.2]} scale={[side*.42,side*(.09+i*.025),side*.22]}>
-      <icosahedronGeometry args={[1,1]}/><meshStandardMaterial color={['#9bab9d','#a9b9ad','#b6c3b7'][i]} roughness={1} flatShading/>
-    </mesh>)}
+    {assets?.Ridges && <assets.Ridges side={side}/>}
+    {assets?.WindTurbine && [-1,0,1].map((v,i)=><assets.WindTurbine key={i} position={[v*side*.47,profile.realTerrain?terrainHeight(v*side*.47,-side*.96,side,profile.relief):0,-side*.96]} scale={.85+i*.1}/>)}
   </group>
 }

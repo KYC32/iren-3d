@@ -23,6 +23,7 @@ import GridConnection from './buildings/GridConnection.jsx'
 import { campusAppearance } from './campusAppearance.js'
 import { campusLandscape } from './campusLandscape.js'
 import { groundY, withRealTerrain } from './campusTerrain.js'
+import { loadCampusModels, modelKeys } from './campusAssets.js'
 import { loadTerrain } from './terrainLoader.js'
 import Html from './SafeHtml.jsx'
 import CampusLandscape from './buildings/CampusLandscape.jsx'
@@ -31,26 +32,26 @@ import { contentBox } from './campusCamera.js'
 import '../ui/mobileHud.css'
 import './scene.css' // 3D 화면 전용 스타일 (이 화면 코드와 함께 나중에 불러옴)
 import { Check, Activity, HardHat, Cpu } from 'lucide-react'
-import { DryCampusGround } from './buildings/PhotoReferencedCampus.jsx'
 import { estimateHall, roundNice } from '../data/hallEstimate.js'
 import { buildingMwText, areaKeyOf, gpuLabel, gpuLine } from './buildingLabel.js'
 // 주차한 차·공사 장비 소품 (그림 표현): 캠퍼스를 연 뒤 따로 불러옴 → 첫 3D 지도 묶음 밖
+const DryCampusGround = lazy(() => import('./buildings/PhotoReferencedCampus.jsx').then(m => ({ default: m.DryCampusGround })))
 const CampusProps = lazy(() => import('./buildings/CampusProps.jsx'))
-
-// Load one shared kit only when a campus is opened.
-let campusModels
-function loadCampusModels() {
-  campusModels ??= import('./childress/assets.js').catch(error=>{
-    console.warn('[3D] 캠퍼스 상세 모형을 받지 못해 기본 모형으로 표시합니다.', error)
-    return null
-  })
-  return campusModels
-}
 
 export default function SiteView({ site }) {
   // Scene은 site.id를 key로 쓴다. 늦게 끝난 다른 부지의 요청은 이 트리에 적용되지 않는다.
   const [request, setRequest] = useState(() => loadTerrain(site.id))
-  const models = loadCampusModels()
+  const month = useAppStore((s) => s.month)
+  const companies = useAppStore((s) => s.data?.companies ?? EMPTY)
+  // 고정 배치는 사이트가 바뀔 때만, 상태는 날짜가 바뀔 때마다 계산
+  const group = companies.find((c) => c.id === site.primary)?.group
+  const defaultKind = group === 'hyperscaler' ? 'datahall_liquid' : 'datahall_air'
+  const layout = useMemo(() => layoutCampus(site._raw, { defaultKind }), [site._raw, defaultKind])
+  const S = useMemo(() => campusStateAt(layout, site._raw, month), [layout, site._raw, month])
+  const developed = S.blocks.some(b=>b.buildingId && !b.asLot && b.status!=='planned')
+  const keys = modelKeys(campusLandscape(site.id), developed, S.substation.mw > 0)
+  const [, refresh] = useState(0)
+  const models = loadCampusModels(keys)
   const lang = useAppStore(s => s.lang)
   const grid = request && use(request)
   if (request && !grid) return (
@@ -60,10 +61,22 @@ export default function SiteView({ site }) {
       </button>
     </Html>
   )
-  return <Campus site={site} grid={grid} assets={use(models)} />
+  const assets = use(models)
+  return <>
+    {!assets && <Html center calculatePosition={(_, __, size) => [size.width / 2, size.height * .35]} zIndexRange={[15, 15]}>
+      <button type="button" className="terrain-retry" onClick={() => {
+        loadCampusModels(keys, true)
+        refresh(n => n + 1)
+      }}>
+        {lang === 'ko' ? '기본 모형 표시 중 · 상세 모형 다시 시도' : 'Showing basic models · Retry details'}
+      </button>
+    </Html>}
+    <Campus site={site} grid={grid} assets={assets} layout={layout} state={S}
+      developed={developed} companies={companies} month={month} />
+  </>
 }
 
-function Campus({ site, grid, assets }) {
+function Campus({ site, grid, assets, layout, state: S, developed, companies, month }) {
   const Dock = assets?.ReceivingBay ?? ReceivingBay
   const TowerCrane = assets?.Crane ?? Crane
   const appearance = campusAppearance(site.id)
@@ -84,20 +97,12 @@ function Campus({ site, grid, assets }) {
   const rates=useMemo(()=>schedule(data,site),[data,site])
   const activeStatuses = useAppStore((s) => s.activeStatuses)
 
-  const month = useAppStore((s) => s.month)
-  const companies = useAppStore((s) => s.data?.companies ?? EMPTY)
   const contracts = useMemo(() => companies.flatMap((c) => c.contracts ?? []), [companies])
-  // 고정 배치는 사이트가 바뀔 때만, 상태는 날짜가 바뀔 때마다 계산
-  const group = companies.find((c) => c.id === site.primary)?.group
-  const defaultKind = group === 'hyperscaler' ? 'datahall_liquid' : 'datahall_air'
-  const layout = useMemo(() => layoutCampus(site._raw, { defaultKind }), [site._raw, defaultKind])
-  const S = useMemo(() => campusStateAt(layout, site._raw, month), [layout, site._raw, month])
   const L = { ...layout, ...S } // 아래 코드가 L.blocks / L.substation / L.cranes … 로 읽음
   // 라벨에 쓰는 건물 정보 (그 날짜의 화면용 값: 상태·날짜·진행률)
   const byId = useMemo(() => Object.fromEntries(site.buildings.map((b) => [b.id, b])), [site])
   // 퇴역한 건물까지 모든 건물 — 구역 라벨이 "넘겨받는 건물이 채굴동인가"를 볼 때 씀 (그 채굴동이 이미 퇴역했어도)
   const allById = useMemo(() => Object.fromEntries(site._raw.buildings.map((b) => [b.id, b])), [site._raw])
-  const developed = S.blocks.some(b=>b.buildingId && !b.asLot && b.status!=='planned')
   const half = L.side / 2
   const detail = useCampusDetail(L.side)
   // 실측 지형 부지: 장면 바닥을 낮추고, 송전탑은 그 자리 땅 위에 세움

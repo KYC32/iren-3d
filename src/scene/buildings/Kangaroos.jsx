@@ -77,7 +77,7 @@ function Kangaroo({ index, side, relief, assets, reducedMotion }) {
 }
 
 // side: 캠퍼스 한 변 길이(월드 단위), relief: 지형 굴곡 정도 — 서식지 위치와 땅 높이 계산에 씀
-export default function Kangaroos({ side, relief }) {
+export function Kangaroos({ side, relief }) {
   const reducedMotion = useReducedMotion()
   // 세 마리가 지오메트리와 재질을 함께 씀 — 다운로드하는 모델·텍스처 없음
   // 구는 가로 10·세로 7 조각만 써서 가볍게 (작게 보이니 충분히 둥글어 보임)

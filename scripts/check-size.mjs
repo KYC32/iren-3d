@@ -6,7 +6,8 @@
 // 한도를 넘으면 종료 코드 1 로 빌드를 실패시킵니다 → 모르는 사이에 첫 로딩이 느려지는 걸 막음.
 // HTML UI와 초기 3D 지도를 별도 계산. 지연 로딩된 Scene도 첫 지도 예산에 포함합니다.
 // =============================================================
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
+import { checkCampusBuild } from './lib/campus-assets.mjs'
 import { gzipSync } from 'node:zlib'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -38,3 +39,9 @@ for (const { label, roots, limit } of budgets) {
   // 바로 끝내지 않고 종료 코드만 1 로 표시 → 나머지 예산도 모두 출력한 뒤 실패로 끝남
   if (!ok) process.exitCode = 1
 }
+
+// 번들 한도와 별도로, 배포 파일 및 전용 모델 경계를 검사합니다.
+const terrain = join(DIST, '../src/scene/terrain')
+const grids = Object.fromEntries(readdirSync(terrain).filter(name => name.endsWith('.json'))
+  .map(name => [name.slice(0, -5), readFileSync(join(terrain, name))]))
+checkCampusBuild(manifest, path => readFileSync(join(DIST, path)), grids)
