@@ -8,6 +8,7 @@
 // 음성 안내(한국어만, 2026-10-28): 단계마다 미리 만든 소리 파일(public/audio/tour — Qwen3-TTS 'Sohee', scripts/narrate/tour.mjs)
 //   기본은 꺼짐 · 스피커 단추로 켜면 이 기기에서 기억(localStorage) · 문장엔 숫자가 없어 자료가 바뀌어도 자막과 어긋나지 않음
 // =============================================================
+import './tour.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX, X } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'

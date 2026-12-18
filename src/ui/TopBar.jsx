@@ -10,6 +10,17 @@ import { MENU_EVENT } from './menuEvents.js'
 // ≡ 메뉴 서랍은 처음 열 때 불러옴 (첫 화면 번들에 넣지 않음 — 첫 화면 용량 한도가 빠듯함)
 const AppMenu = lazy(() => import('./AppMenu.jsx'))
 
+function LanguageButton({ mobile = false }) {
+  const ko = useAppStore(s => s.lang === 'ko')
+  const error = useAppStore(s => s.languageError)
+  const busy = useAppStore(s => !!s.pendingLang)
+  return <button onClick={() => useAppStore.getState().toggleLang()} aria-busy={busy}
+    aria-label={mobile || error ? undefined : 'language'} aria-live="polite">
+    {error ? (ko ? '언어 오류 · 재시도' : 'Language error · Retry')
+      : mobile ? (ko ? 'English로 변경' : '한국어로 변경') : (ko ? 'EN' : '한국어')}
+  </button>
+}
+
 export default function TopBar() {
   const t = useT()
   const lang = useAppStore(s=>s.lang), ko=lang==='ko'
@@ -45,7 +56,7 @@ export default function TopBar() {
       {active==='hq'&&hq&&<SkyControl t={t} site={hq} hint={false}/>}
       {active==='map'&&<button className="map-list-key" onClick={()=>useAppStore.getState().toggleCampusList()}><ListOrdered size={17}/>{ko?'목록':'List'}</button>}
       <ShareButton lang={lang} title={site?pickName(site,lang):'IREN'}/>
-      <button onClick={()=>useAppStore.getState().toggleLang()} aria-label="language">{ko?'EN':'한국어'}</button>
+      <LanguageButton />
       <MenuButton t={t} lang={lang} title={site?pickName(site,lang):'IREN'}/>
     </div>
   </header>
@@ -70,7 +81,7 @@ function MenuButton({ t, lang, title }) {
         aria-label={t.menu.open} title={t.menu.open} aria-haspopup="dialog" aria-expanded={open}>
         <Menu size={15} aria-hidden="true" />
       </button>
-      {loaded && <Suspense fallback={null}><AppMenu open={open} section={section} onClose={() => setOpen(false)}><div className="mobile-menu-actions"><ShareButton lang={lang} title={title}/><button onClick={() => useAppStore.getState().toggleLang()}>{lang === "ko" ? "English로 변경" : "한국어로 변경"}</button></div></AppMenu></Suspense>}
+      {loaded && <Suspense fallback={null}><AppMenu open={open} section={section} onClose={() => setOpen(false)}><div className="mobile-menu-actions"><ShareButton lang={lang} title={title}/><LanguageButton mobile /></div></AppMenu></Suspense>}
     </>
   )
 }

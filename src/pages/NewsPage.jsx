@@ -6,6 +6,7 @@
 //   한국어 화면은 원문 아래에 기계 번역 한 줄 (public/data/news-ko.json — 숫자·금액·티커·고유명사 검사를 통과한 것만)
 //     언론 탭만 (회사 발표 헤드라인은 공식 문장이라 옮기지 않음) · 회사 발표 중 서식 이름으로 만든 제목은 한국어 이름으로 (filingTitle)
 // =============================================================
+import './news.css'
 import { useEffect, useMemo, useState } from 'react'
 import { ExternalLink, ChartLine } from 'lucide-react'
 import PageShell from './PageShell.jsx'

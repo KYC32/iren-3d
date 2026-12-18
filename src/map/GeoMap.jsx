@@ -1,4 +1,5 @@
 import { X } from 'lucide-react'
+import './geo.css'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'

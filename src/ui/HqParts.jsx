@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
-import { hqText } from '../i18n/hq.js'
+import { withHq } from '../i18n/withHq.jsx'
 import { loadStatements, peekStatements } from '../data/loadStatements.js'
 import { scoreboard } from '../data/promises.js'
 import { nextDeadline, fmtSpan } from '../data/promiseTimeline.js' // 성적표 아래 '다음 기한' 한 줄
@@ -33,12 +33,6 @@ export function useStatementsFile() {
   return file
 }
 
-// 화면 언어에 맞는 문구 묶음
-export function useHqText() {
-  const lang = useAppStore((s) => s.lang)
-  return { lang, h: hqText[lang === 'ko' ? 'ko' : 'en'] }
-}
-
 // 옥상 위 묶음: CEO 카드 + 그 옆 말풍선 (휴대폰은 CSS 가 말풍선을 숨기고 HqDock 이 아래에 그림)
 export function CeoTop({ file }) {
   return <div className="hq-top"><CeoCard file={file} /><Bubble file={file} /></div>
@@ -47,8 +41,8 @@ export function CeoTop({ file }) {
 // CEO 카드 (남색 바탕 · 큰 사진 · 초록 테두리): 발언이 있는 사람만 (speakers — 발언이 없는 공동 CEO 는 뺌)
 //   사람을 누르든 아래 성적표를 누르든 약속 타임라인(약속 탭)이 먼저 — 사람을 누르면 발언 탭에서 그 사람 발언만
 //   휴대폰(767px 이하)은 CSS 가 가로 한 줄로 바꿈: 사진 | 이름·발언 수(.hq-ceo-who) | 성적표 두 줄 (hq.css)
-export function CeoCard({ file }) {
-  const { lang, h } = useHqText()
+export const CeoCard = withHq(function CeoCard({ h, file }) {
+  const lang = useAppStore(s => s.lang)
   const openCard = useAppStore((s) => s.openHqCard)
   const sb = scoreboard(file.promises, file.checkedAt)
   const counts = { kept: sb.kept, 'late-kept': sb.lateKept, late: sb.late, withdrawn: sb.withdrawn, pending: sb.pending }
@@ -83,20 +77,19 @@ export function CeoCard({ file }) {
       </button>
     </div>
   )
-}
+})
 
 // 'IREN · 5층' 표시 (IREN 층 왼쪽 끝 모서리에 붙음 — 오른쪽 끝이 빌딩)
 //   5층은 공시 주소의 층 — 층 전체를 쓰는지는 공시에 없어서 마우스를 올리면 그 설명 (카드 아래 건물 설명에도 있음)
-export function FloorTag({ level, street }) {
-  const { h } = useHqText()
+export const FloorTag = withHq(function FloorTag({ h, level, street }) {
   return <div className="hq-floor" title={h.floorTitle}><span className="dot" aria-hidden="true" /><b>{fill(h.towerFloor, { level })}</b>{street && <small>{street}</small>}</div>
-}
+})
 
 // 최근 발언 말풍선 — 7초마다 다음 발언 (마우스·초점이 있으면 멈춤, 움직임 줄이기면 자동으로 안 넘김)
 //   누르면 카드의 약속 탭 (보이는 발언에 걸린 약속이 있으면 그 줄을 펼침), ‹ › 로 직접 넘김
 //   docked: 휴대폰 아래 묶음 (꼬리 없음) · 아니면 CEO 카드 옆 (꼬리가 사진 쪽)
-export function Bubble({ file, docked = false }) {
-  const { lang, h } = useHqText()
+export const Bubble = withHq(function Bubble({ h, file, docked = false }) {
+  const lang = useAppStore(s => s.lang)
   const ko = lang === 'ko'
   const openCard = useAppStore((s) => s.openHqCard)
   const rows = useMemo(() => statementRows(file, 'all').slice(0, BUBBLE_COUNT), [file])
@@ -130,7 +123,7 @@ export function Bubble({ file, docked = false }) {
       </div>
     </div>
   )
-}
+})
 
 // '움직임 줄이기' 설정 (켜져 있으면 말풍선을 자동으로 넘기지 않음) — 3D 밖(휴대폰 묶음)에서도 쓰려고 여기 둠
 function useReducedMotionPref() {

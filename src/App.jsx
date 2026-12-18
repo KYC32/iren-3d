@@ -54,6 +54,8 @@ class SceneBoundary extends Component {
 }
 export default function App() {
   const t = useT()
+  const hqError = useAppStore(s => s.hqError)
+  const languageError = useAppStore(s => s.languageError)
   const mode = useAppStore(s=>s.mode)
   const data = useAppStore((s) => s.data)
   const loadError = useAppStore((s) => s.loadError)
@@ -101,6 +103,12 @@ export default function App() {
   // html lang 속성도 언어에 맞춤 (스크린리더용)
   useEffect(() => { document.documentElement.lang = lang }, [lang])
 
+  if (!t) return <div className="center-msg" role={languageError ? 'alert' : 'status'}>
+    {languageError
+      ? <button onClick={() => useAppStore.getState().loadLanguage()}>{lang === 'ko' ? '언어 불러오기 실패 · 다시 시도' : 'Language unavailable · Retry'}</button>
+      : (lang === 'ko' ? '불러오는 중…' : 'Loading…')}
+  </div>
+
   // 녹화 모드: HTML UI 없이 영상 크기(2배)의 캔버스만 렌더링
   if (RECORD) {
     return (
@@ -142,6 +150,9 @@ export default function App() {
       {data && touring && <Suspense fallback={null}><TourPlayer /></Suspense>}
       {!page && data && view === 'hq' && hqCard && <Suspense fallback={null}><StatementsCard /></Suspense>}
       {!page && !data && !loadError && <div className="center-msg">{t.loading}</div>}
+      {hqError && <div className="dictionary-alert" role="alert">
+        <button onClick={() => useAppStore.getState().loadHq()}>{lang === 'ko' ? '본사 문구 오류 · 재시도' : 'HQ text unavailable · Retry'}</button>
+      </div>}
       {loadError && <pre className="center-msg error">{loadError}</pre>}
     </div>
   )

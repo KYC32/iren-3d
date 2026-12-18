@@ -4,6 +4,7 @@
 //   → 증권사 투자의견(AnalystSection) → 공매도 잔고(ShortSection) → 주식 수·희석(DilutionSection) → 출처
 //   데이터: public/data/stock.json (GitHub Action 이 매일 갱신). 시설 데이터(infra)와 독립이라 그게 없어도 열림
 // =============================================================
+import './stock.css'
 import { useEffect, useMemo, useState } from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 import { results,money } from '../data/revenue.js'

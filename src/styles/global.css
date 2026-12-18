@@ -466,7 +466,6 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
 .zone-statuses li { display: flex; align-items: center; gap: 7px; padding: 5px 0; font-size: 12px; }
 .zone-statuses b { margin-left: auto; }
 /* Geographic exploration */
-.geo-map,.geo-map-canvas{position:absolute;inset:0;background:#e4ebe9}
 .surface-map .topbar{background:rgba(255,255,255,.96);box-shadow:0 6px 24px #243e5010}
 /* 지도 화면 배치: 상단 바 → KPI 판 → 지역 버튼 → 왼쪽 패널(.middle) → 타임라인(.bottom) 을 위에서부터 차례로 쌓는 "흐름 배치".
    예전엔 지역 버튼 top:190px · 패널 top:232px 처럼 숫자로 박아 둬서, KPI 판이 높아지면('AI 가동 전망' 카드가 3줄 등)
@@ -478,14 +477,6 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
 .map-list-heading h2,.campus-heading h2{font-size:19px;margin:5px 0;color:#233f4e}
 .map-sidebar>p{font-size:11px;color:#667d89;line-height:1.6;margin:6px 0 15px}
 .map-list-heading .close-small{display:none}
-.map-site-list{display:grid;gap:8px}
-.map-site-list>button{width:100%;padding:12px;text-align:left;border:1px solid #e4ebed;background:#fafcfb;border-radius:10px;color:#304956;cursor:pointer;display:grid;gap:7px}
-.map-site-list>button:hover,.map-site-list>button[aria-pressed=true]{border-color:#5b9b92;background:#eef7f3}
-.map-site-top,.map-site-status{display:flex;align-items:center;gap:6px}
-.map-site-top>b{font-size:13px}.map-site-top>small{margin-left:auto;font-size:10px;color:#65808e}
-.map-site-status{font-size:11px}.map-site-status strong{margin-left:auto;font-size:12px}
-.map-site-list small{font-size:10px;color:#72818b}.map-site-list .map-next{color:#9b7135}
-.map-list-note{font-size:10px;color:#758991;line-height:1.6;margin-top:18px}
 .region-controls{display:flex;flex-shrink:0;align-self:flex-start;gap:5px;pointer-events:auto;max-width:100%} /* align-self: 버튼 폭만큼만 차지 (가로로 늘어나 지도 클릭을 막지 않게) */
 .region-controls button{border:1px solid #dae4e8;background:#fff;border-radius:20px;padding:7px 15px;font-size:12px;color:#33515f;cursor:pointer;box-shadow:0 2px 8px #243e5009}
 .region-controls button[aria-pressed=true]{background:#254f55;color:white;border-color:#254f55}
@@ -494,9 +485,6 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
    — 칸(폭 358px + 오른쪽 여백 16px)이 지도 출처를 덮으면 안 됨 (OpenStreetMap·ODbL 출처 표기 의무, 2026-10-27 발견)
    휴대폰·터치 태블릿은 칸이 화면 아래 시트라 아래쪽 규칙(bottom)이 따로 있음 → 그 조건을 뺀 데스크톱에만 */
 @media (min-width:1101px),(min-width:768px) and (pointer:fine){.surface-map.view-site:not(.detail-collapsed) .maplibregl-ctrl-bottom-right{right:386px!important}}
-.map-caption{position:absolute;bottom:8px;left:16px;color:#526973;font-size:10px;background:#ffffffdd;padding:5px 9px;border-radius:5px;max-width:65%}
-.map-loading,.map-error{position:absolute;top:46%;left:50%;transform:translateX(-50%);background:#fff;padding:18px;border-radius:12px;color:#45606a;max-width:340px;font-size:13px;box-shadow:0 10px 50px #102c4320}
-.map-error{z-index:4;pointer-events:none}.map-group{position:absolute;left:40%;top:32%;z-index:5;padding:20px;min-width:230px;display:grid;gap:10px}.map-group>button:not(.close-small){padding:10px;border:1px solid #dee6e9;background:#f6faf9;border-radius:6px;text-align:left;cursor:pointer}
 .surface-map .bottom{pointer-events:none;justify-content:center}.surface-map .timeline{max-width:520px}
 .geographic-note{font-size:10px;color:#61737b;background:#ffffffcc;padding:8px;border-radius:8px;max-width:220px}
 .campus-panel{width:358px;padding:18px;flex-shrink:0;border:1px solid #dee7e8;background:#fff}
@@ -528,48 +516,16 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
  .campus-panel.site-panel{max-height:46dvh;width:auto;left:8px;right:8px;padding:14px}.research-tabs{top:-14px}
  .surface-map .geographic-note{display:none}.surface-map.view-site .bottom{display:none}
  .maplibregl-ctrl-bottom-right{bottom:30px!important}.view-site .maplibregl-ctrl-bottom-right{bottom:48dvh!important}
- .map-caption{max-width:92%;font-size:9px;bottom:4px}.map-group{left:15%;top:25%;max-width:70%}
  .photo-comparison{flex-direction:column}.map-error{top:27%;left:50%;width:70%}
 }
 
 .surface-map .bottom{margin-bottom:30px} /* 타임라인: 화면 아래에서 42px (오버레이 아래 여백 12px + 30px) — 지도 출처 표시 자리 */
 .surface-map .map-sidebar{max-height:100%}
 .surface-map .map-sidebar.is-collapsed{display:none}
-.collapse-campus-list{width:32px;height:32px;display:grid;place-items:center;border:1px solid #e0e8e5;border-radius:9px;color:#55726f;background:#f7faf8;cursor:pointer}
-.collapse-campus-list:hover{color:#244d49;background:#e9f2ee;border-color:#afc8be}
-.campus-list-help{display:flex;gap:5px;align-items:flex-start}.campus-list-help svg{flex-shrink:0;margin-top:2px}
-.map-list-launcher{display:none;position:absolute;top:0;left:0;align-items:center;gap:9px;border:1px solid #d7e2dc;border-radius:12px;padding:12px 14px;color:#31524d;background:#fffffff5;box-shadow:0 5px 20px #19392b12;font-size:12px;cursor:pointer;z-index:5;pointer-events:auto}
-.map-list-launcher b{font-size:10px;background:#e8f1eb;border-radius:5px;padding:2px 5px;color:#55766a}
-.map-list-launcher:hover{background:#f3f8f4}.map-list-launcher.is-collapsed{display:flex}
-@media(min-width:768px) and (max-width:1100px){.surface-map.view-site .map-list-launcher:not(.is-sheet-open){display:flex}}
-@media(max-width:767px){.map-list-launcher{display:none!important}} /* 휴대폰: 지도 위 단추가 캠퍼스 카드를 가려서 숨김 → 상단 바 목록 단추(.sheet-btn)에 "캠퍼스 9" 글자 */
 .sheet-btn .sheet-label{display:none}
 @media(max-width:767px){.topbar .sheet-btn{width:auto;padding:0 11px 0 9px;gap:5px;display:flex;align-items:center;border-radius:999px}.sheet-btn .sheet-label{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600}.sheet-label b{font-size:10px;background:#e8f1eb;border-radius:5px;padding:2px 5px;color:#55766a}}
 @media(max-width:767px){.surface-map .bottom{margin:0 6px 23px}.surface-map .map-sidebar{max-height:65dvh}} /* 좁은 화면 타임라인: 아래 35px(12+23)·좌우 16px(오버레이 10+6) — 예전 자리 그대로 */
 
-.geo-map .geo-map-canvas.maplibregl-map{position:absolute;inset:0;width:100%;height:100%}
-.campus-map-marker{z-index:2;pointer-events:auto}.campus-map-marker:has(:hover),.campus-map-marker:has(:focus-visible){z-index:4}
-/* 지도 캠퍼스 카드: 입체로 지도와 구분 — 평소엔 연한 초록 양각 카드(위 밝은 선 + 여러 겹 그림자), 아이콘 칸은 음각,
-   선택하면 같은 초록이 진해지며 안으로 눌린 음각 카드 (IREN 초록 #71DA80 계열, 진하기로 선택을 구분) */
-.map-campus-card{position:relative;display:flex;align-items:center;gap:8px;padding:10px 11px;margin-bottom:12px;background:linear-gradient(180deg,#f4fbf6,#e5f5e9);border:1px solid #b5dec0;border-radius:12px;box-shadow:inset 0 1px 0 #ffffffd9,inset 0 -1px 0 #0b344f10,0 1px 1px #0b344f1f,0 3px 7px #0b344f1a,0 12px 24px #0b344f24;color:#0b344f;cursor:pointer;text-align:left;font-family:inherit;white-space:nowrap;transition:box-shadow .18s,border-color .18s,background .18s}
-.map-campus-card:hover,.map-campus-card:focus-visible{outline:none;border-color:#86cc98;box-shadow:inset 0 1px 0 #fff,0 2px 2px #0b344f22,0 6px 12px #0b344f22,0 16px 30px #0b344f2e}
-.map-campus-card.is-selected{background:linear-gradient(180deg,#9fe0ab,#8bd899);border-color:#5cc56f;box-shadow:inset 0 2px 6px #0b344f3d,inset 0 -1px 0 #ffffff80,0 1px 2px #0b344f1a}
-.map-marker-icon{height:29px;width:29px;border-radius:9px;display:grid;place-items:center;background:#d6eedc;color:var(--marker-color);box-shadow:inset 0 1px 2px #0b344f40,inset 0 -1px 0 #ffffffcc;flex-shrink:0}.is-selected .map-marker-icon{background:#e9f8ec;color:#0b344f;box-shadow:inset 0 1px 2px #0b344f40}
-.map-marker-copy{display:grid;gap:4px;min-width:0}.map-marker-copy>b{overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:700;letter-spacing:-.02em}.map-marker-copy>span{font-size:9px;color:#4b6656;display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
-.map-marker-copy i{width:2px;height:2px;background:#9fc0aa;border-radius:50%}.is-selected .map-marker-copy>span{color:#1f4d33}.is-selected .map-marker-copy i{background:#4f8a62}
-.map-marker-action{display:flex;flex-direction:column;align-items:center;gap:2px;margin-left:3px;color:#96ada2}.map-marker-action small{font-size:7px;letter-spacing:.03em}.is-selected .map-marker-action{color:#0b344f}
-.map-marker-stem{position:absolute;top:100%;left:50%;height:12px;width:1.5px;background:#0b344f}.map-marker-stem:after{content:'';position:absolute;bottom:-3px;left:-3px;width:7px;height:7px;border-radius:50%;background:var(--marker-color);border:2px solid white;box-shadow:0 1px 4px #34513e30}
-.map-campus-card.is-cluster .map-marker-icon{color:#0b344f}.map-campus-card.is-cluster.is-selected .map-marker-icon{background:#e9f8ec}
-/* 시드니 본사 카드 (src/map/HqMarker.jsx): 캠퍼스 카드 모양 + CEO 사진 동그라미(겹침) + 새 발언 배지 */
-.map-campus-card.is-hq .hq-faces{display:flex;margin-left:2px}
-.map-campus-card.is-hq .hq-face{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid #fff;background:#c9d2d9;object-fit:cover;box-shadow:0 1px 4px #0b344f33;font:700 10px/1 ui-sans-serif,system-ui,sans-serif;font-style:normal;color:#fff;flex-shrink:0}
-.map-campus-card.is-hq .hq-face+.hq-face{margin-left:-8px}
-.map-campus-card.is-hq .hq-face.is-initials{background:#0b344f}
-.map-campus-card.is-hq .hq-new{margin-left:4px;font-size:10px;font-weight:700;color:#0b344f;background:#71da80;border-radius:999px;padding:2px 7px;white-space:nowrap}
-/* 휴대폰: 캠퍼스 카드는 190px 로 줄이지만, 본사 카드는 사진·배지가 있어 그러면 사진이 글자를 가림 → 제 폭대로 */
-@media(max-width:767px){.map-campus-card.is-hq{max-width:none}}
-.map-group{border:1px solid #d6e3da;box-shadow:0 15px 50px #17332925;border-radius:15px;background:#fffffff8;min-width:240px;max-height:55vh;overflow:auto}.map-group>b{font-size:13px;color:#36594a}.map-group>button:not(.close-small){border-radius:9px;border-color:#e2ebe5;background:#f7faf7;color:#345748;font-size:12px;padding:12px}.map-group>button:not(.close-small):hover{background:#eaf3ec;border-color:#98b8a5}
-@media(max-width:767px){.map-campus-card{padding:8px;gap:6px;max-width:190px}.map-marker-copy>b{font-size:11px}.map-marker-icon{width:24px;height:26px}.map-marker-copy>span{font-size:8px}}
 
 .surface-map .geographic-note{display:none}
 
@@ -639,9 +595,6 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
 .kpi-context>small { font-size: 10px; color: #4f6760; }
 .kpi-sub { font-size: 10px; color: #56675f; }
 .photo-card small { font-size: 10.5px; color: #4f5d61; }
-.map-marker-action { color: #4b6656; }
-.map-marker-action small { font-size: 10px; }
-.is-selected .map-marker-action { color: #0b344f; }
 @media (max-width: 767px) {
   .kpi-context>small { font-size: 9.5px; }
   .kpis .kpi-sub { font-size: 9.5px; }
@@ -703,8 +656,6 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
 .flag-delayed { background: #fde7e4; color: #a3321f; }
 .flag-overdue { background: #fff3cf; color: #7a5a00; }
 
-/* 채용 선행지표 칩 (캠퍼스 목록) */
-.map-site-list .hiring-chip { display: inline-flex; align-items: center; gap: 4px; color: #3d5a8a; font-size: 10px; }
 
 /* 공유 버튼: 복사되면 초록으로 잠깐 */
 .share-btn { display: inline-flex; align-items: center; gap: 5px; }
@@ -756,31 +707,11 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
 .hall-est-note { margin: 8px 0 0; font-size: 10.5px; line-height: 1.5; color: #6b7a90; }
 .selected-detail.compact { width: max-content; max-width: 240px; }
 
-/* ---- 자동 투어 자막 카드 (화면 아래 가운데) ---- */
-.tour-card { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 72; width: min(560px, calc(100vw - 24px));
-  display: flex; flex-direction: column; gap: 6px; padding: 0 0 8px; overflow: hidden; pointer-events: auto; }
-.tour-progress { height: 3px; background: #e3e9ef; }
-.tour-progress i { display: block; height: 100%; background: #2ea88a; transition: width 100ms linear; }
-.tour-body { display: flex; flex-direction: column; gap: 3px; padding: 6px 14px 0; }
-.tour-body small { font-size: 10.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.tour-body b { font-size: 14px; color: #1f3550; }
-.tour-body p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text); }
-.tour-actions { display: flex; gap: 6px; align-items: center; padding: 2px 12px 0; }
-.tour-actions button { display: flex; align-items: center; gap: 4px; height: 30px; padding: 0 9px; border: 1px solid var(--panel-border); border-radius: 8px; background: #fff; color: var(--text); font-size: 12px; }
-.tour-actions button:disabled { opacity: 0.4; }
-.tour-actions button[aria-pressed="true"] { background: #eef6f2; border-color: #9fd0bd; }
-.tour-actions .tour-stop { margin-left: auto; color: #6b4a1f; background: #fbf1d3; border-color: #ecd9a2; }
-.tour-hint { padding: 0 14px; font-size: 10px; color: var(--text-muted); }
 .tour-btn { white-space: nowrap; }
 /* 투어 중엔 타임라인·범례·안내를 숨겨 자막 카드와 겹치지 않게 (3D 캠퍼스 패널은 그대로 — 자막이 가리키는 카드가 거기 있음) */
 .touring .bottom, .touring .geographic-note, .touring .sky-hint { visibility: hidden; }
 @media (max-width: 767px) {
-  .tour-btn span, .tour-hint { display: none; }
-  .tour-card { bottom: 6px; width: calc(100vw - 16px); }
-  .tour-body b { font-size: 13px; }
-  .tour-body p { font-size: 11.5px; }
-  /* 좁은 화면에서는 아래 패널(캠퍼스 설명·목록)이 자막을 가리므로 그 위로 */
-  .tour-card { z-index: 90; }
+  .tour-btn span { display: none; }
 }
 
 /* ================= 주가·뉴스 페이지 (공통 부분 — 나머지 스타일은 src/pages/pages.css, 페이지와 함께 지연 로딩) ================= */
@@ -827,3 +758,5 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
 }
 
 .mobile-menu-actions .share-btn span { display:inline; }
+
+.dictionary-alert { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); z-index: 100; }

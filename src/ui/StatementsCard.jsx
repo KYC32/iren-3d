@@ -16,7 +16,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { X, ArrowUpRight, ChartGantt, MessageSquareQuote } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
-import { hqText } from '../i18n/hq.js' // 본사·경영진 발언 문구 (첫 화면 사전과 따로 — 이 카드와 함께 불러옴)
+import { withHq } from '../i18n/withHq.jsx'
 import { loadStatements, peekStatements } from '../data/loadStatements.js'
 import { statementFeed, feedChannels } from '../data/statementFeed.js'
 import { speakers } from '../data/statementRows.js'
@@ -26,7 +26,7 @@ import PromiseTimeline from './PromiseTimeline.jsx'
 const TABS = ['promises', 'statements']
 const TAB_ICON = { promises: ChartGantt, statements: MessageSquareQuote }
 
-export default function StatementsCard() {
+export default withHq(function StatementsCard({ h }) {
   const lang = useAppStore((s) => s.lang)
   const card = useAppStore((s) => s.hqCard) ?? {}
   const close = useAppStore((s) => s.closeHqCard)
@@ -58,7 +58,6 @@ export default function StatementsCard() {
     ro.observe(hd)
     return () => ro.disconnect()
   }, [])
-  const h = hqText[lang === 'ko' ? 'ko' : 'en']
   const tab = TABS.includes(card.tab) ? card.tab : 'promises' // 탭이 없으면 약속 먼저 (2026-10-23 사용자 요청)
   const who = card.person ? file?.people.find((p) => p.id === card.person) : null
   const title = who && tab === 'statements' ? fill(h.personTitle, { name: who.name }) : h.panelTitle
@@ -112,7 +111,7 @@ export default function StatementsCard() {
       </div>
     </dialog>
   )
-}
+})
 
 // 발언 탭: 채널 거르기 + 달별 묶음 (왼쪽 달 · 오른쪽 발언 — Linear 변경 기록처럼)
 function StatementFeed({ file, lang, h, person, onPromise, onShowAll }) {

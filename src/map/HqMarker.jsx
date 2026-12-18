@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom'
 import { Marker } from 'maplibre-gl'
 import { Building2 } from 'lucide-react'
 import { useAppStore } from '../store/useAppStore.js'
-import { hqText } from '../i18n/hq.js' // 본사·경영진 발언 문구 (첫 화면 사전과 따로)
+import { useT } from '../i18n/useT.js'
 import { hqLngLat, onScreenAnyCopy } from './mapData.js'
 import { loadStatements, peekStatements } from '../data/loadStatements.js'
 import { recentCount } from '../data/promises.js'
@@ -23,7 +23,7 @@ import { initialsOf } from '../data/format.js'
 const today = () => new Date().toISOString().slice(0, 10)
 
 export default function HqMarker({ map, hq, lang }) {
-  const ko = lang === 'ko', h = hqText[ko ? 'ko' : 'en']
+  const ko = lang === 'ko', h = useT().hqMarker
   const [element] = useState(() => { const el = document.createElement('div'); el.className = 'campus-map-marker'; return el })
   const [file, setFile] = useState(peekStatements) // 이미 받은 자료가 있으면 바로 씀
 

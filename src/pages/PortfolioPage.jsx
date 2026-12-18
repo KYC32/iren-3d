@@ -1,4 +1,5 @@
 import CompanyRevenue from '../ui/CompanyRevenue.jsx'
+import './portfolio.css'
 import ContractsPanel from '../ui/ContractsPanel.jsx'
 import Upcoming from '../ui/Upcoming.jsx'
 import { DataReview, useReview } from '../ui/DataReview.jsx'

@@ -15,7 +15,6 @@ import { useEffect, useRef } from 'react'
 import { History, X, Building2, ChartGantt } from 'lucide-react'
 import { useT } from '../i18n/useT.js'
 import { useAppStore } from '../store/useAppStore.js'
-import { hqText } from '../i18n/hq.js' // '경영진 발언' 바로가기 문구
 import ChangeLog from './ChangeLog.jsx'
 import DataSources from './DataSources.jsx'
 import './appMenu.css'
@@ -23,7 +22,7 @@ import './appMenu.css'
 export default function AppMenu({ open, section = null, onClose, children }) {
   const t = useT()
   const lang = useAppStore((s) => s.lang)
-  const hq = hqText[lang === 'ko' ? 'ko' : 'en']
+  const hq = t.menu
   const dialog = useRef(null)
   const sources = useRef(null)
   // open 값에 맞춰 서랍을 열고 닫음 (Esc 로 닫히면 onCancel·onClose 로 알려 줌)
