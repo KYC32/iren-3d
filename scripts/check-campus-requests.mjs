@@ -1,7 +1,7 @@
 // #7 cold JSONL, fixed December snapshot. No browser or network access here.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { checkCampusTrace } from './lib/campus-assets.mjs'
+import { checkCampusTrace, checkFirstLoad } from './lib/campus-assets.mjs'
 const read = path => readFileSync(path, 'utf8')
 const manifest = JSON.parse(read('dist/.vite/manifest.json'))
 const sites = JSON.parse(read('dist/data/infra.json')).sites.map(s => s.id)
@@ -24,6 +24,7 @@ const expected = key => {
 for (const line of read(process.argv[2]).trim().split('\n')) {
   const record = JSON.parse(line)
   assert(record.ready != null && record.state.ok && !record.fail && !record.own.failed && !record.own.pending, record.key)
+  checkFirstLoad(manifest, record, sites.includes(record.key) || record.key === 'night')
   checkCampusTrace(manifest, record, expected(record.key))
   required.delete(record.key)
 }
