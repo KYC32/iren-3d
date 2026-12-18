@@ -38,6 +38,22 @@ export function checkCampusBuild(manifest, read, grids) {
   }
 }
 
+// Fixed cold routes, before opening menus or selecting a building.
+export function checkFirstLoad(manifest, { key, rows }, campus) {
+  const urls = rows.filter(row => row.kind === 'own').map(row => new URL(row.url).pathname)
+  const count = path => urls.filter(url => url === path).length
+  assert.equal(count('/data/infra-summary.json'), 1, key + ' → summary')
+  assert(!urls.some(url => /^\/data\/infra(?:-(?:history|evidence|reference))?\.json$/.test(url)), key + ' → deferred data')
+  for (const [module, required] of [
+    [scene + 'Scene.jsx', campus || key === 'hq'],
+    [site, campus], ['src/ui/CampusHud.jsx', campus],
+    [scene + 'HqView.jsx', key === 'hq'], ['src/map/GeoMap.jsx', key === 'map'],
+  ]) {
+    assert(manifest[module]?.file, 'Missing entry: ' + module)
+    assert.equal(count('/' + manifest[module].file), Number(required), key + ' → ' + module)
+  }
+}
+
 export function checkCampusTrace(manifest, record, allowed) {
   const urls = record.rows.filter(row => row.kind === 'own').map(row => new URL(row.url).pathname)
   const entries = campusEntries(manifest)

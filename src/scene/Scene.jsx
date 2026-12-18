@@ -11,7 +11,8 @@ import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 const GlobeView = lazy(() => import('./GlobeView.jsx'))
 import { SINGLE_COMPANY } from '../config.js'
 // 캠퍼스·녹화 코드는 필요할 때만 불러옵니다 (첫 화면 로딩을 가볍게)
-const SiteView = lazy(() => import('./SiteView.jsx'))
+export const loadSite = () => import('./SiteView.jsx')
+const SiteView = lazy(loadSite)
 const HqView = lazy(() => import('./HqView.jsx')) // 시드니 본사 사무 빌딩 (view 'hq')
 import { PLOT as HQ_PLOT } from './hqTower.js'
 import { layoutCampus } from './layoutCampus.js'
@@ -97,7 +98,7 @@ export default function Scene({ record = false }) {
       <Suspense fallback={null}>
         {/* 3D 개요(지구본)는 영상 녹화 인트로와 다회사 모드에서만 — 단일 회사 모드의 개요는 실제 지도(GeoMap)가 맡음 */}
         {(!SINGLE_COMPANY || record) && <GlobeView visible={view === 'globe'} />}
-        {view === 'site' && site && <SiteView key={site.id} site={site} />}
+        {view === 'site' && site && <SiteView site={site} />}
         {isHq && <HqView />}
       </Suspense>
       {showAo && <Suspense fallback={null}><AoLayer side={campusSide} /></Suspense>}

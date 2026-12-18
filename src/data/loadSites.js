@@ -1,6 +1,20 @@
 // 전체 infra.json은 검증·기준일 확인용으로 보존한다. 첫 화면은 같은 입력의 요약만 읽는다.
 import { siteMetricsAt, totalsAt } from './timeline.js'
 
+// 초기 진입과 재시도는 요청부터 검증·스토어 반영까지 한 번만 수행한다.
+export function summaryLoader(getState) {
+  let pending
+  return () => {
+    if (pending || getState().data) return pending
+    getState().setLoadError(null)
+    pending = loadSites()
+      .then(raw => getState().setRaw(raw))
+      .catch(error => getState().setLoadError(error.message))
+      .finally(() => { pending = null })
+    return pending
+  }
+}
+
 export async function loadSites() {
   const res = await fetch('/data/infra-summary.json', { cache: 'no-cache' })
   if (!res.ok) throw new Error(`infra-summary.json 로드 실패: HTTP ${res.status}`)

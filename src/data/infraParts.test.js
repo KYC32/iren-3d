@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { afterEach, expect, test, vi } from 'vitest'
 import { buildInfra } from '../../scripts/build-data.mjs'
 import { splitInfra } from '../../scripts/lib/infra-parts.mjs'
-import { loadSites } from './loadSites.js'
+import { loadSites, summaryLoader } from './loadSites.js'
 import { attachEvidence, loadInfraPart } from './loadInfraPart.js'
 import { InfraFile, ChangelogFile } from './schema.js'
 import { viewInfra, asOfMonth } from './view.js'
@@ -24,6 +24,34 @@ function request() {
   return fetch
 }
 afterEach(() => vi.unstubAllGlobals())
+
+test('startup and repeated retries share the request and commit one validated snapshot', async () => {
+  const first = Promise.withResolvers()
+  const fetch = request().mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(respond({ ...summary, version: 'future' }))
+    .mockResolvedValueOnce(respond(summary))
+  const state = {
+    setRaw: vi.fn(raw => { state.data = raw }),
+    setLoadError: error => { state.error = error },
+  }
+  const start = summaryLoader(() => state)
+  const loading = start()
+  expect(start()).toBe(loading)
+  first.reject(Error('offline'))
+  await loading
+  expect(state.error).toBe('offline')
+  await start()
+  expect(state.error).toMatch(/infra-summary/)
+  expect(state.setRaw).not.toHaveBeenCalled()
+  const retry = start()
+  expect(state.error).toBeNull()
+  expect(start()).toBe(retry)
+  await retry
+  await start()
+  expect(state.data.snapshot.version).toBe(summary.version)
+  expect(state.setRaw).toHaveBeenCalledTimes(1)
+  expect(fetch).toHaveBeenCalledTimes(3)
+})
 
 test('the build preserves canonical infra and emits matching, ordered parts', () => {
   expect(file('infra')).toStrictEqual(infra)

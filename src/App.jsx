@@ -4,7 +4,7 @@
 // =============================================================
 import { useEffect, Component, lazy, Suspense } from 'react'
 import { useAppStore } from './store/useAppStore.js'
-import { loadSites } from './data/loadSites.js'
+import { summaryLoader } from './data/loadSites.js'
 import { useT } from './i18n/useT.js'
 const loadScene=()=>import('./scene/Scene.jsx')
 const Scene = lazy(loadScene)
@@ -33,6 +33,7 @@ const SiteGoneNotice = lazy(() => import('./ui/SiteGoneNotice.jsx'))
 const StatementsCard = lazy(() => import('./ui/StatementsCard.jsx'))
 // 휴대폰 본사 화면: CEO 배지·말풍선을 화면 아래에 (넓은 화면에선 CSS 로 숨김 — 그땐 빌딩 옆 3D 위치에)
 const HqDock = lazy(() => import('./ui/HqDock.jsx'))
+export const loadSummary = summaryLoader(useAppStore.getState)
 
 class SceneBoundary extends Component {
   state = {failed:false}
@@ -82,13 +83,7 @@ export default function App() {
 
   useEffect(() => {
     const initial=useAppStore.getState()
-    if(!initial.page && !RECORD){
-      if(initial.surface==='3d'){loadScene();hud()}
-      else loadGeoMap()
-    }
-    loadSites()
-      .then((raw) => useAppStore.getState().setRaw(raw))
-      .catch((e) => useAppStore.getState().setLoadError(e.message))
+    if (!initial.page && !RECORD && initial.surface === 'map') loadGeoMap()
   }, [])
 
   // 주소창 해시가 바뀌면(링크 공유·직접 입력) 그 상태로 이동
@@ -107,6 +102,12 @@ export default function App() {
     {languageError
       ? <button onClick={() => useAppStore.getState().loadLanguage()}>{lang === 'ko' ? '언어 불러오기 실패 · 다시 시도' : 'Language unavailable · Retry'}</button>
       : (lang === 'ko' ? '불러오는 중…' : 'Loading…')}
+  </div>
+
+  if (loadError) return <div className="center-msg error" role="alert">
+    <div>{loadError}{' '}<button className="lang-btn" onClick={loadSummary}>
+      {lang === 'ko' ? '다시 시도' : 'Retry'}
+    </button></div>
   </div>
 
   // 녹화 모드: HTML UI 없이 영상 크기(2배)의 캔버스만 렌더링
@@ -149,11 +150,10 @@ export default function App() {
       {data && !page && surface === 'map' && siteGone && <Suspense fallback={null}><SiteGoneNotice /></Suspense>}
       {data && touring && <Suspense fallback={null}><TourPlayer /></Suspense>}
       {!page && data && view === 'hq' && hqCard && <Suspense fallback={null}><StatementsCard /></Suspense>}
-      {!page && !data && !loadError && <div className="center-msg">{t.loading}</div>}
+      {!page && !data && <div className="center-msg">{t.loading}</div>}
       {hqError && <div className="dictionary-alert" role="alert">
         <button onClick={() => useAppStore.getState().loadHq()}>{lang === 'ko' ? '본사 문구 오류 · 재시도' : 'HQ text unavailable · Retry'}</button>
       </div>}
-      {loadError && <pre className="center-msg error">{loadError}</pre>}
     </div>
   )
 }
