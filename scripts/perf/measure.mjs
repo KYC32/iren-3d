@@ -59,7 +59,10 @@ function observe(key) {
   } else if (key === 'hq') {
     ok = !!canvas && !!q('.view-hq') && has('/hq-city.json')
   } else {
-    ok = !!canvas && q('.campus-head')?.dataset.site === site && has('/CampusProps-')
+    // Kiowa is undeveloped in this snapshot. SiteView renders Field rather
+    // than loading the parking/equipment component on undeveloped land.
+    const model = key === 'kiowa' ? '/assets/assets-' : '/CampusProps-'
+    ok = !!canvas && q('.campus-head')?.dataset.site === site && has(model)
     if (site === 'childress') ok &&= has('/horizon-hall.glb.gz')
     if (key === 'night') ok &&= location.hash.includes('sky=night') && !!q('.sky-dark')
   }
