@@ -8,3 +8,5 @@ video
 __pycache__
 /public/data/infra-summary.json
 /public/data/infra-history.json
+/public/data/infra-evidence.json
+/public/data/infra-reference.json
