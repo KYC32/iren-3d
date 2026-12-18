@@ -7,7 +7,7 @@ import { schedule, sumAnnual, money, assumedAnnual, stages, steps, knownMonth } 
 // =============================================================
 import { logoKeyOf, BRAND_COLOR } from '../ui/logos/index.jsx'
 import { customerKey } from '../data/customerZones.js'
-import { Suspense, lazy, useSyncExternalStore, useState, useCallback, useMemo, useRef } from 'react'
+import { Activity as SceneActivity, Suspense, lazy, useSyncExternalStore, useState, useCallback, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { SKY } from './nightLights.js'
 import { Line, RoundedBox } from '@react-three/drei'
@@ -82,7 +82,15 @@ export default function SiteView({ site }) {
     })
     return () => { live = false }
   }, [request, models, ready])
-  if (!useSyncExternalStore(subscribe, ready)) return null
+  const available = useSyncExternalStore(subscribe, ready)
+  // 빈 장면을 거치며 모든 공통 자원을 해제·재생성하지 않도록 직전 한 곳만
+  // 다음 장면이 준비될 때까지 숨긴다. 라벨·이벤트 효과도 함께 끊는다.
+  const [previous, setPrevious] = useState(null)
+  if (!available) {
+    return previous && previous.site !== site ? (
+      <SceneActivity mode="hidden"><Campus key={previous.site.id} {...previous} /></SceneActivity>
+    ) : null
+  }
   const grid = request && settled.get(request)
   const assets = settled.get(models)
   if (request && !grid) return (
@@ -92,15 +100,16 @@ export default function SiteView({ site }) {
       </button>
     </Html>
   )
-  return <>
+  const input = { site, grid, assets, layout, state: S, developed, companies, month }
+  if (previous?.site !== site || previous.assets !== assets) setPrevious(input)
+  return <SceneActivity mode="visible">
     {!assets && <Html center calculatePosition={(_, __, size) => [size.width / 2, size.height * .35]} zIndexRange={[15, 15]}>
       <button type="button" className="terrain-retry" onClick={retry}>
         {lang === 'ko' ? '기본 모형 표시 중 · 상세 모형 다시 시도' : 'Showing basic models · Retry details'}
       </button>
     </Html>}
-    <Campus site={site} grid={grid} assets={assets} layout={layout} state={S}
-      developed={developed} companies={companies} month={month} />
-  </>
+    <Campus key={site.id} {...input} />
+  </SceneActivity>
 }
 
 function Campus({ site, grid, assets, layout, state: S, developed, companies, month }) {

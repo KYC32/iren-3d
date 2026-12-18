@@ -98,7 +98,7 @@ export default function Scene({ record = false }) {
       <Suspense fallback={null}>
         {/* 3D 개요(지구본)는 영상 녹화 인트로와 다회사 모드에서만 — 단일 회사 모드의 개요는 실제 지도(GeoMap)가 맡음 */}
         {(!SINGLE_COMPANY || record) && <GlobeView visible={view === 'globe'} />}
-        {view === 'site' && site && <SiteView key={site.id} site={site} />}
+        {view === 'site' && site && <SiteView site={site} />}
         {isHq && <HqView />}
       </Suspense>
       {showAo && <Suspense fallback={null}><AoLayer side={campusSide} /></Suspense>}
