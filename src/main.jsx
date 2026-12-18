@@ -8,6 +8,8 @@ import { useAppStore } from './store/useAppStore.js'
 import './styles/global.css'
 import './styles/edition.css'
 import { reloadOnce } from './chunkReload.js'
+import { watchCampus } from './scene/watchCampus.js'
+import { loadTerrain } from './scene/terrainLoader.js'
 
 // 조각 불러오기 실패(Vite 가 알려 줌) → 한 번만 새로고침. import.meta.url 은 이 빌드의 index-해시.js 주소
 //   새로고침할 때만 기본 동작(오류 던지기)을 막음
@@ -15,7 +17,8 @@ addEventListener('vite:preloadError', (e) => {
   if (reloadOnce(sessionStorage, import.meta.url, () => location.reload())) e.preventDefault()
 })
 
-// 다른 초기 요청과 병렬로 선택 언어만 읽는다.
+const stop = watchCampus(useAppStore, loadTerrain, () => import('./scene/Scene.jsx').then(m => m.loadSite()))
+if (import.meta.hot) import.meta.hot.dispose(stop)
 loadSummary()
 useAppStore.getState().loadLanguage()
 createRoot(document.getElementById('root')).render(<App />)

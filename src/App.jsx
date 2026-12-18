@@ -83,10 +83,7 @@ export default function App() {
 
   useEffect(() => {
     const initial=useAppStore.getState()
-    if(!initial.page && !RECORD){
-      if(initial.surface==='3d'){loadScene();hud()}
-      else loadGeoMap()
-    }
+    if (!initial.page && !RECORD && initial.surface === 'map') loadGeoMap()
   }, [])
 
   // 주소창 해시가 바뀌면(링크 공유·직접 입력) 그 상태로 이동

@@ -11,7 +11,8 @@ import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 const GlobeView = lazy(() => import('./GlobeView.jsx'))
 import { SINGLE_COMPANY } from '../config.js'
 // 캠퍼스·녹화 코드는 필요할 때만 불러옵니다 (첫 화면 로딩을 가볍게)
-const SiteView = lazy(() => import('./SiteView.jsx'))
+export const loadSite = () => import('./SiteView.jsx')
+const SiteView = lazy(loadSite)
 const HqView = lazy(() => import('./HqView.jsx')) // 시드니 본사 사무 빌딩 (view 'hq')
 import { PLOT as HQ_PLOT } from './hqTower.js'
 import { layoutCampus } from './layoutCampus.js'

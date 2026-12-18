@@ -36,55 +36,65 @@ import { estimateHall, roundNice } from '../data/hallEstimate.js'
 import { buildingMwText, areaKeyOf, gpuLabel, gpuLine } from './buildingLabel.js'
 // 주차한 차·공사 장비 소품 (그림 표현): 캠퍼스를 연 뒤 따로 불러옴 → 첫 3D 지도 묶음 밖
 const DryCampusGround = lazy(() => import('./buildings/PhotoReferencedCampus.jsx').then(m => ({ default: m.DryCampusGround })))
-const CampusProps = lazy(() => import('./buildings/CampusProps.jsx'))
+const loadProps = () => import('./buildings/CampusProps.jsx')
+const CampusProps = lazy(loadProps)
 
 // 전환 시 이미 표시한 장면을 다시 suspend하면 짧은 요청도 수백 ms 뒤에 그려질 수 있다.
-// 선택된 요청의 결과만 구독한다. undefined는 진행 중, null은 실패 또는 격자 없는 부지다.
+// 각각의 결과가 도착할 때마다 그리지 않고 선택된 두 요청이 끝나면 한 번만 알린다.
+const plans = new WeakMap()
 const settled = new WeakMap()
-function useAsset(request) {
-  const subscribe = useCallback(notify => {
-    if (!request || settled.has(request)) return () => {}
-    let live = true
-    request.then(value => {
-      settled.set(request, value)
-      if (live) notify()
-    })
-    return () => { live = false }
-  }, [request])
-  return useSyncExternalStore(subscribe, () => request && settled.get(request))
+
+// viewInfra는 날짜별로 새 site 객체를 만든다. 미리 읽을 때도 같은 배치와 모델 조건을 쓴다.
+export function prepareCampus(site, companies, retry = false) {
+  if (!plans.has(site)) {
+    const group = companies.find(c => c.id === site.primary)?.group
+    const defaultKind = group === 'hyperscaler' ? 'datahall_liquid' : 'datahall_air'
+    const layout = layoutCampus(site._raw, { defaultKind })
+    const S = campusStateAt(layout, site._raw, site._month)
+    const developed = S.blocks.some(b=>b.buildingId && !b.asLot && b.status!=='planned')
+    const keys = modelKeys(campusLandscape(site.id), developed, S.substation.mw > 0)
+    plans.set(site, { layout, S, developed, keys })
+  }
+  const plan = plans.get(site)
+  const request = loadTerrain(site.id, retry)
+  const models = loadCampusModels(plan.keys, retry)
+  if (plan.developed && !plan.props) plan.props = loadProps().catch(() => {})
+  return { ...plan, request, models }
 }
 
 export default function SiteView({ site }) {
-  // Scene은 site.id를 key로 쓴다. 늦게 끝난 다른 부지의 요청은 이 트리에 적용되지 않는다.
-  const [request, setRequest] = useState(() => loadTerrain(site.id))
-  const month = useAppStore((s) => s.month)
+  const month = site._month
   const companies = useAppStore((s) => s.data?.companies ?? EMPTY)
-  // 고정 배치는 사이트가 바뀔 때만, 상태는 날짜가 바뀔 때마다 계산
-  const group = companies.find((c) => c.id === site.primary)?.group
-  const defaultKind = group === 'hyperscaler' ? 'datahall_liquid' : 'datahall_air'
-  const layout = useMemo(() => layoutCampus(site._raw, { defaultKind }), [site._raw, defaultKind])
-  const S = useMemo(() => campusStateAt(layout, site._raw, month), [layout, site._raw, month])
-  const developed = S.blocks.some(b=>b.buildingId && !b.asLot && b.status!=='planned')
-  const keys = modelKeys(campusLandscape(site.id), developed, S.substation.mw > 0)
   const [, refresh] = useState(0)
-  const models = loadCampusModels(keys)
+  const { layout, S, developed, request, models } = prepareCampus(site, companies)
+  const retry = () => {
+    prepareCampus(site, companies, true)
+    refresh(n => n + 1)
+  }
   const lang = useAppStore(s => s.lang)
-  const grid = useAsset(request)
-  const assets = useAsset(models)
-  if (grid === undefined || assets === undefined) return null
+  const ready = useCallback(() => (!request || settled.has(request)) && settled.has(models), [request, models])
+  const subscribe = useCallback(notify => {
+    let live = true
+    if (!ready()) Promise.all([request, models]).then(([grid, assets]) => {
+      if (request) settled.set(request, grid)
+      settled.set(models, assets)
+      if (live) notify()
+    })
+    return () => { live = false }
+  }, [request, models, ready])
+  if (!useSyncExternalStore(subscribe, ready)) return null
+  const grid = request && settled.get(request)
+  const assets = settled.get(models)
   if (request && !grid) return (
     <Html center calculatePosition={(_, __, size) => [size.width / 2, size.height / 2]} zIndexRange={[15, 15]}>
-      <button type="button" className="terrain-retry" onClick={() => setRequest(loadTerrain(site.id, true))}>
+      <button type="button" className="terrain-retry" onClick={retry}>
         {lang === 'ko' ? '지형을 불러오지 못했습니다. 다시 시도' : 'Terrain unavailable. Retry'}
       </button>
     </Html>
   )
   return <>
     {!assets && <Html center calculatePosition={(_, __, size) => [size.width / 2, size.height * .35]} zIndexRange={[15, 15]}>
-      <button type="button" className="terrain-retry" onClick={() => {
-        loadCampusModels(keys, true)
-        refresh(n => n + 1)
-      }}>
+      <button type="button" className="terrain-retry" onClick={retry}>
         {lang === 'ko' ? '기본 모형 표시 중 · 상세 모형 다시 시도' : 'Showing basic models · Retry details'}
       </button>
     </Html>}
