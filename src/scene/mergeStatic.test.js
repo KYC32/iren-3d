@@ -1,6 +1,9 @@
 // 정적 메시 병합(mergeStatic.js) — 움직이지 않는 조각을 겉모습이 같은 것끼리 하나로 합쳐 그리기 호출을 줄임
 import { it, expect } from 'vitest'
-import { BoxGeometry, Group, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3 } from 'three'
+import {
+  BoxGeometry, BufferAttribute, BufferGeometry, Group, InterleavedBuffer, InterleavedBufferAttribute,
+  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, Vector3,
+} from 'three'
 import { mergeParts, mergeObjects, partOf } from './mergeStatic.js'
 
 const steel = () => new MeshStandardMaterial({ color: '#336699', roughness: 0.5, metalness: 0.6 })
@@ -105,4 +108,59 @@ it('partOf: 위치·배율·회전으로 조각 하나를 만듦', () => {
   expect(v.x).toBeCloseTo(0)
   expect(v.y).toBeCloseTo(2)
   expect(p.castShadow).toBe(true)
+})
+
+it('섞여 저장된 좌표와 UV, 정규화된 꼭짓점 색을 읽고 반사한 조각만 감는 방향을 바꿈', () => {
+  const data = new InterleavedBuffer(new Float32Array([
+    0, 0, 0, 0, 0,
+    2, 0, 0, 1, 0,
+    0, 1, 0, 0, 1,
+  ]), 5)
+  const triangle = new BufferGeometry()
+  triangle.setAttribute('position', new InterleavedBufferAttribute(data, 3, 0))
+  triangle.setAttribute('uv', new InterleavedBufferAttribute(data, 2, 3))
+  triangle.setAttribute('color', new BufferAttribute(new Uint8Array([255, 0, 0, 0, 128, 0, 0, 0, 255]), 3, true))
+  const m = new MeshStandardMaterial({ vertexColors: true })
+  const indexed = triangle.clone().setIndex([1, 2, 0])
+  indexed.computeVertexNormals()
+  const [{ geometry }] = mergeParts([
+    partOf(indexed, m),
+    partOf(triangle, m, { position: [5, 0, 0], scale: [-2, 1, 1] }),
+  ])
+  expect(geometry.index.array).toEqual(new Uint16Array([1, 2, 0, 3, 5, 4]))
+  expect(geometry.attributes.position.getX(4)).toBe(1)
+  expect(geometry.attributes.color.getY(4)).toBeCloseTo(128 / 255)
+  expect([...geometry.attributes.uv.array]).toEqual([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1])
+  for (let i = 0; i < 6; i++) expect(geometry.attributes.normal.getZ(i)).toBe(1)
+  expect(indexed.index.array).toEqual(new Uint16Array([1, 2, 0]))
+  expect(triangle.index).toBeNull()
+})
+
+it('합친 꼭짓점 수가 65535를 넘으면 큰 인덱스를 보존하고 일부에만 있는 UV는 생략함', () => {
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array(65535 * 3), 3))
+  g.setIndex([0, 1, 65534])
+  const m = steel()
+  const [{ geometry }] = mergeParts([partOf(g, m), partOf(new BoxGeometry(), m)])
+  expect(geometry.index.array).toBeInstanceOf(Uint32Array)
+  expect(Array.from(geometry.index.array.slice(0, 6))).toEqual([0, 1, 65534, 65535, 65537, 65536])
+  expect(geometry.attributes.uv).toBeUndefined()
+})
+
+it('서로 다른 상태 띠의 재질과 선형 RGB를 보존하고 비균일 배율의 법선은 다시 정규화함', () => {
+  const a = new MeshStandardMaterial({ name: 'HZ_status', vertexColors: true })
+  const b = a.clone()
+  const g = new BufferGeometry()
+  g.setAttribute('position', new BufferAttribute(new Float32Array([0, 0, 0, 1, -1, 0, 0, 0, 1]), 3))
+  g.setAttribute('normal', new BufferAttribute(new Float32Array([-1, -1, 0, -1, -1, 0, -1, -1, 0]), 3))
+  const rgb = new Float32Array([.25, 0, .5, .75, 1, .5, 1, .5, 0])
+  g.setAttribute('color', new BufferAttribute(rgb, 3))
+  const out = mergeParts([partOf(g, a), partOf(g, b), partOf(g, a, { scale: [2, 1, 1] })])
+  expect(out).toHaveLength(2)
+  expect(out[0].material).toBe(a)
+  expect(out[1].material).toBe(b)
+  const { color, normal } = out[0].geometry.attributes
+  expect([...color.array]).toEqual([...rgb, ...rgb])
+  expect(normal.getX(3)).toBeCloseTo(-1 / Math.sqrt(5))
+  expect(normal.getY(3)).toBeCloseTo(-2 / Math.sqrt(5))
 })
