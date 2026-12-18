@@ -7,6 +7,7 @@
 //   일정    : 다음 이벤트·목표 일정은 언제인가 (실적 발표, 인도 목표 등)
 // 갱신 기록은 자주 보지 않아 상단 바 ≡ 메뉴 서랍으로 옮김 (AppMenu.jsx, 2026-10-17 사용자 요청)
 // =============================================================
+import './mapList.css'
 import { useAppStore } from '../store/useAppStore.js'
 import { pickName, useT } from '../i18n/useT.js'
 import { gridStatus } from '../data/gridStatus.js'

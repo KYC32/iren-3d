@@ -1,0 +1,18 @@
+.map-site-list{display:grid;gap:8px}
+.map-site-list>button{width:100%;padding:12px;text-align:left;border:1px solid #e4ebed;background:#fafcfb;border-radius:10px;color:#304956;cursor:pointer;display:grid;gap:7px}
+.map-site-list>button:hover,.map-site-list>button[aria-pressed=true]{border-color:#5b9b92;background:#eef7f3}
+.map-site-top,.map-site-status{display:flex;align-items:center;gap:6px}
+.map-site-top>b{font-size:13px}.map-site-top>small{margin-left:auto;font-size:10px;color:#65808e}
+.map-site-status{font-size:11px}.map-site-status strong{margin-left:auto;font-size:12px}
+.map-site-list small{font-size:10px;color:#72818b}.map-site-list .map-next{color:#9b7135}
+.map-list-note{font-size:10px;color:#758991;line-height:1.6;margin-top:18px}
+.collapse-campus-list{width:32px;height:32px;display:grid;place-items:center;border:1px solid #e0e8e5;border-radius:9px;color:#55726f;background:#f7faf8;cursor:pointer}
+.collapse-campus-list:hover{color:#244d49;background:#e9f2ee;border-color:#afc8be}
+.campus-list-help{display:flex;gap:5px;align-items:flex-start}.campus-list-help svg{flex-shrink:0;margin-top:2px}
+.map-list-launcher{display:none;position:absolute;top:0;left:0;align-items:center;gap:9px;border:1px solid #d7e2dc;border-radius:12px;padding:12px 14px;color:#31524d;background:#fffffff5;box-shadow:0 5px 20px #19392b12;font-size:12px;cursor:pointer;z-index:5;pointer-events:auto}
+.map-list-launcher b{font-size:10px;background:#e8f1eb;border-radius:5px;padding:2px 5px;color:#55766a}
+.map-list-launcher:hover{background:#f3f8f4}.map-list-launcher.is-collapsed{display:flex}
+@media(min-width:768px) and (max-width:1100px){.surface-map.view-site .map-list-launcher:not(.is-sheet-open){display:flex}}
+@media(max-width:767px){.map-list-launcher{display:none!important}} /* 휴대폰: 지도 위 단추가 캠퍼스 카드를 가려서 숨김 → 상단 바 목록 단추(.sheet-btn)에 "캠퍼스 9" 글자 */
+/* 채용 선행지표 칩 (캠퍼스 목록) */
+.map-site-list .hiring-chip { display: inline-flex; align-items: center; gap: 4px; color: #3d5a8a; font-size: 10px; }

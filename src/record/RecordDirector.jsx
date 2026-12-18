@@ -16,8 +16,6 @@ import { useAppStore } from '../store/useAppStore.js'
 import { latLngToVec3, spreadPins, labelRanks, pinHeight, fmtMw } from '../scene/geo.js'
 import { layoutCampus, campusStateAt } from '../scene/layoutCampus.js'
 import { styleOf, PENDING_COLOR } from '../data/statusStyle.js'
-import ko from '../i18n/ko.js'
-import en from '../i18n/en.js'
 import { RECORD } from './recordMode.js'
 import { DURATION, buildCards, ogCard, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
 import { drawPill, drawCards, drawFade, drawRanking } from './overlay.js'
@@ -49,7 +47,7 @@ export default function RecordDirector() {
     if (!ready || !RECORD) return
     let cancelled = false
     const { W, H, FPS, only, lang, format } = RECORD
-    const t = lang === 'en' ? en : ko
+    const t = useAppStore.getState().dictionary
     const aspect = W / H
     const baseAlt = globeBaseAlt(aspect)
     // 자막·링크 미리보기 문구는 자료에서 한 번 계산 (원본·기준일 기준이라 녹화 중 날짜가 흘러도 같음)

@@ -1,6 +1,8 @@
 // 앱 전역 상태 (zustand)
 // "스토어가 진실의 원천, 3D 씬과 HTML UI 는 그 투영" 구조입니다.
 import { create } from 'zustand'
+import { languageState } from '../i18n/language.js'
+import { RECORD } from '../record/recordMode.js'
 import { customerKey, customerZones } from '../data/customerZones.js'
 import { STATUS } from '../data/status.js'
 import { parseHash, buildHash, lessons } from './hashState.js'
@@ -81,7 +83,7 @@ export const useAppStore = create((set, get) => ({
   transitioning: false,                    // 카메라 전환(페이드) 중인지
   // 카메라 전환 요청: UI/핀이 요청하면 CameraRig 가 애니메이션 후 실제로 view 를 바꿉니다
   pending: null,                           // null | { type: 'site', id } | { type: 'globe' }
-  lang: (navigator.language || 'ko').startsWith('ko') ? 'ko' : 'en',
+  ...languageState(set, get, RECORD?.lang ?? ((navigator.language || 'ko').startsWith('ko') ? 'ko' : 'en')),
   // 상태 필터: 비어 있으면 전체 표시, 값이 있으면 그 상태만 강조
   activeStatuses: new Set(),
   // 회사·그룹 필터 (비어 있으면 전체)
@@ -318,7 +320,6 @@ export const useAppStore = create((set, get) => ({
   },
   setSkyMode: (mode) => { if (['day', 'dusk', 'night', 'live'].includes(mode)) { set({ skyMode: mode }); get().syncHash() } },
   setCampusDragMode: (mode) => { if (mode === 'rotate' || mode === 'pan') set({ campusDragMode: mode }) },
-  toggleLang: () => set({ lang: get().lang === 'ko' ? 'en' : 'ko' }),
 
   // 전환 "요청" (애니메이션 포함) — UI 와 핀은 이것을 호출합니다
   requestSite: (id) => { if (get().data?.sites.some((s) => s.id === id) && !get().pending) set({ pending: { type: 'site', id } }) },

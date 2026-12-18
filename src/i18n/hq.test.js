@@ -1,6 +1,8 @@
-// 본사·경영진 발언 문구 사전(hq.js) — 한국어·영어 키가 똑같아야 함 (한쪽만 있으면 화면에 빈칸)
+// 본사·경영진 발언 문구 사전 — 한국어·영어 키가 똑같아야 함 (한쪽만 있으면 화면에 빈칸)
 import { it, expect } from 'vitest'
-import { hqText } from './hq.js'
+import ko from './hq-ko.json'
+import en from './hq-en.json'
+const hqText = { ko, en }
 
 // 객체의 모든 키 경로 ('status.kept', 'detail.late' …) 를 정렬해 돌려줌
 const paths = (o, pre = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? paths(v, `${pre}${k}.`) : [`${pre}${k}`])).sort()
