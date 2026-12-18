@@ -1,5 +1,5 @@
 // 지형, 공통 모델과 현재 화면에 필요한 묶음을 동시에 시작한다.
-// 같은 기능 조합은 부지와 무관하게 한 Promise를 사용한다 (React.use).
+// 같은 기능 조합은 부지와 무관하게 한 Promise를 사용한다.
 const imports = {
   common: () => import('./childress/assets.js'),
   developed: () => import('./childress/developed.js'),

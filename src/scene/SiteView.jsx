@@ -7,7 +7,7 @@ import { schedule, sumAnnual, money, assumedAnnual, stages, steps, knownMonth } 
 // =============================================================
 import { logoKeyOf, BRAND_COLOR } from '../ui/logos/index.jsx'
 import { customerKey } from '../data/customerZones.js'
-import { Suspense, lazy, use, useState, useCallback, useMemo, useRef } from 'react'
+import { Suspense, lazy, useSyncExternalStore, useState, useCallback, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { SKY } from './nightLights.js'
 import { Line, RoundedBox } from '@react-three/drei'
@@ -38,6 +38,22 @@ import { buildingMwText, areaKeyOf, gpuLabel, gpuLine } from './buildingLabel.js
 const DryCampusGround = lazy(() => import('./buildings/PhotoReferencedCampus.jsx').then(m => ({ default: m.DryCampusGround })))
 const CampusProps = lazy(() => import('./buildings/CampusProps.jsx'))
 
+// 전환 시 이미 표시한 장면을 다시 suspend하면 짧은 요청도 수백 ms 뒤에 그려질 수 있다.
+// 선택된 요청의 결과만 구독한다. undefined는 진행 중, null은 실패 또는 격자 없는 부지다.
+const settled = new WeakMap()
+function useAsset(request) {
+  const subscribe = useCallback(notify => {
+    if (!request || settled.has(request)) return () => {}
+    let live = true
+    request.then(value => {
+      settled.set(request, value)
+      if (live) notify()
+    })
+    return () => { live = false }
+  }, [request])
+  return useSyncExternalStore(subscribe, () => request && settled.get(request))
+}
+
 export default function SiteView({ site }) {
   // Scene은 site.id를 key로 쓴다. 늦게 끝난 다른 부지의 요청은 이 트리에 적용되지 않는다.
   const [request, setRequest] = useState(() => loadTerrain(site.id))
@@ -53,7 +69,9 @@ export default function SiteView({ site }) {
   const [, refresh] = useState(0)
   const models = loadCampusModels(keys)
   const lang = useAppStore(s => s.lang)
-  const grid = request && use(request)
+  const grid = useAsset(request)
+  const assets = useAsset(models)
+  if (grid === undefined || assets === undefined) return null
   if (request && !grid) return (
     <Html center calculatePosition={(_, __, size) => [size.width / 2, size.height / 2]} zIndexRange={[15, 15]}>
       <button type="button" className="terrain-retry" onClick={() => setRequest(loadTerrain(site.id, true))}>
@@ -61,7 +79,6 @@ export default function SiteView({ site }) {
       </button>
     </Html>
   )
-  const assets = use(models)
   return <>
     {!assets && <Html center calculatePosition={(_, __, size) => [size.width / 2, size.height * .35]} zIndexRange={[15, 15]}>
       <button type="button" className="terrain-retry" onClick={() => {
