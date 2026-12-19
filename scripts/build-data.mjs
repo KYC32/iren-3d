@@ -1,5 +1,5 @@
 // =============================================================
-// 회사별 원본 → public/data/infra.json 하나로 합치기
+// 회사별 원본 → 전체 infra.json과 브라우저용 요약·갱신 기록
 // 사용법: npm run data   (npm run dev / build 전에 자동 실행)
 // -------------------------------------------------------------
 // data/companies.json            회사·프로그램 목록
@@ -15,6 +15,7 @@ import { validateShares } from '../src/data/sharesSchema.js'
 import { validateAnalysts } from '../src/data/analystsSchema.js'
 import { validateMoves } from '../src/data/marketSchema.js'
 import { fileURLToPath } from 'node:url'
+import { splitInfra } from './lib/infra-parts.mjs'
 
 // DATA_DIR=data-fake 처럼 지정하면 다른 폴더의 데이터로 빌드 (성능 시험용 가짜 데이터 등)
 const DATA = new URL(`../${process.env.DATA_DIR ?? 'data'}/`, import.meta.url)
@@ -82,6 +83,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const infra = buildInfra()
   mkdirSync(new URL('../public/data/', import.meta.url), { recursive: true })
   writeFileSync(new URL('../public/data/infra.json', import.meta.url), JSON.stringify(infra))
+  for (const [part, value] of Object.entries(splitInfra(infra))) {
+    writeFileSync(new URL(`../public/data/infra-${part}.json`, import.meta.url), JSON.stringify(value))
+  }
   console.log(`✅ infra.json — 회사 ${infra.companies.length}곳, 사이트 ${infra.sites.length}곳, 기준일 ${infra.as_of}`)
   // 발행 주식 수·희석 (data/shares.json → 주가 페이지가 불러옴)
   const sharesUrl = new URL('shares.json', DATA)

@@ -2,7 +2,7 @@
 // 데이터 모델 v2 스키마 (zod)
 // -------------------------------------------------------------
 // 원본(사람이 편집): data/companies.json, data/companies/<회사id>.json
-// 빌드 결과(브라우저가 읽음): public/data/infra.json  ← scripts/build-data.mjs
+// 전체 빌드 결과: public/data/infra.json  ← scripts/build-data.mjs
 // 검증: scripts/validate.mjs 가 이 스키마 + 추가 규칙(날짜 순서, 전력 합계 등)을 검사합니다.
 // =============================================================
 import { Research } from './researchSchema.js'
