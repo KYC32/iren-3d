@@ -15,7 +15,16 @@ if ((realpathSync(dirname(outDir)) + sep).startsWith(realpathSync('.') + sep)) t
 mkdirSync(outDir)
 
 const anchor = 'state.gl.setClearColor(background)'
-const pending = new Set(['main', 'Scene.jsx'])
+// The PART 02 probe decides main and detail from these mesh names (1b57750 scripts/perf/build.mjs).
+// Names only; rendering does not change.
+const named = (find, name) => [find, find.replace(' ', ` name="${name}" `)]
+const names = {
+  'buildings/CampusLandscape.jsx': named('<mesh geometry={geometry} receiveShadow userData=', 'probe-ground'),
+  'buildings/Block.jsx': named('<group ref={growRef}>', 'probe-block'),
+  'buildings/HorizonHall.jsx': named('<group position={[0, PLINTH, 0]}', 'probe-hall'),
+  'HqView.jsx': named('<group position={[0, BASE, 0]}>', 'probe-tower'),
+}
+const pending = new Set(['main', 'Scene.jsx', ...Object.keys(names)])
 await build({
   build: { outDir, emptyOutDir: false },
   plugins: [{
@@ -31,6 +40,13 @@ await build({
         if (code.split(anchor).length !== 2) throw Error('Review quality probe anchor in Scene.jsx')
         pending.delete('Scene.jsx')
         return code.replace(anchor, () => 'window.__iren.attach(state); window.__quality.attach(state); ' + anchor)
+      }
+      const path = id.split('/src/scene/')[1]
+      if (Object.hasOwn(names, path)) {
+        const [find, replacement] = names[path]
+        if (code.split(find).length !== 2) throw Error('Review quality probe name anchor in ' + path)
+        pending.delete(path)
+        return code.replace(find, () => replacement)
       }
     },
     buildEnd(error) {
