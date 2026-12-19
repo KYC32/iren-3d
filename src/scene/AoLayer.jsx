@@ -5,7 +5,7 @@
 //   1) 평소 화면 → 2) 깊이만 한 번 더 그림 → 3) N8AO 가 그늘 값 계산 → 4) 화면에 곱하기
 // useFrame 우선순위를 1로 주면 R3F 기본 렌더가 멈추고 여기서 직접 화면을 그립니다. 이 층이 사라지면 기본 렌더로 돌아갑니다.
 // =============================================================
-import { useEffect, useLayoutEffect, useMemo } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Matrix4, MeshBasicMaterial, MultiplyBlending, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
@@ -13,6 +13,10 @@ import { N8AOPass } from 'n8ao'
 import { aoSkipsDepth } from './aoPolicy.js'
 import { createAoLifetime } from './aoResources.js'
 import { withoutShadowUpdate } from './interactionShadows.js'
+import { interaction } from './interaction.js'
+
+// 조작 중 AO 패스 생략 (PART 09-05). true 로 두면 조작 중에도 AO 를 그림.
+export const AO_DURING_INTERACTION = false
 
 const vertexShader = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 const quadMaterial = (fragmentShader, uniforms, extra = {}) =>
@@ -30,9 +34,9 @@ const MULTIPLY = `
     gl_FragColor = vec4(vec3(mix(1., ao, keep)), 1.);
   }`
 
-export default function AoLayer({ side }) {
+export default function AoLayer({ side, signal = interaction }) {
   const { gl, scene, camera, size } = useThree()
-  const dpr = useThree((s) => s.viewport.dpr) // 성능 감시가 해상도 배율을 바꾸면 버퍼 크기도 다시 맞춤
+  const dpr = useThree((s) => s.viewport.dpr) // 해상도 배율이 바뀌면 버퍼 크기도 다시 맞춤
   const fx = useMemo(() => {
     const aoPass = new N8AOPass(scene, camera, 1, 1)
     Object.assign(aoPass.configuration, { aoRadius: 1.6, distanceFalloff: 1, intensity: 2, gammaCorrection: false, halfRes: true, depthAwareUpsampling: true, transparencyAware: false, autoRenderBeauty: false })
@@ -49,15 +53,22 @@ export default function AoLayer({ side }) {
   const connect = useMemo(() => createAoLifetime(fx), [fx])
   useLayoutEffect(() => connect(), [connect])
 
-  useEffect(() => {
+  // 조작 중 DPR 낮춤(09-04)이나 창 크기 변화는 AO 를 그리지 않는 동안이라 맞추지 않고, 손을 뗄 때 한 번 맞춤.
+  // DPR 이 원래 값으로 돌아오면 같은 크기라 다시 할당하지 않음
+  const fit = useCallback(() => {
+    if (!AO_DURING_INTERACTION && signal.active) return
     const { width: w, height: h } = gl.getDrawingBufferSize(new Vector2())
     fx.aoPass.setSize(w, h)
     fx.aoTarget.setSize(w, h)
-  }, [fx, gl, size, dpr])
+  }, [fx, gl, signal])
+  useEffect(() => { fit() }, [fit, size, dpr])
+  useEffect(() => signal.subscribe((active) => { if (!active) fit() }), [fit, signal])
 
   useFrame(() => {
     gl.setRenderTarget(null)
     gl.render(scene, camera) // 1) 평소 화면 (색·안티앨리어싱 그대로)
+    // 사용자가 카메라를 조작하는 동안은 깊이·AO·곱하기를 건너뜀. 손을 떼면 다음 프레임부터 다시 그림
+    if (!AO_DURING_INTERACTION && signal.active) return
     // 2) 깊이만: 그림자 지도는 방금 그렸으니 다시 안 그림
     const hidden = []
     scene.traverseVisible((o) => { if (aoSkipsDepth(o)) hidden.push(o) })
