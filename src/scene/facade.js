@@ -64,12 +64,30 @@ export function facadeTextures(style) {
 }
 
 // 벽 한 면의 재질: 그림을 벽 크기(w × h)만큼 반복. oy = 세로 시작 위치(층마다 다른 창이 켜지게)
-//   만든 재질은 nightList 에 넣어 HqView 가 밤 밝기를 한꺼번에 바꿈
-export function facadeMaterial(style, w, h, nightList, { oy = 0, glow = 0 } = {}) {
-  const t = facadeTextures(style)
-  const sized = (tex) => { const c = tex.clone(); c.repeat.set(w / TILE_W, h / TILE_H); c.offset.set(0, oy); c.needsUpdate = true; return c }
-  const m = new MeshStandardMaterial({ map: sized(t.map), emissiveMap: sized(t.emissiveMap), emissive: '#ffffff', emissiveIntensity: glow, roughness: 0.42, metalness: 0.08 })
+//   본사 장면에 반영된 뒤 useHqBuildings가 조명 목록과 복제한 그림의 수명을 관리
+export function facadeMaterial(style, w, h, { oy = 0, glow = 0 } = {}) {
+  const m = new MeshStandardMaterial({ emissive: '#ffffff', emissiveIntensity: glow, roughness: 0.42, metalness: 0.08 })
+  m.userData.facade = { style, w, h, oy }
   m.userData.glow = glow // 낮에도 조금 빛나는 벽(IREN 층)의 기본 밝기
-  nightList?.push(m)
   return m
+}
+
+// 낮/밤의 밝기나 투명도는 벽 재질에만 적용한다. 이미 쓰는 복제본의 UV나 설정은 바꾸지 않는다.
+const sampler = ['source', 'channel', 'wrapS', 'wrapT', 'magFilter', 'minFilter', 'anisotropy',
+  'colorSpace', 'flipY', 'generateMipmaps', 'premultiplyAlpha', 'format', 'type']
+
+export function facadePair({ style, w, h, oy }, previous) {
+  const t = facadeTextures(style)
+  const x = w / TILE_W, y = h / TILE_H
+  const matches = (c, tex) => c.repeat.x === x && c.repeat.y === y && c.offset.x === 0 && c.offset.y === oy &&
+    c.matrixAutoUpdate && c.rotation === tex.rotation && c.center.equals(tex.center) &&
+    sampler.every(k => c[k] === tex[k])
+  if (previous && matches(previous.map, t.map) && matches(previous.emissiveMap, t.emissiveMap)) return previous
+  const sized = (tex) => {
+    const c = tex.clone()
+    c.repeat.set(x, y)
+    c.offset.set(0, oy)
+    return c
+  }
+  return { map: sized(t.map), emissiveMap: sized(t.emissiveMap) }
 }

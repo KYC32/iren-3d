@@ -14,12 +14,13 @@
 //   IREN 층: 'IREN · 5층' 표시 (카메라에서 본 탑의 왼쪽 끝 모서리 — hqTower.sideCorners, 돌려도 빌딩을 가리지 않게)
 // 카드(가운데 대화상자)는 App 이 그림 (useAppStore.hqCard → ui/StatementsCard.jsx)
 // =============================================================
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { AdditiveBlending, MeshBasicMaterial, MeshStandardMaterial } from 'three'
 import { useAppStore } from '../store/useAppStore.js'
 import { hqTower, sideCorners, ringFaces, PLOT } from './hqTower.js'
 import { facadeMaterial, TILE_W, TILE_H } from './facade.js'
+import { useHqBuildings, useHqMaterial, useHqResources } from './hqResources.js'
 import { towerTargets } from './hqCity.js'
 import { prismGeometry, flatGeometry } from './prism.js'
 import { centroid, inflateRing, segmentQuad } from './geom2d.js'
@@ -54,9 +55,12 @@ export default function HqView() {
   const T = useMemo(() => hqTower(b, shape), [b.floors, b.level, shape])
   const targets = useMemo(() => towerTargets(T), [T]) // 돌려 볼 때 본사를 가리는 이웃 건물을 고르는 과녁 점
   // 밤에 불이 켜지는 벽 재질 목록 (빌딩·이웃 빌딩) — 아래 useFrame 이 한꺼번에 밝기를 바꿈
-  const nightList = useMemo(() => [], [])
+  const layout = useMemo(() => ({
+    city: L, floors: b.floors, level: b.level, nightList: new Set(),
+  }), [L, b.floors, b.level])
+  const own = useHqMaterial()
   useFrame(() => {
-    for (const m of nightList) m.emissiveIntensity = (m.userData.glow ?? 0) + SKY.lights * NIGHT_GAIN
+    for (const m of layout.nightList) m.emissiveIntensity = (m.userData.glow ?? 0) + SKY.lights * NIGHT_GAIN
   })
 
   return (
@@ -65,10 +69,10 @@ export default function HqView() {
       <SkyGround radius={PLOT * 3} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.31, 0]} receiveShadow>
         <circleGeometry args={[PLOT * 3, 48]} />
-        <shadowMaterial transparent opacity={0.2} />
+        <shadowMaterial transparent opacity={0.2} dispose={null} ref={own} />
       </mesh>
-      <HqCity L={L} nightList={nightList} targets={targets} />
-      {done && <Tower T={T} nightList={nightList} />}
+      <HqCity layout={layout} targets={targets} />
+      {done && <Tower T={T} layout={layout} />}
       {done && <HqOverlays T={T} hq={hq} level={b.level} />}
     </group>
   )
@@ -76,7 +80,7 @@ export default function HqView() {
 
 // 사무 빌딩: 층 구간(포디움 · 그 위 사무층 · IREN 층 · 그 위 사무층)마다 창문 그림 기둥 하나 (층 띠는 그림 안)
 //   포디움(아래 3층)은 땅 윤곽 전체에 키 큰 유리(lobby 그림), 그 위는 탑 윤곽
-function Tower({ T, nightList }) {
+function Tower({ T, layout }) {
   const roof = useMemo(() => new MeshStandardMaterial({ color: '#c3cad3', roughness: 0.8 }), [])
   const parts = useMemo(() => {
     const pod = T.podium.h, top = T.roof.y, f = T.iren
@@ -89,11 +93,12 @@ function Tower({ T, nightList }) {
       const inPodium = y0 < pod - 1e-6
       const iren = f && Math.abs(y0 - f.y) < 1e-6
       const style = iren ? 'iren' : inPodium ? 'lobby' : 'hq'
-      const mat = facadeMaterial(style, TILE_W, TILE_H, nightList, iren ? { glow: 0.55 } : { oy: (i * 0.25) % 1 }) // IREN 층: 낮에도 은은히 빛남
+      const mat = facadeMaterial(style, TILE_W, TILE_H, iren ? { glow: 0.55 } : { oy: (i * 0.25) % 1 }) // IREN 층: 낮에도 은은히 빛남
       out.push({ key: `${style}${i}`, geo: prismGeometry(inPodium ? T.podium.ring : T.ring, y0, y1), mats: [mat, roof] })
     }
     return out
-  }, [T, nightList, roof])
+  }, [T, roof])
+  useHqBuildings(parts, layout)
   // 옥상 기계실(탑 가운데) · 난간(탑 윤곽을 조금 부풀린 고리) · 정문 차양과 검은 화강석 포장(Market St 쪽 — FK 2021 리모델링)
   const extra = useMemo(() => {
     const xs = T.ring.map((p) => p[0]), zs = T.ring.map((p) => p[1])
@@ -114,24 +119,26 @@ function Tower({ T, nightList }) {
     }
     return { plant, parapet, door }
   }, [T])
+  useHqResources(extra.parapet, extra.door?.granite)
+  const own = useHqMaterial()
   return (
     <group>
       <group position={[0, BASE, 0]}>
         {parts.map((p) => <mesh key={p.key} geometry={p.geo} material={p.mats} castShadow receiveShadow />)}
-        <mesh geometry={extra.parapet}><meshStandardMaterial color="#56697c" roughness={0.6} /></mesh>
+        <mesh geometry={extra.parapet}><meshStandardMaterial color="#56697c" roughness={0.6} dispose={null} ref={own} /></mesh>
       </group>
       {T.iren && <IrenHalo f={T.iren} ring={T.ring} />}
       <HqTicker T={T} />
       {extra.door && <>
         <mesh position={[extra.door.canopy.p[0], BASE + T.floors[0].h * 0.72, extra.door.canopy.p[1]]} rotation={[0, extra.door.canopy.ry, 0]} castShadow>
           <boxGeometry args={[extra.door.canopy.w, 0.08, 0.9]} />
-          <meshStandardMaterial color="#3f5164" roughness={0.6} />
+          <meshStandardMaterial color="#3f5164" roughness={0.6} dispose={null} ref={own} />
         </mesh>
-        <mesh geometry={extra.door.granite} receiveShadow><meshStandardMaterial color="#2b2f36" roughness={0.35} metalness={0.1} /></mesh>
+        <mesh geometry={extra.door.granite} receiveShadow><meshStandardMaterial color="#2b2f36" roughness={0.35} metalness={0.1} dispose={null} ref={own} /></mesh>
       </>}
       <mesh position={[extra.plant.c[0], BASE + T.roof.y + T.roof.h / 2, extra.plant.c[1]]} castShadow>
         <boxGeometry args={[extra.plant.w, T.roof.h, extra.plant.d]} />
-        <meshStandardMaterial color="#c3cad3" roughness={0.8} />
+        <meshStandardMaterial color="#c3cad3" roughness={0.8} dispose={null} ref={own} />
       </mesh>
     </group>
   )
@@ -150,6 +157,7 @@ function IrenHalo({ f, ring }) {
       hi: prismGeometry(inflateRing(ring, 0.05), y + f.h - 0.05, y + f.h),
     }
   }, [f, ring])
+  useHqResources(geos.band, geos.lo, geos.hi, halo, line)
   return <>
     <mesh geometry={geos.band} material={halo} />
     <mesh geometry={geos.lo} material={[line, line]} />
@@ -181,11 +189,13 @@ function HqOverlays({ T, hq, level }) {
 // 넓은 바닥: 배경과 같은 색이라 지평선이 자연스럽게 사라짐. 밤·노을엔 SkyRig 가 바꾼 배경색(SKY.bg)을 따라감 (SiteView 와 같은 방식)
 function SkyGround({ radius }) {
   const mat = useRef()
+  const own = useHqMaterial()
+  const attach = useCallback(m => { mat.current = m; return own(m) }, [own])
   useFrame(() => { if (mat.current && SKY.bg) mat.current.color.copy(SKY.bg) })
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.32, 0]} receiveShadow>
       <circleGeometry args={[radius, 48]} />
-      <meshBasicMaterial ref={mat} color="#eceffa" toneMapped={false} />
+      <meshBasicMaterial ref={attach} dispose={null} color="#eceffa" toneMapped={false} />
     </mesh>
   )
 }

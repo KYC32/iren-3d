@@ -15,6 +15,7 @@ import { RoundedBox } from '@react-three/drei'
 import { AdditiveBlending, CanvasTexture, DoubleSide, MeshBasicMaterial, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three'
 import { occludersOf, M_PER_UNIT } from './hqCity.js'
 import { facadeMaterial, TILE_W, TILE_H } from './facade.js'
+import { useHqBuildings, useHqMaterial, useHqResources } from './hqResources.js'
 import { prismGeometry, flatGeometry } from './prism.js'
 import { centroid } from './geom2d.js'
 import { PLOT } from './hqTower.js'
@@ -28,20 +29,22 @@ import HqTraffic from './HqTraffic.jsx'
 const C = { plate: '#e3dfd5', road: '#737d8b', paving: '#d8ccb4', rail: '#59626d', mark: '#f4f2ea', grass: '#a6c98f', roof: '#c7cdd5', trunk: '#7a5d45', lampPole: '#3d4a57' }
 const BASE = 0.12 // 바닥 판 윗면 (인도 높이 — 빌딩·나무가 이 위에 섬)
 
-// L = hqCityLayout 결과 (받기 전엔 null → 바닥 판만) · targets = 본사 벽의 과녁 점 (가리는 빌딩을 고를 때 씀)
-export default function HqCity({ L, nightList, targets }) {
+// layout.city = hqCityLayout 결과 (받기 전엔 null → 바닥 판만) · targets = 본사 벽의 과녁 점 (가리는 빌딩을 고를 때 씀)
+export default function HqCity({ layout, targets }) {
+  const own = useHqMaterial()
   return (
     <group name="hq-city">
       {/* 바닥 판 (윗면 = 인도 높이) */}
       <RoundedBox args={[PLOT, 0.62, PLOT]} radius={0.3} position={[0, BASE - 0.31, 0]} receiveShadow>
-        <meshStandardMaterial color={C.plate} roughness={0.95} />
+        <meshStandardMaterial color={C.plate} roughness={0.95} dispose={null} ref={own} />
       </RoundedBox>
-      {L && <CityContent L={L} nightList={nightList} targets={targets} />}
+      {layout.city && <CityContent layout={layout} targets={targets} />}
     </group>
   )
 }
 
-function CityContent({ L, nightList, targets }) {
+function CityContent({ layout, targets }) {
+  const L = layout.city
   // 바닥 그림: 종류마다 다각형을 한 묶음으로 (그리기 호출 1번씩) — 높이를 조금씩 달리해 겹친 곳이 깜빡이지 않게
   const ground = useMemo(() => ({
     asphalt: flatGeometry(L.asphalt, BASE + 0.002),
@@ -50,15 +53,18 @@ function CityContent({ L, nightList, targets }) {
     rails: flatGeometry(L.rails, BASE + 0.005),
     marks: flatGeometry([...L.dashes, ...L.zebras], BASE + 0.006),
   }), [L])
+  useHqResources(ground.asphalt, ground.paving, ground.parks, ground.rails, ground.marks)
   // 이웃 빌딩마다 모양·재질 한 벌 (흐리게 할 때 그 빌딩만 투명도를 바꾸려고 재질을 따로 둠)
-  const blds = useMemo(() => L.buildings.map((b, i) => neighbor(b, i, nightList)), [L, nightList])
+  const blds = useMemo(() => L.buildings.map(neighbor), [L])
+  useHqBuildings(blds, layout)
   useGhosts(L.buildings, blds, targets)
+  const own = useHqMaterial()
   return <>
-    <mesh geometry={ground.asphalt} receiveShadow><meshStandardMaterial color={C.road} roughness={0.9} /></mesh>
-    <mesh geometry={ground.paving} receiveShadow><meshStandardMaterial color={C.paving} roughness={0.95} /></mesh>
-    <mesh geometry={ground.parks} receiveShadow><meshStandardMaterial color={C.grass} roughness={1} /></mesh>
-    <mesh geometry={ground.rails}><meshStandardMaterial color={C.rail} roughness={0.4} metalness={0.5} /></mesh>
-    <mesh geometry={ground.marks} receiveShadow><meshStandardMaterial color={C.mark} roughness={0.8} /></mesh>
+    <mesh geometry={ground.asphalt} receiveShadow><meshStandardMaterial color={C.road} roughness={0.9} dispose={null} ref={own} /></mesh>
+    <mesh geometry={ground.paving} receiveShadow><meshStandardMaterial color={C.paving} roughness={0.95} dispose={null} ref={own} /></mesh>
+    <mesh geometry={ground.parks} receiveShadow><meshStandardMaterial color={C.grass} roughness={1} dispose={null} ref={own} /></mesh>
+    <mesh geometry={ground.rails}><meshStandardMaterial color={C.rail} roughness={0.4} metalness={0.5} dispose={null} ref={own} /></mesh>
+    <mesh geometry={ground.marks} receiveShadow><meshStandardMaterial color={C.mark} roughness={0.8} dispose={null} ref={own} /></mesh>
     <group position={[0, BASE, 0]}>
       {blds.map((n) => (
         <group key={n.id}>
@@ -76,9 +82,9 @@ function CityContent({ L, nightList, targets }) {
 }
 
 // 이웃 빌딩 한 채: 창문 그림 벽 + 지붕 (+ 넓고 높은 건물은 옥상 기계실) — all = 흐리게 할 때 투명도를 바꿀 재질
-function neighbor(b, i, nightList) {
+function neighbor(b, i) {
   const oy = (i * 0.37) % 1 // 빌딩마다 다른 창이 켜지게 그림 시작 위치를 비킴
-  const wall = facadeMaterial(b.style, TILE_W, TILE_H, nightList, { oy })
+  const wall = facadeMaterial(b.style, TILE_W, TILE_H, { oy })
   const roof = new MeshStandardMaterial({ color: C.roof, roughness: 0.85 })
   const plantMat = new MeshStandardMaterial({ color: '#b7bec8', roughness: 0.8 })
   const geo = prismGeometry(b.ring, b.y0, b.y1, { holes: b.holes ?? [] })
@@ -149,6 +155,8 @@ function Lamps({ points }) {
   const poles = useRef(), heads = useRef(), pools = useRef()
   const headMat = useMemo(() => new MeshStandardMaterial({ color: '#fff6dc', emissive: '#ffd98a', emissiveIntensity: 0.1, roughness: 0.4 }), [])
   const poolMat = useMemo(() => new MeshBasicMaterial({ color: '#ffcf7a', map: glowTexture(), transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, toneMapped: false }), [])
+  useHqResources(headMat, poolMat) // poolMat.map은 다음 방문에도 쓰는 glowTexture
+  const own = useHqMaterial()
   useLayoutEffect(() => {
     const o = new Object3D()
     points.forEach(([x, z], i) => {
@@ -168,7 +176,7 @@ function Lamps({ points }) {
   return <>
     <instancedMesh ref={poles} args={[null, null, points.length]} castShadow>
       <cylinderGeometry args={[0.035, 0.05, 1.2, 6]} />
-      <meshStandardMaterial color={C.lampPole} roughness={0.6} metalness={0.3} />
+      <meshStandardMaterial color={C.lampPole} roughness={0.6} metalness={0.3} dispose={null} ref={own} />
     </instancedMesh>
     <instancedMesh ref={heads} args={[null, null, points.length]} material={headMat}>
       <sphereGeometry args={[0.11, 10, 8]} />
@@ -190,10 +198,12 @@ function GroundLabel({ g }) {
     const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 4
     return t
   }, [g])
+  useHqResources(tex)
+  const own = useHqMaterial()
   return (
     <mesh position={[g.at[0], BASE + 0.008, g.at[1]]} rotation={[-Math.PI / 2, 0, g.ry]}>
       <planeGeometry args={[4.6, 0.86]} />
-      <meshBasicMaterial map={tex} transparent depthWrite={false} side={DoubleSide} toneMapped={false} />
+      <meshBasicMaterial map={tex} transparent depthWrite={false} side={DoubleSide} toneMapped={false} dispose={null} ref={own} />
     </mesh>
   )
 }
