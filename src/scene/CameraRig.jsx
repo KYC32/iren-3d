@@ -18,6 +18,7 @@ import { customerKey, zoneBounds } from '../data/customerZones.js'
 import { layoutCampus } from './layoutCampus.js'
 import { Box3, Vector3 } from 'three'
 import { SINGLE_COMPANY } from '../config.js'
+import { attachInteraction } from './interaction.js'
 import { hqTower, hqLabelRoom, hqDirection, hqStartPose } from './hqTower.js'
 import { loadHqCity, peekHqCity } from '../data/loadHqCity.js' // 본사 탑 실제 윤곽 (OSM — 받기 전엔 정사각형)
 
@@ -225,9 +226,11 @@ export default function CameraRig() {
     c.addEventListener('controlstart', onStart)
     // Wheel events emit control without controlstart; zoom-only inspection must also persist.
     c.addEventListener('control', onStart)
+    const detachInteraction = attachInteraction(c) // 조작 중에만 화질을 낮추는 쪽이 읽는 신호
     return () => {
       c.removeEventListener('controlstart', onStart)
       c.removeEventListener('control', onStart)
+      detachInteraction()
     }
   }, [])
 
