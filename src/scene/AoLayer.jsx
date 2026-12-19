@@ -12,6 +12,7 @@ import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { aoSkipsDepth } from './aoPolicy.js'
 import { createAoLifetime } from './aoResources.js'
+import { withoutShadowUpdate } from './interactionShadows.js'
 
 const vertexShader = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 const quadMaterial = (fragmentShader, uniforms, extra = {}) =>
@@ -61,12 +62,13 @@ export default function AoLayer({ side }) {
     const hidden = []
     scene.traverseVisible((o) => { if (aoSkipsDepth(o)) hidden.push(o) })
     hidden.forEach((o) => { o.visible = false })
-    gl.shadowMap.autoUpdate = false
-    scene.overrideMaterial = fx.depthOnly
-    gl.setRenderTarget(fx.aoPass.beautyRenderTarget)
-    gl.render(scene, camera)
-    scene.overrideMaterial = null
-    gl.shadowMap.autoUpdate = true
+    // 조작 중 그림자 멈춤(InteractionShadows)이 정한 값을 덮어쓰지 않도록 이전 값으로 돌려놓음
+    withoutShadowUpdate(gl.shadowMap, () => {
+      scene.overrideMaterial = fx.depthOnly
+      gl.setRenderTarget(fx.aoPass.beautyRenderTarget)
+      gl.render(scene, camera)
+      scene.overrideMaterial = null
+    })
     hidden.forEach((o) => { o.visible = true })
     fx.aoPass.render(gl, fx.aoTarget, null, 0, false) // 3)
     gl.setRenderTarget(null)

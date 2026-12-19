@@ -19,6 +19,7 @@ import { PLOT as HQ_PLOT } from './hqTower.js'
 import { layoutCampus } from './layoutCampus.js'
 import { aoAllowed } from './aoPolicy.js'
 import CameraRig from './CameraRig.jsx'
+import InteractionShadows from './InteractionShadows.jsx'
 import SkyRig from './SkyRig.jsx'
 import { campusAppearance } from './campusAppearance.js'
 import { campusLandscape } from './campusLandscape.js'
@@ -108,7 +109,10 @@ export default function Scene({ record = false }) {
           <RecordDirector />
         </Suspense>
       ) : (
-        <CameraRig />
+        <>
+          <CameraRig />
+          <InteractionShadows />
+        </>
       )}
     </Canvas>
   )
