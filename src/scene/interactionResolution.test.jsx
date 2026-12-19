@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, createRoot } from '@react-three/fiber'
 import { createInteraction } from './interaction.js'
-import { createResolutionGate, resolveDpr } from './interactionResolution.js'
+import { createResolutionGate, INTERACTION_DPR, resolveDpr } from './interactionResolution.js'
 import InteractionResolution from './InteractionResolution.jsx'
 
 beforeEach(() => { vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true) })
@@ -17,6 +17,14 @@ function fake(start, max) {
   })
   return { state, gate }
 }
+
+it('기본값은 조작 중 DPR 1이고, null로 두면 조작해도 아무것도 바꾸지 않는다', () => {
+  expect(INTERACTION_DPR).toBe(1)
+  const calls = []
+  const gate = createResolutionGate({ getDpr: () => 1.25, setDpr: (v) => calls.push(v), target: () => 1.25, low: null })
+  gate.interaction(true); gate.frame(); gate.interaction(false); gate.dispose()
+  expect(calls).toEqual([])
+})
 
 it('설정 범위로 기기 DPR을 자르는 규칙은 R3F와 같다', () => {
   expect(resolveDpr([1, 1.25], 3)).toBe(1.25)
