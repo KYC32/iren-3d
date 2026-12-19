@@ -20,6 +20,7 @@ import { layoutCampus } from './layoutCampus.js'
 import { aoAllowed } from './aoPolicy.js'
 import CameraRig from './CameraRig.jsx'
 import InteractionShadows from './InteractionShadows.jsx'
+import InteractionResolution from './InteractionResolution.jsx'
 import SkyRig from './SkyRig.jsx'
 import { campusAppearance } from './campusAppearance.js'
 import { campusLandscape } from './campusLandscape.js'
@@ -112,6 +113,7 @@ export default function Scene({ record = false }) {
         <>
           <CameraRig />
           <InteractionShadows />
+          <InteractionResolution dpr={[1, dpr]} />
         </>
       )}
     </Canvas>
