@@ -114,13 +114,16 @@ export function summarize({ frames: raw, renders, events, marks }) {
   const latency = ends.map(r => ({ ...r, latency: ref ? restoreLatency(frames, r.t, ref) : null,
     shadowAfter: firstShadow(frames, r.t), restAfter: r.rest === null ? null : r.rest - r.t }))
   const idleStart = longDrag?.t
+  // 유휴 창: 긴 드래그를 놓고 0.5초 뒤부터 5초 또는 다음 누름 중 먼저 오는 시점까지 (다음 조작의 프레임을 넣지 않음)
+  const nextDown = idleStart ? marks.find(m => m.type === 'down' && m.t > idleStart) : null
+  const idleEnd = idleStart ? Math.min(idleStart + 5000, nextDown?.t ?? Infinity) : null
   return {
     reference: ref,
     drag: first && longDrag ? windowStats(frames, first.t, longDrag.t - first.t) : null,
     dragReduced: first && longDrag && ref ? reduced(frames, first.t, longDrag.t, ref) : null,
     dragShadowFrames: first && longDrag ? shadowFrames(frames, first.t, longDrag.t) : null,
-    idle: idleStart ? windowStats(frames, idleStart + 500, 4500) : null,
-    idleReduced: idleStart && ref ? reduced(frames, idleStart + 500, idleStart + 5000, ref) : null,
+    idle: idleStart ? windowStats(frames, idleStart + 500, idleEnd - idleStart - 500) : null,
+    idleReduced: idleStart && ref ? reduced(frames, idleStart + 500, idleEnd, ref) : null,
     releases: latency,
     controls: events.filter(e => e.type === 'controlstart').length,
   }

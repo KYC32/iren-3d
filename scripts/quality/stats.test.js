@@ -89,3 +89,15 @@ it('구간 안의 그림자 갱신 프레임 수와 손 뗀 뒤 첫 그림자 �
   expect(firstShadow(rows, 2000)).toBe(400)
   expect(firstShadow(rows, 2000, 300)).toBeNull()
 })
+
+it('유휴 창은 다음 누름에서 끝나 다음 조작의 프레임을 유휴 저하로 세지 않는다', () => {
+  // 긴 드래그를 8000에 놓고, 다음 드래그가 12990(놓고 4990 ms)에 시작해 바로 화질을 낮춘 경우
+  const { frames, renders } = record({ until: 16000, low: [[2000, 8100], [12990, 14500]] })
+  const marks = [{ type: 'down', phase: 'long', t: 2000 }, { type: 'up', phase: 'long', t: 8000 },
+    { type: 'down', phase: 'short', t: 12990 }, { type: 'up', phase: 'short', t: 14400 }]
+  const events = [{ type: 'controlstart', t: 2000 }, { type: 'controlend', t: 8000 },
+    { type: 'controlstart', t: 12990 }, { type: 'controlend', t: 14400 }]
+  const s = summarize({ frames, renders, events, marks })
+  expect(s.idleReduced).toBe(0)
+  expect(s.idle.calls.total).toBe(200)
+})
