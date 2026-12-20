@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { scaleCompany, scaleContracts, scaleNews, scaleNewsKo, scaleStock } from './synth.mjs'
+import { scaleBuildings, scaleCompany, scaleContracts, scaleNews, scaleNewsKo, scaleStock } from './synth.mjs'
 
 const read = (p) => JSON.parse(readFileSync(new URL('../../' + p, import.meta.url), 'utf8'))
 
@@ -39,5 +39,15 @@ describe('synthetic data growth', () => {
     expect(out.rows.at(-1)).toEqual(stock.rows.at(-1))
     for (let i = 1; i < out.rows.length; i++) expect(out.rows[i][0] > out.rows[i - 1][0]).toBe(true)
     expect(out.rows.slice(0, stock.rows.length).every(r => ![0, 6].includes(new Date(r[0] + 'T00:00:00Z').getUTCDay()))).toBe(true)
+  })
+
+  it('grows the buildings of one campus only', () => {
+    const file = read('data/companies/iren.json')
+    const site = file.sites.find(x => x.buildings.length > 0 && x.id !== 'childress')
+    const out = scaleBuildings(file, site.id, 4)
+    const grown = out.sites.find(x => x.id === site.id)
+    expect(grown.buildings).toHaveLength(site.buildings.length * 4)
+    expect(new Set(grown.buildings.map(b => b.id)).size).toBe(grown.buildings.length)
+    expect(out.sites.filter(x => x.id !== site.id)).toEqual(file.sites.filter(x => x.id !== site.id))
   })
 })

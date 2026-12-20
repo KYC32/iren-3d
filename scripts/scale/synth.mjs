@@ -10,6 +10,7 @@
 // - news items (company and press feeds) and Korean news summaries: k times, new ids, same dates;
 // - stock rows: k times, extended back in time one trading day per extra row.
 // The month range (2024-01..2028-12) is an app constant and does not change.
+// With --buildings <siteId>, only that campus grows instead: its buildings get k-1 clones each (3D scale check).
 import { readFileSync, writeFileSync, realpathSync, existsSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -26,6 +27,19 @@ export function scaleCompany(file, k) {
     sites.push(clone)
   }
   return { ...file, sites }
+}
+
+export function scaleBuildings(file, siteId, k) {
+  return {
+    ...file,
+    sites: file.sites.map(s => s.id !== siteId ? s : {
+      ...s,
+      // Secured and energized power grow with the buildings, with 25% headroom for buildings whose
+      // facility power is estimated from IT power, so validate.mjs accepts the synthetic campus.
+      power: s.power?.map(p => ({ ...p, ...(p.secured_mw != null ? { secured_mw: Math.ceil(p.secured_mw * k * 1.25) } : {}), ...(p.energized_mw != null ? { energized_mw: Math.ceil(p.energized_mw * k * 1.25) } : {}) })),
+      buildings: [...s.buildings, ...Array.from({ length: k - 1 }, (_, i) => s.buildings.map(b => ({ ...structuredClone(b), id: `${b.id}-b${i + 1}`, name: `${b.name} ${i + 2}` }))).flat()],
+    }),
+  }
 }
 
 export function scaleContracts(companies, k) {
@@ -68,7 +82,7 @@ export function scaleStock(stock, k) {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const [, , target, factor] = process.argv
+  const [, , target, factor, flag, siteId] = process.argv
   const k = Number(factor)
   if (!target || !Number.isInteger(k) || k < 1) throw Error('usage: synth.mjs <copy dir> <integer factor>')
   const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
@@ -78,6 +92,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const rw = (path, fn) => {
     const p = join(dir, path)
     writeFileSync(p, JSON.stringify(fn(JSON.parse(readFileSync(p, 'utf8'))), null, 1) + '\n')
+  }
+  if (flag === '--buildings') {
+    if (!siteId) throw Error('usage: synth.mjs <copy dir> <factor> --buildings <siteId>')
+    rw('data/companies/iren.json', f => scaleBuildings(f, siteId, k))
+    console.log(`scaled buildings of ${siteId} in ${dir} by ${k}`)
+    process.exit(0)
   }
   rw('data/companies/iren.json', f => scaleCompany(f, k))
   rw('data/companies.json', f => scaleContracts(f, k))
