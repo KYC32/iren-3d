@@ -125,9 +125,12 @@ const label = obj => {
 }
 const visibleTree = obj => { for (let o = obj; o; o = o.parent) if (!o.visible) return false; return true }
 
-function inventory() {
+// Ancestor names from the object up, used for detail rows and noCast matching.
+const chain = obj => { const names = []; for (let o = obj; o; o = o.parent) if (o.name) names.push(o.name); return names }
+
+function inventory({ detail = [] } = {}) {
   const { scene, gl } = state
-  const casters = {}, lights = []
+  const casters = {}, lights = [], meshes = []
   scene.traverse(o => {
     if (o.isDirectionalLight || o.isSpotLight || o.isPointLight) {
       lights.push({ type: o.type, castShadow: o.castShadow, mapSize: o.shadow?.mapSize?.toArray?.() ?? null, visible: visibleTree(o) })
@@ -139,17 +142,26 @@ function inventory() {
     g.computeBoundingBox?.()
     const box = g.boundingBox?.clone().applyMatrix4(o.matrixWorld)
     const key = label(o)
+    const names = chain(o)
+    if (detail.some(n => names.includes(n))) {
+      const mat = Array.isArray(o.material) ? o.material.map(m => m.name).join('+') : o.material?.name
+      const b = box && !o.isInstancedMesh ? [box.min.toArray(), box.max.toArray()].map(v => v.map(x => Math.round(x * 100) / 100)) : null
+      meshes.push({ names: names.slice(0, 4), name: o.name, material: mat, instanced: !!o.isInstancedMesh,
+        instances, triangles: per * instances, box: b })
+    }
     const c = casters[key] ??= { meshes: 0, instances: 0, triangles: 0, minY: Infinity, maxY: -Infinity }
     c.meshes++; c.instances += instances; c.triangles += per * instances
     if (box && !o.isInstancedMesh) { c.minY = Math.min(c.minY, box.min.y); c.maxY = Math.max(c.maxY, box.max.y) }
   })
-  return { casters, lights, shadowMap: { type: gl.shadowMap.type, autoUpdate: gl.shadowMap.autoUpdate },
+  return { casters, meshes, lights, shadowMap: { type: gl.shadowMap.type, autoUpdate: gl.shadowMap.autoUpdate },
     gpu: cost.gpu, dpr: gl.getPixelRatio(), width: gl.domElement.width, height: gl.domElement.height }
 }
 
 // Diagnostic switches. set({}) restores everything that was changed.
-const saved = { lights: new Map(), hidden: [] }
-function set({ shadow = 'auto', mapSize = null, ao = true, hide = [], fx = [] } = {}) {
+const saved = { lights: new Map(), hidden: [], cast: [] }
+// noCast: names of groups or meshes whose descendants stop casting shadows.
+// noCastMaterial: material names, for parts inside one merged model.
+function set({ shadow = 'auto', mapSize = null, ao = true, hide = [], fx = [], noCast = [], noCastMaterial = [] } = {}) {
   const { scene, gl } = state
   gl.shadowMap.autoUpdate = shadow !== 'freeze'
   cost.off.ao = !ao
@@ -157,6 +169,13 @@ function set({ shadow = 'auto', mapSize = null, ao = true, hide = [], fx = [] } 
   for (const o of saved.hidden) o.visible = true
   saved.hidden = []
   scene.traverse(o => { if (hide.includes(o.name) && o.visible) { o.visible = false; saved.hidden.push(o) } })
+  for (const o of saved.cast) o.castShadow = true
+  saved.cast = []
+  scene.traverse(o => {
+    if (!(o.isMesh || o.isInstancedMesh) || !o.castShadow) return
+    const mat = Array.isArray(o.material) ? o.material.map(m => m.name) : [o.material?.name]
+    if (chain(o).some(n => noCast.includes(n)) || mat.some(m => noCastMaterial.includes(m))) { o.castShadow = false; saved.cast.push(o) }
+  })
   scene.traverse(o => {
     if (!o.isDirectionalLight || !(o.castShadow || saved.lights.has(o))) return
     if (!saved.lights.has(o)) saved.lights.set(o, { castShadow: o.castShadow, size: o.shadow.mapSize.x })
@@ -169,5 +188,5 @@ function set({ shadow = 'auto', mapSize = null, ao = true, hide = [], fx = [] } 
       o.shadow.map = null
     }
   })
-  return { shadow, mapSize, ao, hidden: saved.hidden.length, fx: [...cost.off.fx] }
+  return { shadow, mapSize, ao, hidden: saved.hidden.length, fx: [...cost.off.fx], noCast: saved.cast.length }
 }
