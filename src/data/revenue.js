@@ -60,6 +60,20 @@ export function quarterEstimate(rows,quarter,scenarios={}) {
   return count ? amount : null
 }
 
+// Several quarters at once: one simulate() per row instead of one per row and quarter (PART 13).
+// Rows are added in the same order for every quarter, so each value equals quarterEstimate(rows,q,scenarios).
+export function quarterEstimates(rows,quarters,scenarios={}) {
+  const amount=quarters.map(()=>0)
+  let count=0
+  for (const row of rows) {
+    if(row.start==null) continue
+    const run=simulate(row,scenarios[row.key])
+    quarters.forEach((q,i)=>{amount[i]+=run.quarters.get(q)??0})
+    count++
+  }
+  return amount.map(a=>count ? a : null)
+}
+
 export const quarterOf = m => Math.floor(m/3)*3
 export const quarterLabel = m => Math.floor(m/12)+' Q'+(Math.floor(m%12/3)+1)
 const day = (m,d=1) => Date.UTC(Math.floor(m/12),m%12,d)/86400000
