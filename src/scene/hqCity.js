@@ -10,7 +10,7 @@
 // 돌려서 볼 때 본사를 가리는 건물은 occludersOf 가 고르고 HqCity.jsx 가 흐리게 그림
 // =============================================================
 import { FLOOR_H, PLOT, ringFaces, hqDirection, HQ_VIEW } from './hqTower.js'
-import { centroid, pointInRing, clipRingToRect, clipLineToRect, segmentQuad, distToSegment, segmentHitsRing } from './geom2d.js'
+import { centroid, cachedCentroid, pointInRingFast, clipRingToRect, clipLineToRect, segmentQuad, distToSegment, segmentHitsRing } from './geom2d.js'
 
 export const M_PER_UNIT = 5.5
 const u = (m) => m / M_PER_UNIT // 미터 → 칸
@@ -38,7 +38,8 @@ export function hqCityLayout(file, plot = PLOT, view = HQ_VIEW) {
   const rect = { x0: -half, x1: half, z0: -half, z1: half }
   // ── 1) 본사: 땅 윤곽(hq) + 그 안에서 층이 가장 많은 조각 = 탑 → 탑 가운데를 원점으로 ──
   const podiumM = file.buildings.find((b) => b.hq)
-  const inPodium = (b) => podiumM && b !== podiumM && b['building:part'] && pointInRing(centroid(b.ring), podiumM.ring)
+  // 같은 윤곽·조각을 여러 번 판정하므로 중심점·경계 상자를 한 번만 계산하는 판정을 씀 (PART 12-06a, 결과 같음)
+  const inPodium = (b) => podiumM && b !== podiumM && b['building:part'] && pointInRingFast(cachedCentroid(b.ring), podiumM.ring)
   const towerM = file.buildings.filter(inPodium).sort((a, b) => (b['building:levels'] ?? 0) - (a['building:levels'] ?? 0))[0] ?? podiumM
   const o = towerM ? centroid(towerM.ring) : [0, 0] // 미터 [동, 북]
   const P = (p) => [r3(u(p[1] - o[1])), r3(u(p[0] - o[0]))] // [동, 북] m → [x 북, z 동] 칸
@@ -50,7 +51,7 @@ export function hqCityLayout(file, plot = PLOT, view = HQ_VIEW) {
   const levels = (b) => b['building:levels'] ?? null
   const baseOf = (b) => (b.min_height != null ? u(b.min_height) : b['building:min_level'] != null ? b['building:min_level'] * FLOOR_H : 0)
   const ownTop = (b) => (b.height != null ? u(b.height) : levels(b) != null ? levels(b) * FLOOR_H : null)
-  const partsOf = new Map(all.filter((b) => !b['building:part']).map((b) => [b, parts.filter((p) => pointInRing(centroid(p.ring), b.ring))]))
+  const partsOf = new Map(all.filter((b) => !b['building:part']).map((b) => [b, parts.filter((p) => pointInRingFast(cachedCentroid(p.ring), b.ring))]))
   const tops = new Map()
   for (const b of all) {
     let top = ownTop(b)
@@ -105,7 +106,7 @@ export function hqCityLayout(file, plot = PLOT, view = HQ_VIEW) {
   // ── 4) 가로수 (OSM 나무 위치) — 건물 안·차도 위·바닥 판 가장자리는 뺌 ──
   const solid = [...buildings.filter((b) => b.y0 === 0).map((b) => b.ring), ring(podiumM?.ring ?? [])].filter((r) => r.length >= 3)
   const onCarRoad = (p, pad = 0) => carRoads.some((r) => r.line.some((a, i) => i > 0 && distToSegment(p, r.line[i - 1], a) <= r.width / 2 + pad))
-  const inSolid = (p) => solid.some((r) => pointInRing(p, r))
+  const inSolid = (p) => solid.some((r) => pointInRingFast(p, r))
   const edgeOk = (p, m) => Math.abs(p[0]) <= half - m && Math.abs(p[1]) <= half - m
   const trees = (file.trees ?? []).map(P).filter((p) => edgeOk(p, 0.6) && !inSolid(p) && !onCarRoad(p, 0.15))
 
