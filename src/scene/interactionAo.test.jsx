@@ -1,7 +1,7 @@
 // 조작 중 AO 생략만 검사한다. 실제 AoLayer를 커밋하되 WebGL·DOM은 쓰지 않고, 조작 중 프레임만 진행한다.
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, createRoot } from '@react-three/fiber'
-import AoLayer, { AO_DURING_INTERACTION } from './AoLayer.jsx'
+import AoLayer, { AO_DURING_INTERACTION, AO_QUALITY } from './AoLayer.jsx'
 import * as lifetime from './aoResources.js'
 import { createInteraction } from './interaction.js'
 
@@ -70,6 +70,16 @@ it('조작 중 크기 변화는 맞추지 않고 손을 뗄 때 한 번 맞춘�
     expect(target).toHaveBeenLastCalledWith(48, 48)
   } finally {
     signal.reset()
+    await act(async () => root.unmount())
+  }
+})
+
+it('기본 AO 품질은 지금과 같은 Medium(표본 16, 노이즈 제거 표본 8)이다', async () => {
+  expect(AO_QUALITY).toBe('Medium')
+  const { root, fx } = await mount(createInteraction())
+  try {
+    expect(fx.aoPass.configuration).toMatchObject({ aoSamples: 16, denoiseSamples: 8, denoiseRadius: 12, halfRes: true })
+  } finally {
     await act(async () => root.unmount())
   }
 })
