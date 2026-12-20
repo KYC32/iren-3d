@@ -17,6 +17,10 @@ export const ABLATE = ({ desktop, veg }) => {
     ...steps.flatMap(([name, set]) => [{ name, set, ms: 5000 }, { name: 'base', set: {}, ms: 5000 }])]
 }
 
+// AO quality levels against the build value (desktop only), paired like ABLATE.
+export const AO_LEVELS = [{ name: 'base', set: {}, ms: 5000 },
+  ...['Low', 'Performance'].flatMap(q => [{ name: q.toLowerCase(), set: { aoQuality: q }, ms: 5000 }, { name: 'base', set: {}, ms: 5000 }])]
+
 function schedule({ segments, settle }) {
   const start = window.__iren.begin().start
   window.__cost.begin(null)
