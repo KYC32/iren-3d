@@ -15,6 +15,7 @@ import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { skyTarget } from './sun.js'
 import { SKY, updateNightMaterials } from './nightLights.js'
 import { useReducedMotion } from './useReducedMotion.js'
+import { shadowMapSize } from './shadowQuality.js'
 
 // 팔레트: [낮, 노을, 밤]
 const PAL = {
@@ -100,7 +101,7 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
     SKY.bg = tmp
   }, -1)
 
-  const resolution = !record && window.matchMedia('(pointer: coarse)').matches ? 1024 : 2048
+  const resolution = shadowMapSize({ record, coarse: window.matchMedia('(pointer: coarse)').matches })
   return (
     <>
       <ambientLight ref={amb} intensity={PAL.ambI[0]} />
@@ -112,8 +113,8 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
         position={[side * 0.7, side * 1.4, side * 0.85]}
         intensity={PAL.keyI[0]}
         color={PAL.key[0]}
-        castShadow
-        shadow-mapSize={[resolution, resolution]}
+        castShadow={resolution > 0}
+        shadow-mapSize={[resolution || 512, resolution || 512]}
         shadow-camera-left={-shadowSpan}
         shadow-camera-right={shadowSpan}
         shadow-camera-top={shadowSpan}
