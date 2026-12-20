@@ -33,3 +33,14 @@ export async function visit(page, origin, fallback = false) {
   }
   return results
 }
+
+// PART 11: after visit(), open HQ and wait until its layout has run and two seconds have passed.
+// The audit probe tracks campus roots only, so this returns the function rows for the HQ visit.
+export async function visitHq(page) {
+  const before = await page.evaluate(() => JSON.parse(JSON.stringify(window.__modelAudit.rows)))
+  const begin = await page.evaluate(() => { const t = performance.now(); location.hash = 'hq=1'; return t })
+  await page.waitForFunction(() => (window.__modelAudit.rows.hqCityLayout?.calls ?? 0) > 0 && !document.hidden, undefined, { timeout: 30000 })
+  await new Promise(resolve => setTimeout(resolve, 2000))
+  const rows = await page.evaluate(() => window.__modelAudit.rows)
+  return { begin, before, rows }
+}
