@@ -98,7 +98,9 @@ AoLayer 값은 그 안에서 부르는 렌더를 뺀 시간이다. 전력 흐름
 ## 검증
 
 - `da3c8c4`에서 단위 검사 2파일 15건(`scripts/cost/stats.test.js` 7건, `scripts/quality/stats.test.js` 8건)이 통과했다.
-- 같은 커밋에서 `npm run validate`, 전체 Vitest 111파일 1,220건, `npm run build`, `check-size`(기본 3D와 UI 416.5 KiB / 한도 450 KiB, 앱 코드가 같아 변화 없음), `check-asof.mjs --dry`(기준일 뒤 공시 0건)가 통과했다. `public/data` 지문이 같았고, Git 상태는 이 문서만 추적되지 않은 상태였다.
+- 같은 커밋에서 `npm run validate`, 전체 Vitest 111파일 1,220건, `npm run build`가 통과했다.
+- `check-size`는 기본 3D와 UI 416.5 KiB(한도 450 KiB)로 통과했다. 앱 코드가 같아 값이 바뀌지 않았다.
+- `check-asof.mjs --dry`는 기준일 뒤 공시 0건으로 통과했다. `public/data` 지문이 같았고, Git 상태는 이 문서만 추적되지 않은 상태였다.
 - 진단 빌드 `cost-c1`은 정적 점검 19/19를 통과했다.
 
 ## 근거 지문
