@@ -516,7 +516,7 @@ button.zone-badge { cursor: pointer; pointer-events: auto; font-family: inherit;
  .campus-panel.site-panel{max-height:46dvh;width:auto;left:8px;right:8px;padding:14px}.research-tabs{top:-14px}
  .surface-map .geographic-note{display:none}.surface-map.view-site .bottom{display:none}
  .maplibregl-ctrl-bottom-right{bottom:30px!important}.view-site .maplibregl-ctrl-bottom-right{bottom:48dvh!important}
- .photo-comparison{flex-direction:column}.map-error{top:27%;left:50%;width:70%}
+ .photo-comparison{flex-direction:column}
 }
 
 .surface-map .bottom{margin-bottom:30px} /* 타임라인: 화면 아래에서 42px (오버레이 아래 여백 12px + 30px) — 지도 출처 표시 자리 */
