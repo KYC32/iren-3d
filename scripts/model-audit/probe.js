@@ -1,4 +1,5 @@
 // Imported by the audit build only. Nothing is sent or persisted by this probe.
+import { BufferAttribute } from 'three'
 import { addDraw, timers } from './count.mjs'
 
 const now = () => performance.now()
@@ -81,4 +82,62 @@ function attach(state) {
     }
     return result
   }
+}
+
+// PART 11: geometry that a build step could ship instead of building at run time.
+// kits = every Kit.finish() result; hall = unique geometries under the audited Horizon hall.
+audit.kits = new Set()
+audit.kit = geometry => { audit.kits.add(geometry); return geometry }
+const arrays = geometry => [...Object.values(geometry.attributes).map(a => a.array), ...(geometry.index ? [geometry.index.array] : [])]
+// Each array starts on a 4-byte boundary so typed-array views over the packed file stay aligned.
+const pad = n => (n + 3) & ~3
+const bytesOf = list => list.reduce((n, a) => n + pad(a.byteLength), 0)
+const stream = async (bytes, transform) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(transform)).arrayBuffer())
+
+// Size of a group as one packed file, and the time to unpack it, rebuild the geometries and upload
+// their buffers. Time values are only meaningful when nothing else runs on the machine.
+audit.precompute = async () => {
+  const scene = window.__r3f.scene, context = window.__r3f.gl.getContext()
+  const hall = new Set()
+  scene.getObjectByName('audit-hall')?.traverse(o => { if (o.isMesh) hall.add(o.geometry) })
+  const out = {}
+  for (const [name, set] of Object.entries({ kit: audit.kits, hall })) {
+    const geometries = [...set]
+    const interleaved = geometries.filter(g => Object.values(g.attributes).some(a => a.isInterleavedBufferAttribute)).length
+    if (interleaved) { out[name] = { geometries: geometries.length, interleaved }; continue }
+    const list = geometries.flatMap(arrays)
+    const packed = new Uint8Array(bytesOf(list))
+    let at = 0
+    for (const a of list) { packed.set(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), at); at += pad(a.byteLength) }
+    const gz = await stream(packed, new CompressionStream('gzip'))
+    let t = performance.now()
+    const raw = await stream(gz, new DecompressionStream('gzip'))
+    const unpackMs = performance.now() - t
+    t = performance.now()
+    let offset = 0
+    const view = a => { const v = new a.array.constructor(raw.buffer, offset, a.array.length); offset += pad(v.byteLength); return v }
+    const rebuilt = geometries.map(g => {
+      const copy = new g.constructor()
+      // BufferAttribute keeps the given view; the Float32BufferAttribute family would copy it
+      for (const [key, a] of Object.entries(g.attributes)) copy.setAttribute(key, new BufferAttribute(view(a), a.itemSize, a.normalized))
+      if (g.index) copy.setIndex(new BufferAttribute(view(g.index), 1))
+      return copy
+    })
+    const buildMs = performance.now() - t
+    t = performance.now()
+    const buffers = rebuilt.flatMap(arrays).map(a => {
+      const b = context.createBuffer()
+      context.bindBuffer(context.ARRAY_BUFFER, b)
+      context.bufferData(context.ARRAY_BUFFER, a, context.STATIC_DRAW)
+      return b
+    })
+    context.finish()
+    const uploadMs = performance.now() - t
+    for (const b of buffers) context.deleteBuffer(b)
+    for (const g of rebuilt) g.dispose()
+    out[name] = { geometries: geometries.length, rawBytes: packed.byteLength, gzipBytes: gz.byteLength, unpackMs, buildMs, uploadMs,
+      vertices: geometries.reduce((n, g) => n + (g.attributes.position?.count ?? 0), 0),
+      triangles: geometries.reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position?.count ?? 0) / 3, 0) }
+  }
+  return out
 }
