@@ -2,7 +2,9 @@
 // scripts/quality/probe.js and scripts/cost/probe.js. No change to vite.config, dist
 // or app sources. Diagnostic-only edits in the bundle:
 // - every useFrame imported from @react-three/fiber is wrapped with a source-file label;
-// - AoLayer skips its AO passes while window.__cost.off.ao is true (default false).
+// - AoLayer skips its AO passes while window.__cost.off.ao is true (default false);
+// - optional COST_PATCH='[{"file":"scene/x.js","find":"...","replace":"..."}]' swaps one
+//   exact string per file to build a candidate value of a constant. Each find must occur once.
 import { createHash } from 'node:crypto'
 import { readFileSync, mkdirSync, realpathSync } from 'node:fs'
 import { dirname, resolve, sep } from 'node:path'
@@ -29,7 +31,8 @@ const names = {
 }
 const aoAnchor = '    if (!AO_DURING_INTERACTION && signal.active) return\n    // 2)'
 const aoPatch = '    if ((!AO_DURING_INTERACTION && signal.active) || window.__cost?.off.ao) return\n    // 2)'
-const pending = new Set(['main', 'Scene.jsx', 'AoLayer.jsx', ...Object.keys(names)])
+const patches = JSON.parse(process.env.COST_PATCH || '[]')
+const pending = new Set(['main', 'Scene.jsx', 'AoLayer.jsx', ...Object.keys(names), ...patches.map(p => 'patch:' + p.file)])
 const labelled = []
 await build({
   build: { outDir, emptyOutDir: false },
@@ -62,13 +65,18 @@ await build({
         pending.delete(path)
         out = out.replace(find, () => replacement)
       }
+      for (const p of patches.filter(p => p.file === src)) {
+        if (out.split(p.find).length !== 2) throw Error('Review COST_PATCH anchor in ' + src)
+        pending.delete('patch:' + src)
+        out = out.replace(p.find, () => p.replace)
+      }
       const withLabel = labelUseFrame(out, src)
       if (withLabel) { labelled.push(src); out = withLabel }
       return out === code ? undefined : out
     },
     buildEnd(error) {
       if (!error && pending.size) throw Error('Missing cost probe anchors: ' + [...pending])
-      if (!error) console.log(`cost probe: ${labelled.length} useFrame files labelled`)
+      if (!error) console.log(`cost probe: ${labelled.length} useFrame files labelled, ${patches.length} patches`)
     },
   }],
 })
