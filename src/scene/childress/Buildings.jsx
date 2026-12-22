@@ -37,7 +37,8 @@ export function MiningHall({status,nightMaterial}) {
 
 export function Construction({h,stages}) {
   const phase = worksPhase(stages)
-  return <Model pick name={'works-'+phase} shape={shape(phase+'-'+h,()=>works(h,phase))}/>
+  // 기초 단계는 낮아서 그림자가 보이지 않음(10-02 정지 화면 비교). 골조·반입·냉각은 그대로 그림자를 드리움
+  return <Model pick name={'works-'+phase} shape={shape(phase+'-'+h,()=>works(h,phase))} castShadow={phase !== 'footings'}/>
 }
 
 export function Hall({w,d,h,kind,racks,status,nightMaterial,spinning,beacon}) {
