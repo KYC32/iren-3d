@@ -44,6 +44,48 @@ describe('요약 자료 오류', () => {
       expect(html).toContain('시설 자료를 받지 못했습니다')
       expect(html).toContain('role="alert"')
     })
+    it(`#page=${page}: 오류 안내는 본문을 덮는 층이 아니라 상단 바와 본문 사이의 한 줄이다`, async () => {
+      const html = await render('#page=' + page)
+      const [bar, notice, body] = ['class="topbar panel"', 'class="load-error" role="alert"', 'page-scroll'].map(part => html.indexOf(part))
+      expect(bar).toBeGreaterThan(-1)
+      expect(notice).toBeGreaterThan(bar)
+      expect(body).toBeGreaterThan(notice)
+      expect(html).not.toContain('center-msg')
+      expect(html.match(/다시 시도/g)).toHaveLength(1)
+    })
+  }
+
+  it('한 줄 안내는 흐름 안에 있어 화면 위에 뜨지 않는다', () => {
+    const css = readFileSync(new URL('./styles/global.css', import.meta.url), 'utf8')
+    const rules = [...css.matchAll(/([^{}]*\.load-error[^{}]*)\{([^}]*)\}/g)].map(match => match[2]).join(';')
+    expect(rules).toContain('flex: none')
+    expect(rules).not.toMatch(/position|inset|z-index|margin[^;]*-\d/)
+  })
+
+  it('다시 시도 단추는 요약 자료를 다시 받는다', async () => {
+    await render('#page=stock')
+    const { default: App, loadSummary } = await import('./App.jsx')
+    const found = []
+    const walk = node => {
+      if (Array.isArray(node)) return node.forEach(walk)
+      if (!node?.props) return
+      if (node.props.className === 'lang-btn' && node.props.onClick === loadSummary) found.push(node)
+      walk(node.props.children)
+    }
+    // App 이 돌려주는 요소 트리에서 단추를 찾는다 (서버 렌더에는 클릭 처리기가 남지 않음)
+    let tree
+    renderToStaticMarkup(createElement(() => (tree = App())))
+    walk(tree)
+    expect(found).toHaveLength(1)
+  })
+
+  for (const hash of ['#site=childress&surface=3d', '#surface=map', '#hq=1']) {
+    it(`${hash}: 페이지가 아니면 안내는 전처럼 화면 가운데에 있다`, async () => {
+      const html = await render(hash)
+      expect(html).toContain('<div class="center-msg error" role="alert"><div>시설 자료를 받지 못했습니다')
+      expect(html).toContain('다시 시도')
+      expect(html).not.toContain('load-error')
+    })
   }
 
   it('캠퍼스 화면: 상단 바와 오류 문구를 그리고 불러오는 중 문구는 내지 않는다', async () => {
