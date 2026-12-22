@@ -24,8 +24,9 @@ const snapshot = (raw, month) => viewInfra(raw, month, { observed: !new URLSearc
 export const MONTH_MIN = toMonth('2024-01')
 export const MONTH_MAX = toMonth('2028-12')
 
+// 휴대폰 화면인지 — CSS 의 휴대폰 조건(max-width:767px, 또는 1100px 이하 터치)과 같음
+export const compactScreen = () => window.innerWidth < 768 || !!window.matchMedia?.("(max-width: 1100px) and (pointer: coarse)").matches
 // 호버 해제 지연 (ms) — clearHover 참고
-const compactScreen = () => window.innerWidth < 768 || !!window.matchMedia?.("(max-width: 1100px) and (pointer: coarse)").matches
 const HOVER_CLEAR_MS = 80
 // 지금 호버를 "누가" 걸었는지('3d' = 캔버스 속 물체, 'dom' = 라벨·목록 같은 HTML)와 몇 번째 호버인지.
 // 라벨(HTML)이 R3F 이벤트 영역 안에 붙어 있어서, 라벨 위에서 움직이면 R3F 가 라벨 뒤를 다시 검사해
@@ -271,12 +272,13 @@ export const useAppStore = create((set, get) => ({
   setTransitioning: (v) => set({ transitioning: v }),
   // 건물 고르기. fly=true 면 카메라도 그 건물로 이동 (패널·3D 클릭·공유 링크 — 개요 화면에선 건물이 작아
   // 고른 뒤에도 잘 안 보였고, 완성된 홀의 랙은 가까이 가야 보임). 3D 에서 같은 건물을 다시 누르면 선택 해제 (토글)
+  //   휴대폰에서는 설명도 함께 닫음 — 작은 바가 열린 채 풀리면 캠퍼스 패널이 크게 올라옴 (둘러보기는 패널을 계속 씀)
   selectBuilding: (id, fly = false) => {
     const st = get()
     const next = id && st.selectedBuildingId === id && !fly ? null : id
     set({
       selectedBuildingId: next,
-      ...(next ? { campusPanelCollapsed: false, playing:false, timelineOpen:false, detailTab:'overview' } : {}),
+      ...(next ? { campusPanelCollapsed: false, playing:false, timelineOpen:false, detailTab:'overview' } : id && !st.tour && compactScreen() ? { campusPanelCollapsed: true } : {}),
       selectedZoneKey: next && customerKey(selectSelectedSite(st)?.buildings.find((b) => b.id === next)?.customer) !== st.selectedZoneKey ? null : st.selectedZoneKey,
       buildingFly: fly && next ? { id: next, seq: (st.buildingFly?.seq ?? 0) + 1 } : st.buildingFly,
     })
