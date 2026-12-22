@@ -6,3 +6,5 @@ dist
 scripts/.cache
 video
 __pycache__
+/public/data/infra-summary.json
+/public/data/infra-history.json
