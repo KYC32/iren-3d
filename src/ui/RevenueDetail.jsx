@@ -4,6 +4,7 @@ import { useT, pickName } from '../i18n/useT.js'
 import { gridStatus } from '../data/gridStatus.js'
 import { devMilestones } from '../scene/devMilestones.js'
 import { fmtWhen } from '../data/events.js'
+import { buildingStage } from './buildingPeek.js'
 import { monthKey, toMonth } from '../data/timeline.js'
 import { quarterEstimate, assumedKey, knownMonth, schedule, steps, stages, progressAt, sumAnnual, simulate, money, assumption, quarterLabel, quarterOf } from '../data/revenue.js'
 
@@ -128,8 +129,7 @@ export default function RevenueDetail({site,building,zone}){
   const accepted=sumAnnual(rows.filter(r=>r.accepted))
   const amount=sumAnnual(rows)
   const focus=building
-  const stage=focus?.phases.filter(p=>p.basis==='reported'&&toMonth(p.from)<=cutoff).at(-1)
-  const target=focus?.targets?.find(p=>['delivered','operating'].includes(p.status))
+  const {stage,target}=focus?buildingStage(focus,cutoff):{}
   const title=focus?pickName(focus,st.lang):zone?.name??pickName(site,st.lang)
   const quarter=quarterOf(st.month)
   const modeled=rows.filter(r=>r.start!=null)
