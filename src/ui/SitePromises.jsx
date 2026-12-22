@@ -7,13 +7,13 @@
 // =============================================================
 import { useEffect, useState } from 'react'
 import { useAppStore } from '../store/useAppStore.js'
-import { hqText } from '../i18n/hq.js'
+import { withHq } from '../i18n/withHq.jsx'
 import { loadStatements, peekStatements } from '../data/loadStatements.js'
 import { sitePromises } from '../data/promiseTimeline.js'
 import { VerdictBadge, ym, fill } from './statementParts.jsx' // 배지 모양·색은 약속 타임라인과 같음 (statements.css)
 import './siteFacts.css' // 아래 작은 안내 글(facts-note) 모양
 
-export default function SitePromises({ siteId, lang }) {
+export default withHq(function SitePromises({ h, siteId, lang }) {
   const [file, setFile] = useState(peekStatements)
   useEffect(() => {
     if (file) return undefined
@@ -25,7 +25,6 @@ export default function SitePromises({ siteId, lang }) {
   const rows = sitePromises(file, siteId)
   if (!rows.length) return null
   const ko = lang === 'ko'
-  const h = hqText[ko ? 'ko' : 'en']
   // 본사 화면 + 약속 카드를 열고 그 약속 줄을 펼침
   const open = (id) => { const st = useAppStore.getState(); st.showHq(); st.openHqCard({ tab: 'promises', open: id }) }
   return (
@@ -45,4 +44,4 @@ export default function SitePromises({ siteId, lang }) {
       <p className="facts-note">{h.sitePromisesNote}</p>
     </div>
   )
-}
+})

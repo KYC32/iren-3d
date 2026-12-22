@@ -1,0 +1,29 @@
+/* ---- 뉴스 ---- */
+.news-page .map-tabs { margin-bottom: 8px; }
+.news-page .map-tabs small { font-weight: 500; color: var(--text-muted); margin-left: 2px; }
+.news-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.chip { border: 1px solid #dce5e0; background: #f7faf8; color: #71877e; border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+.chip.on { background: #28594a; border-color: #28594a; color: #fff; }
+.chip small { opacity: .75; }
+.news-list { list-style: none; margin: 0; padding: 0; }
+.news-list h5 { font-size: 11.5px; color: #34405e; margin: 12px 4px 4px; }
+.news-row { display: flex; gap: 10px; align-items: flex-start; padding: 7px 6px; border-radius: 9px; }
+.news-row:hover { background: #eef2fb; }
+.news-row .basis { flex: none; margin-top: 2px; white-space: nowrap; }
+.news-body { min-width: 0; }
+.news-row a { color: var(--text); text-decoration: none; font-size: 13px; line-height: 1.4; }
+/* 원문 아래 기계 번역 한 줄 — 원문보다 작고 흐리게, 끝에 '기계 번역' 표 (색 칸 없이 글자로만) */
+.news-ko { display: block; margin-top: 2px; font-size: 12px; line-height: 1.4; color: #5a6878; word-break: keep-all; }
+.news-ko em { margin-left: 6px; font-style: normal; font-size: 10px; font-weight: 700; color: #8a95a6; letter-spacing: .02em; white-space: nowrap; } /* nowrap: 휴대폰에서 '기계 / 번역' 두 줄로 쪼개졌음 */
+.news-row a:hover { text-decoration: underline; }
+.news-row a svg { vertical-align: -1px; color: var(--text-muted); }
+.news-row small { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; color: var(--text-muted); font-size: 11px; margin-top: 2px; }
+.basis.kind-press { background: #e2f3ec; color: #1f7f66; }  .basis.kind-earnings { background: #fff3cc; color: #8a6400; }
+.basis.kind-filing { background: #eef0f5; color: #6b7591; }  .basis.kind-insider { background: #f3e8f6; color: #6d3b86; }
+.basis.kind-press-media { background: #eef0f5; color: #4c5a72; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.news-pending { display: inline-flex; align-items: center; border-radius: 999px; padding: 0 7px; background: #fbf1d3; color: #8a6400; font-weight: 600; font-size: 10.5px; } /* 기준일 뒤 공시 = 사이트 숫자에 아직 반영 전일 수 있음 */
+.news-more { margin: 12px auto 0; display: flex; }
+@media (max-width: 767px) {
+  .news-row .basis.kind-press-media { max-width: 80px; }
+}
+.edition .news-body .news-chart-btn{margin-inline-start:8px}

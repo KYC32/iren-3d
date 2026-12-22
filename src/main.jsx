@@ -4,6 +4,7 @@
 // DOM 정리 오류를 내므로, 3D 앱에서는 StrictMode 를 쓰지 않습니다.
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import { useAppStore } from './store/useAppStore.js'
 import './styles/global.css'
 import './styles/edition.css'
 import { reloadOnce } from './chunkReload.js'
@@ -14,4 +15,6 @@ addEventListener('vite:preloadError', (e) => {
   if (reloadOnce(sessionStorage, import.meta.url, () => location.reload())) e.preventDefault()
 })
 
+// 다른 초기 요청과 병렬로 선택 언어만 읽는다.
+useAppStore.getState().loadLanguage()
 createRoot(document.getElementById('root')).render(<App />)
