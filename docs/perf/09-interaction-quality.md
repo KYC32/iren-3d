@@ -35,6 +35,7 @@
 - **조작 중 그림자 정지**: 누르고 있는 동안 움직이는 트럭·크레인 고리·소의 그림자가 옛 자리에 남는다. 손을 떼면 0.3초 안에 돌아온다. 그림은 검수 폴더 `r3-for-owner/`에 있다. 거슬리면 `interactionShadows.js`의 `POLICY`를 `{ mode: 'interval', every: N }`으로 바꿔 조작 중에도 N프레임마다 갱신할 수 있다.
 - **조작 중 AO 생략**: 누르고 있는 동안 건물 틈이 밝고 평평해진다. `AoLayer.jsx`의 `AO_DURING_INTERACTION = true`로 끌 수 있다.
 - **조작 중 DPR 낮춤**: 에뮬레이션에서 이득을 확인하지 못했다. 크기 변경 순간 87 ms 간격이 한 번 보였다. 실기기 비교 뒤 유지 여부를 정한다. `INTERACTION_DPR = null`로 끌 수 있다.
+  - **현재 기본값(2026-12-22 추가):** [#45](https://github.com/KYC32/iren-3d/pull/45)부터 `null`(끔)이다(대표 결정 D3, [14-integration.md](14-integration.md) 7-1절). 위 문장은 기본값이 `1`(켜짐)이던 때의 기록이다.
 
 ## 실기기 확인 항목
 
