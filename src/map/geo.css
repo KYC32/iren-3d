@@ -4,6 +4,7 @@
 .map-error{z-index:4;pointer-events:none}.map-group{position:absolute;left:40%;top:32%;z-index:5;padding:20px;min-width:230px;display:grid;gap:10px}.map-group>button:not(.close-small){padding:10px;border:1px solid #dee6e9;background:#f6faf9;border-radius:6px;text-align:left;cursor:pointer}
 @media(max-width:767px){
  .map-caption{max-width:92%;font-size:9px;bottom:4px}.map-group{left:15%;top:25%;max-width:70%}
+ .map-error{top:27%;left:50%;width:70%}
 }
 .geo-map .geo-map-canvas.maplibregl-map{position:absolute;inset:0;width:100%;height:100%}
 .campus-map-marker{z-index:2;pointer-events:auto}.campus-map-marker:has(:hover),.campus-map-marker:has(:focus-visible){z-index:4}
