@@ -14,12 +14,13 @@ function fake(start, max) {
     getDpr: () => state.dpr,
     setDpr: (v) => { state.calls.push(v); state.dpr = v },
     target: () => state.max,
+    low: 1,
   })
   return { state, gate }
 }
 
-it('기본값은 조작 중 DPR 1이고, null로 두면 조작해도 아무것도 바꾸지 않는다', () => {
-  expect(INTERACTION_DPR).toBe(1)
+it('기본값은 null(끔)이고, null이면 조작해도 아무것도 바꾸지 않는다 (대표 결정 D3)', () => {
+  expect(INTERACTION_DPR).toBe(null)
   const calls = []
   const gate = createResolutionGate({ getDpr: () => 1.25, setDpr: (v) => calls.push(v), target: () => 1.25, low: null })
   gate.interaction(true); gate.frame(); gate.interaction(false); gate.dispose()
@@ -68,7 +69,7 @@ it('조작 중 성능 감시가 최대값을 1로 낮췄으면 손을 떼도 1�
   expect(state.calls).toEqual([1])
 })
 
-it('캔버스에 붙으면 조작 신호를 따라 렌더러 픽셀 비율을 바꾸고 조작 중에 떨어져도 되돌린다', async () => {
+it.skipIf(INTERACTION_DPR == null)('캔버스에 붙으면 조작 신호를 따라 렌더러 픽셀 비율을 바꾸고 조작 중에 떨어져도 되돌린다', async () => {
   // 검사 환경에는 window가 없어 R3F가 배열 dpr을 기기 DPR 1로 계산하므로 숫자로 준다
   const signal = createInteraction()
   const gl = { render() {}, setSize: vi.fn(), setPixelRatio: vi.fn() }
