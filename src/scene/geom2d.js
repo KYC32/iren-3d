@@ -37,6 +37,27 @@ export function pointInRing([x, z], ring) {
   return inside
 }
 
+// 같은 고리(ring)를 여러 번 판정할 때 쓰는 빠른 판정 (PART 12-06a, 결과는 centroid·pointInRing 과 같음)
+//   cachedCentroid: 고리 배열마다 넓이 가운데를 한 번만 계산 (고리 배열을 바꾸지 않는 곳에서만 씀)
+//   pointInRingFast: 반직선이 어떤 변도 지날 수 없는 점은 바로 거짓
+//     변을 지나려면 z 가 [최소 z, 최대 z) 안이어야 하고, 지나는 x 는 최대 x 이하라 x ≥ 최대 x 면 세지 않음
+const centroids = new WeakMap(), boxes = new WeakMap()
+export function cachedCentroid(ring) {
+  let c = centroids.get(ring)
+  if (!c) { c = centroid(ring); centroids.set(ring, c) }
+  return c
+}
+export function pointInRingFast(p, ring) {
+  let b = boxes.get(ring)
+  if (!b) {
+    b = { maxX: -Infinity, minZ: Infinity, maxZ: -Infinity }
+    for (const [x, z] of ring) { if (x > b.maxX) b.maxX = x; if (z < b.minZ) b.minZ = z; if (z > b.maxZ) b.maxZ = z }
+    boxes.set(ring, b)
+  }
+  if (p[0] >= b.maxX || p[1] < b.minZ || p[1] >= b.maxZ) return false
+  return pointInRing(p, ring)
+}
+
 // 다각형을 축에 나란한 사각형 [x0,x1]×[z0,z1] 안만 남기고 자름 (Sutherland–Hodgman: 사각형의 네 변으로 차례로 자름)
 export function clipRingToRect(ring, x0, x1, z0, z1) {
   const edges = [
