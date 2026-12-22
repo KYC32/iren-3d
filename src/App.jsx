@@ -115,6 +115,8 @@ export default function App() {
     )
   }
 
+  const loadNotice = <>{loadError}{' '}<button className="lang-btn" onClick={loadSummary}>{lang === 'ko' ? '다시 시도' : 'Retry'}</button></>
+
   return (
     <div className={`app edition mode-${mode} view-${view} surface-${surface} camera-${dragMode}${panelCollapsed?' detail-collapsed':''}${skyDark?' sky-dark':''}${touring?' touring':''}${page?' has-page':''}`}>
       <div className="canvas-wrap">{!page && data && <Suspense fallback={<div className="scene-loading" role="status">{surface==='map'?(lang==='ko'?'실제 지도 불러오는 중…':'Loading geographic map…'):t.sceneLoading}</div>}>{surface==='map'?<GeoMap/>:<SceneBoundary lang={lang}><Scene /></SceneBoundary>}</Suspense>}</div>
@@ -125,6 +127,7 @@ export default function App() {
       <div className="overlay">
         <TopBar />
 
+        {page && loadError && <div className="load-error" role="alert">{loadNotice}</div>}
         {page && <Suspense fallback={<div className="page-scroll panel"><div className="page-loading">{t.loading}</div></div>}>{page === 'portfolio' ? <PortfolioPage /> : page === 'stock' ? <StockPage /> : page === 'study' ? <StudyPage /> : <NewsPage />}</Suspense>}
         {campus && <Suspense fallback={null}><CampusHead/></Suspense>}
         {!page && data && surface==='map' && <Suspense fallback={null}><RegionControls/></Suspense>}
@@ -148,12 +151,9 @@ export default function App() {
       {hqError && <div className="dictionary-alert" role="alert">
         <button onClick={() => useAppStore.getState().loadHq()}>{lang === 'ko' ? '본사 문구 오류 · 재시도' : 'HQ text unavailable · Retry'}</button>
       </div>}
-      {/* 시설 요약을 받지 못해도 상단 바와 페이지는 그린다(원본과 같음). 주가·뉴스·Study 는 시설 자료 없이 열린다 (PART 14 검수 I3) */}
-      {loadError && <div className="center-msg error" role="alert">
-        <div>{loadError}{' '}<button className="lang-btn" onClick={loadSummary}>
-          {lang === 'ko' ? '다시 시도' : 'Retry'}
-        </button></div>
-      </div>}
+      {/* 시설 요약을 받지 못해도 상단 바와 페이지는 그린다(원본과 같음). 주가·뉴스·Study 는 시설 자료 없이 열린다 (PART 14 검수 I3)
+          3D·지도 화면은 비어 있으므로 가운데에, 페이지에서는 본문을 덮지 않게 상단 바 아래 한 줄로 (위 overlay 안) */}
+      {!page && loadError && <div className="center-msg error" role="alert"><div>{loadNotice}</div></div>}
     </div>
   )
 }

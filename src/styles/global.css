@@ -198,6 +198,9 @@ button { font: inherit; cursor: pointer; }
 
 .center-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-muted); font-size: 14px; z-index: 70; }
 .center-msg.error { color: #b23a3a; white-space: pre-wrap; padding: 24px; font-size: 12px; }
+/* 페이지(주가·뉴스·Study·현황)의 자료 오류: 본문 위에 띄우지 않고 상단 바와 본문 사이의 한 줄로 자리를 차지함 */
+.load-error { flex: none; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 14px; background: var(--panel); border-bottom: var(--line); color: #b23a3a; font-size: 12px; pointer-events: auto; }
+.load-error .lang-btn { min-height: 44px; }
 
 /* ================= 모바일 ================= */
 @media (max-width: 767px) {
