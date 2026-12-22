@@ -12,16 +12,6 @@ export function worksPhase(stages) {
   return 'closed'
 }
 
-export function survey() {
-  const k = new Kit()
-  for (const x of [-1.963,1.963]) for (const z of [-2.953,2.953]) {
-    k.box(0x896c47,[x,.167,z],[.057,.334,.058])
-    k.box(0xec9946,[x,.322,z],[.074,.095,.074])
-    k.box(0xe3a960,[x-Math.sign(x)*.104,.28,z],[.212,.08,.024],[0,.09,Math.sign(x)*.19])
-  }
-  return k.finish()
-}
-
 function stock(k) {
   for (const s of [-1,1]) k.box(0xa87e50,[-1.09,.227,1.55+s*.56],[1.08,.113,.178])
   for (let j=0;j<3;j++) for (let i=0;i<4;i++) {

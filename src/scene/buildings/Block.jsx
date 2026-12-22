@@ -15,7 +15,6 @@ import { Component, Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'rea
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox, Line } from '@react-three/drei'
 import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
-import { PhotoMiningHall } from './PhotoReferencedCampus.jsx'
 import { useReducedMotion } from '../useReducedMotion.js'
 import { nightMaterials } from '../nightLights.js'
 import HallInterior from './HallInterior.jsx'
@@ -24,6 +23,7 @@ import { partOf } from '../mergeStatic.js'
 import MergedParts from '../MergedParts.jsx'
 
 // Horizon 3D 모형 + GLTFLoader·meshopt 해제기: 그 건물을 처음 그릴 때만 받음 (첫 3D 지도 예산에 안 들어감)
+const PhotoMiningHall = lazy(() => import('./PhotoReferencedCampus.jsx').then(m => ({ default: m.PhotoMiningHall })))
 const HorizonHall = lazy(() => import('./HorizonHall.jsx'))
 
 const BODY = '#eef1f5'      // 건물 외벽 (밝은 흰색)
