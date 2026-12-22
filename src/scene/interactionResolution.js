@@ -4,7 +4,9 @@
 // 기기 DPR 이 1 이면(일반 데스크톱) 아무것도 바꾸지 않음.
 // 에뮬레이션에서는 이득을 확인하지 못했고 크기 변경 순간 비용이 관찰됨 (docs/perf/09-04-interaction-dpr.md).
 // 조작 중 DPR. 다른 값으로 바꾸거나 null 로 두면 이 기능 전체를 끔.
-export const INTERACTION_DPR = 1
+// 기본은 끔(null): 이득이 확인되지 않아 실기기 판정 전까지 끔 (대표 결정 D3, 2026-12-22, docs/perf/14-integration.md 7절).
+// 다시 켜려면 1 로 바꾸고 interactionResolution.test.jsx 의 기본값 검사도 함께 고친다 (같은 문서 5-1절).
+export const INTERACTION_DPR = null
 
 // R3F calculateDpr 과 같은 규칙: [min, max] 면 기기 DPR 을 그 범위로 자름
 export function resolveDpr(dpr, device = globalThis.devicePixelRatio ?? 2) {
