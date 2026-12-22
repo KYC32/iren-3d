@@ -12,6 +12,7 @@ export const HOOKS = [
   ['cost probe object', '__cost=', 1],
   ['useFrame wrapped per source file', '__cost.wrap(', WRAPPED_FILES],
   ['AO diagnostic switch in AoLayer', '__cost?.off.ao', 1],
+  ['AO pass exposed for quality switch', '__cost.aoPass=', 1],
 ]
 
 export function checkBuild(dir) {

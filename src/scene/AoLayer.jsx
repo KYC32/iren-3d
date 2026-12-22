@@ -18,6 +18,11 @@ import { interaction } from './interaction.js'
 // 조작 중 AO 패스 생략 (PART 09-05). true 로 두면 조작 중에도 AO 를 그림.
 export const AO_DURING_INTERACTION = false
 
+// AO 품질 단계 (PART 10 · 10-07). 기본값 'Medium'(표본 16, 노이즈 제거 표본 8)은 지금과 같음.
+// 후보: 'Low'(16, 4), 'Performance'(8, 4). 표본이 적을수록 그늘 경계가 거칠어짐. 대표 결정 전까지 바꾸지 않음.
+// 해상도는 이미 절반(halfRes)이고 n8ao 에는 더 낮은 단계가 없음.
+export const AO_QUALITY = 'Medium'
+
 const vertexShader = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 const quadMaterial = (fragmentShader, uniforms, extra = {}) =>
   new ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...extra })
@@ -40,7 +45,7 @@ export default function AoLayer({ side, signal = interaction }) {
   const fx = useMemo(() => {
     const aoPass = new N8AOPass(scene, camera, 1, 1)
     Object.assign(aoPass.configuration, { aoRadius: 1.6, distanceFalloff: 1, intensity: 2, gammaCorrection: false, halfRes: true, depthAwareUpsampling: true, transparencyAware: false, autoRenderBeauty: false })
-    aoPass.setQualityMode('Medium')
+    aoPass.setQualityMode(AO_QUALITY)
     aoPass.setDisplayMode('AO') // 합성하지 않고 AO 값만 받음
     const aoTarget = new WebGLRenderTarget(1, 1)
     const multiply = new FullScreenQuad(quadMaterial(MULTIPLY, {

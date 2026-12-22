@@ -161,9 +161,15 @@ function inventory({ detail = [] } = {}) {
 const saved = { lights: new Map(), hidden: [], cast: [] }
 // noCast: names of groups or meshes whose descendants stop casting shadows.
 // noCastMaterial: material names, for parts inside one merged model.
-function set({ shadow = 'auto', mapSize = null, ao = true, hide = [], fx = [], noCast = [], noCastMaterial = [] } = {}) {
+// aoQuality: n8ao quality level for the AO pass (null keeps the build value).
+function set({ shadow = 'auto', mapSize = null, ao = true, hide = [], fx = [], noCast = [], noCastMaterial = [], aoQuality = null } = {}) {
   const { scene, gl } = state
   gl.shadowMap.autoUpdate = shadow !== 'freeze'
+  if (cost.aoPass) {
+    saved.aoQuality ??= { aoSamples: cost.aoPass.configuration.aoSamples, denoiseSamples: cost.aoPass.configuration.denoiseSamples, denoiseRadius: cost.aoPass.configuration.denoiseRadius }
+    if (aoQuality) cost.aoPass.setQualityMode(aoQuality)
+    else Object.assign(cost.aoPass.configuration, saved.aoQuality)
+  }
   cost.off.ao = !ao
   cost.off.fx = new Set(fx)
   for (const o of saved.hidden) o.visible = true
@@ -188,5 +194,6 @@ function set({ shadow = 'auto', mapSize = null, ao = true, hide = [], fx = [], n
       o.shadow.map = null
     }
   })
-  return { shadow, mapSize, ao, hidden: saved.hidden.length, fx: [...cost.off.fx], noCast: saved.cast.length }
+  return { shadow, mapSize, ao, hidden: saved.hidden.length, fx: [...cost.off.fx], noCast: saved.cast.length,
+    aoSamples: cost.aoPass?.configuration.aoSamples ?? null, denoiseSamples: cost.aoPass?.configuration.denoiseSamples ?? null }
 }

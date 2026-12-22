@@ -31,6 +31,9 @@ const names = {
 }
 const aoAnchor = '    if (!AO_DURING_INTERACTION && signal.active) return\n    // 2)'
 const aoPatch = '    if ((!AO_DURING_INTERACTION && signal.active) || window.__cost?.off.ao) return\n    // 2)'
+// Expose the AO pass so the probe can switch its quality level at runtime (paired ablation).
+const aoQualityAnchor = '    aoPass.setQualityMode(AO_QUALITY)\n'
+const aoQualityPatch = '    aoPass.setQualityMode(AO_QUALITY)\n    if (window.__cost) window.__cost.aoPass = aoPass\n'
 const patches = JSON.parse(process.env.COST_PATCH || '[]')
 const pending = new Set(['main', 'Scene.jsx', 'AoLayer.jsx', ...Object.keys(names), ...patches.map(p => 'patch:' + p.file)])
 const labelled = []
@@ -57,6 +60,8 @@ await build({
         if (out.split(aoAnchor).length !== 2) throw Error('Review AO switch anchor in AoLayer.jsx')
         pending.delete('AoLayer.jsx')
         out = out.replace(aoAnchor, () => aoPatch)
+        if (out.split(aoQualityAnchor).length !== 2) throw Error('Review AO quality anchor in AoLayer.jsx')
+        out = out.replace(aoQualityAnchor, () => aoQualityPatch)
       }
       const path = src.replace(/^scene\//, '')
       if (Object.hasOwn(names, path)) {
