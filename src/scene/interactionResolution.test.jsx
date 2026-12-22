@@ -89,3 +89,27 @@ it.skipIf(INTERACTION_DPR == null)('캔버스에 붙으면 조작 신호를 따�
   await act(async () => root.unmount())
   expect(dpr()).toBe(1.25)
 })
+
+it.skipIf(INTERACTION_DPR != null)('기본값(끔)으로 캔버스에 붙으면 조작·프레임·해제 동안 DPR과 버퍼 크기를 바꾸지 않는다', async () => {
+  const signal = createInteraction()
+  const gl = { render() {}, setSize: vi.fn(), setPixelRatio: vi.fn() }
+  const root = createRoot({})
+  await root.configure({ gl, frameloop: 'never', dpr: 1.5, size: { width: 64, height: 64 } })
+  let store
+  await act(async () => { store = root.render(<InteractionResolution dpr={1.5} signal={signal} />) })
+  const dpr = () => store.getState().viewport.dpr
+  const calls = () => [gl.setPixelRatio.mock.calls.length, gl.setSize.mock.calls.length]
+  const before = calls()
+  expect(dpr()).toBe(1.5)
+  signal.start()
+  expect(signal.active).toBe(true)
+  await act(async () => store.getState().advance(16))
+  expect(dpr()).toBe(1.5)
+  signal.end()
+  await act(async () => store.getState().advance(32))
+  expect(dpr()).toBe(1.5)
+  signal.start()
+  await act(async () => root.unmount())
+  expect(dpr()).toBe(1.5)
+  expect(calls()).toEqual(before)
+})
