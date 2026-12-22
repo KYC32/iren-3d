@@ -31,6 +31,8 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            // 본사와 캠퍼스가 함께 쓰는 모델 모듈만 묶고, Three·React 의존성은 기존 청크에 둔다.
+            { name: 'shared-kit', test: /src[\\/]scene[\\/]childress[\\/](?:mesh\.js|Model\.jsx|regionalPlants\.js|vegetationLod\.js)$/, priority: 3, includeDependenciesRecursively: false },
             { name: 'three-core', test: /node_modules[\\/]three[\\/]build[\\/]three\.core\.js$/, priority: 2 },
             // three/examples(GLTFLoader 등)는 빼서, 쓰는 화면을 지연 로딩할 때 함께 받게 (첫 3D 지도 예산에 안 들어가게)
             { name: 'three-renderer', test: /node_modules[\\/]three[\\/](?!examples[\\/])/, priority: 1 },
