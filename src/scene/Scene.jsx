@@ -14,6 +14,7 @@ import { SINGLE_COMPANY } from '../config.js'
 export const loadSite = () => import('./SiteView.jsx')
 const SiteView = lazy(loadSite)
 const HqView = lazy(() => import('./HqView.jsx')) // 시드니 본사 사무 빌딩 (view 'hq')
+import HqCanvas from './HqCanvas.jsx'
 import { PLOT as HQ_PLOT } from './hqTower.js'
 import { layoutCampus } from './layoutCampus.js'
 import { aoAllowed } from './aoPolicy.js'
@@ -99,7 +100,7 @@ export default function Scene({ record = false }) {
         {/* 3D 개요(지구본)는 영상 녹화 인트로와 다회사 모드에서만 — 단일 회사 모드의 개요는 실제 지도(GeoMap)가 맡음 */}
         {(!SINGLE_COMPANY || record) && <GlobeView visible={view === 'globe'} />}
         {view === 'site' && site && <SiteView site={site} />}
-        {isHq && <HqView />}
+        <HqCanvas>{isHq && <HqView />}</HqCanvas>
       </Suspense>
       {showAo && <Suspense fallback={null}><AoLayer side={campusSide} /></Suspense>}
       {record ? (

@@ -7,6 +7,7 @@
 // 움직임 줄이기 설정이면 시간을 멈춤 (처음 자리에 서 있음) · 매 프레임 자리만 바꿈 (그리기 호출은 종류 수만큼)
 // =============================================================
 import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useHqMaterial } from './hqResources.js'
 import { useFrame } from '@react-three/fiber'
 import { Color, Object3D } from 'three'
 import { vehicleGeometry, vehicleMaterial } from './vehicles.js'
@@ -19,6 +20,7 @@ const noHit = () => null // 마우스 판정에서 뺌
 const dummy = new Object3D()
 
 export default function HqTraffic({ roads }) {
+  const own = useHqMaterial() // 보행자 재질 두 개를 본사 수명으로 관리
   const lanes = useMemo(() => buildLanes(roads), [roads])
   const cars = useMemo(() => spawnCars(lanes), [lanes])
   const path = useMemo(() => buildWalkPath(roads), [roads])
@@ -81,11 +83,11 @@ export default function HqTraffic({ roads }) {
       {path && walkers.length > 0 && <>
         <instancedMesh ref={body} args={[null, null, walkers.length]} castShadow frustumCulled={false} raycast={noHit}>
           <capsuleGeometry args={[0.055, 0.2, 3, 8]} />
-          <meshStandardMaterial color="#ffffff" roughness={0.8} />
+          <meshStandardMaterial color="#ffffff" roughness={0.8} dispose={null} ref={own} />
         </instancedMesh>
         <instancedMesh ref={head} args={[null, null, walkers.length]} castShadow frustumCulled={false} raycast={noHit}>
           <sphereGeometry args={[0.05, 10, 8]} />
-          <meshStandardMaterial color="#e2b896" roughness={0.7} />
+          <meshStandardMaterial color="#e2b896" roughness={0.7} dispose={null} ref={own} />
         </instancedMesh>
       </>}
     </group>
