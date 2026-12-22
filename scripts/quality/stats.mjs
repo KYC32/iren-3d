@@ -94,6 +94,17 @@ export function reduced(frames, from, to, ref) {
   return frames.filter(f => f.t >= from && f.t < to && !matches(f, ref)).length
 }
 
+// Frames inside [from, to) that redrew the shadow map.
+export function shadowFrames(frames, from, to) {
+  return frames.filter(f => f.t >= from && f.t < to && f.shadowDrawn).length
+}
+
+// Milliseconds from release to the first frame that redrew the shadow map, or null within limit.
+export function firstShadow(frames, release, limit = 2000) {
+  const hit = frames.find(f => f.t >= release && f.t <= release + limit && f.shadowDrawn)
+  return hit ? hit.t - release : null
+}
+
 export function summarize({ frames: raw, renders, events, marks }) {
   const frames = annotate(raw, renders)
   const first = marks.find(m => m.type === 'down')
@@ -101,12 +112,13 @@ export function summarize({ frames: raw, renders, events, marks }) {
   const longDrag = marks.find(m => m.type === 'up' && m.phase === 'long')
   const ends = releases(events)
   const latency = ends.map(r => ({ ...r, latency: ref ? restoreLatency(frames, r.t, ref) : null,
-    restAfter: r.rest === null ? null : r.rest - r.t }))
+    shadowAfter: firstShadow(frames, r.t), restAfter: r.rest === null ? null : r.rest - r.t }))
   const idleStart = longDrag?.t
   return {
     reference: ref,
     drag: first && longDrag ? windowStats(frames, first.t, longDrag.t - first.t) : null,
     dragReduced: first && longDrag && ref ? reduced(frames, first.t, longDrag.t, ref) : null,
+    dragShadowFrames: first && longDrag ? shadowFrames(frames, first.t, longDrag.t) : null,
     idle: idleStart ? windowStats(frames, idleStart + 500, 4500) : null,
     idleReduced: idleStart && ref ? reduced(frames, idleStart + 500, idleStart + 5000, ref) : null,
     releases: latency,

@@ -1,6 +1,6 @@
 // Pure summary checks for the PART 09 interaction records. No browser or WebGL.
 import { expect, it } from 'vitest'
-import { annotate, reduced, reference, releases, restoreLatency, summarize, windowStats, WHEEL_GAP } from './stats.mjs'
+import { annotate, firstShadow, reduced, reference, releases, restoreLatency, shadowFrames, summarize, windowStats, WHEEL_GAP } from './stats.mjs'
 
 // One completed main frame per 16 ms tick. `low` lists [from, to) spans at reduced quality.
 function record({ until = 4000, low = [], ao = true } = {}) {
@@ -78,4 +78,14 @@ it('긴 드래그, 유휴 5초, 각 조작 끝의 복원 시간을 한 기록으
   // First full frames after release: t = 8112 and 14512.
   expect(s.releases.map(r => r.latency)).toEqual([112, 112])
   expect(s.releases.map(r => r.restAfter)).toEqual([6900, 500])
+  expect(s.dragShadowFrames).toBe(0)
+  expect(s.releases.map(r => r.shadowAfter)).toEqual([112, 112])
+})
+
+it('구간 안의 그림자 갱신 프레임 수와 손 뗀 뒤 첫 그림자 갱신까지의 시간을 센다', () => {
+  const rows = annotate(...Object.values(record({ low: [[1000, 2400]] })))
+  expect(shadowFrames(rows, 1000, 2400)).toBe(0)
+  expect(shadowFrames(rows, 2400, 2464)).toBe(4) // t = 2400, 2416, 2432, 2448
+  expect(firstShadow(rows, 2000)).toBe(400)
+  expect(firstShadow(rows, 2000, 300)).toBeNull()
 })
