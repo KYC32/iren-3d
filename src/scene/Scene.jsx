@@ -5,7 +5,6 @@
 // =============================================================
 import { Suspense, lazy } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { PerformanceMonitor } from '@react-three/drei'
 import { useState, useMemo, useEffect } from 'react'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 const GlobeView = lazy(() => import('./GlobeView.jsx'))
@@ -34,10 +33,8 @@ export default function Scene({ record = false }) {
   const view = useAppStore((s) => s.view)
   const site = useAppStore(selectSelectedSite)
   const hq = useAppStore((s) => s.data?.companies?.[0]?.hq) // 본사 화면의 하늘(해 위치)은 시드니 좌표로
-  // 성능이 떨어지면 해상도(DPR)를 자동으로 낮춥니다
-  const maxDpr=window.matchMedia?.('(pointer: coarse)').matches ? 1.25 : 1.5
-  const [dpr, setDpr] = useState(maxDpr)
-  const [aoDeclined, setAoDeclined] = useState(false) // 한 번 끊기면 이번 방문에선 그늘을 다시 켜지 않음 (켰다 껐다 깜빡임 방지)
+  // 화질은 사용자가 조작하는 동안만 낮춥니다 (그림자·DPR·AO, PART 09). 유휴 중에는 FPS 를 보고 일괄로 낮추지 않습니다
+  const dpr = window.matchMedia?.('(pointer: coarse)').matches ? 1.25 : 1.5
   const isHq = view === 'hq'
   const campusSide = useMemo(() => isHq ? HQ_PLOT : site ? layoutCampus(site._raw).side : 32, [site?._raw, isHq])
   const campus = view === 'site' || isHq // 캠퍼스·본사 화면은 하늘 모드 조명 (지구본은 고정 조명)
@@ -53,7 +50,7 @@ export default function Scene({ record = false }) {
     return () => window.removeEventListener('iren:viewer3d', onViewer)
   }, [])
 
-  const showAo = aoAllowed({ width: window.innerWidth, coarse: window.matchMedia?.('(pointer: coarse)').matches, campus, record, declined: aoDeclined, forced: AO_FORCED })
+  const showAo = aoAllowed({ width: window.innerWidth, coarse: window.matchMedia?.('(pointer: coarse)').matches, campus, record, forced: AO_FORCED })
 
   return (
     <Canvas
@@ -70,7 +67,6 @@ export default function Scene({ record = false }) {
       }}
       onPointerMissed={() => useAppStore.getState().setHover(null)}
     >
-      {!record && <PerformanceMonitor onDecline={() => { setDpr(1); setAoDeclined(true) }} onIncline={() => setDpr(maxDpr)} />}
       <color attach="background" args={[background]} />
       {campus && <fog attach="fog" args={[background, campusSide * 12, campusSide * 22]} />}
 
