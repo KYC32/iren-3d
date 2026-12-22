@@ -3,6 +3,7 @@ import { Instances, Instance } from '@react-three/drei'
 import { DataTexture, RepeatWrapping, LinearMipmapLinearFilter, BufferGeometry, PlaneGeometry, Float32BufferAttribute, Color } from 'three'
 import { REAL_TERRAIN_MARGIN, contourSegments, landscapePlants, terrainHeight } from '../campusLandscape.js'
 import { landFade, roadStrip } from '../campusTerrain.js'
+import { thinPlants, vegetationKeep } from '../vegetationQuality.js'
 // Only needed for the low-detail fallback when the shared kit fails.
 const TexasVegetation = lazy(() => import('./TexasVegetation.jsx'))
 const Longhorns = lazy(() => import('./Longhorns.jsx'))
@@ -180,7 +181,9 @@ export default memo(CampusLandscape, sameLandscape)
 
 function CampusLandscape({ siteId, layout, profile, assets, developed }) {
   const {side, road, powerLine} = layout
-  const plants = useMemo(() => landscapePlants(siteId, side, road.z, powerLine.from[1], profile), [siteId,side,road.z,powerLine.from[1],profile])
+  // 터치 기기에서는 MOBILE_VEGETATION 비율만 그림(기본 1 = 모두)
+  const keep = vegetationKeep(!!window.matchMedia?.('(pointer: coarse)').matches)
+  const plants = useMemo(() => thinPlants(landscapePlants(siteId, side, road.z, powerLine.from[1], profile), keep), [siteId,side,road.z,powerLine.from[1],profile,keep])
   return <group name="regional-landscape">
     <LandscapeGround side={side} profile={profile}/>
     {profile.realTerrain && <Contours side={side} profile={profile}/>}
