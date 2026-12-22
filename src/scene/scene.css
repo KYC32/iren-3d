@@ -5,3 +5,5 @@
 /* 건물 이름표·개요 칩의 GPU 표 (Horizon = GB300, 스위트워터 1단계 = Vera Rubin): IREN 남색 알약, 고른 이름표(초록 바탕)에선 흰 바탕으로 반전 */
 .bld-label .gpu-tag, .building-signal .gpu-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 2px; border-radius: 999px; padding: 1px 7px 1px 5px; background: #16213a; color: #fff; font: 600 10.5px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; white-space: nowrap; }
 .bld-label.is-selected .gpu-tag { background: #fff; color: #16213a; }
+
+.terrain-retry { background: #16213a; color: #fff; padding: 12px 16px; border-radius: 8px; white-space: nowrap; cursor: pointer; }

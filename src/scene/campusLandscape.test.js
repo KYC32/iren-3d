@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { CAMPUS_LANDSCAPES, contourSegments, inKangarooHabitat, inLonghornPasture, landscapePlants, realRelief, terrainHeight } from './campusLandscape.js'
-import { groundY, reliefFloorY, roadStrip, roadY, withRealTerrain } from './campusTerrain.js'
+import { groundY, reliefFloorY, roadStrip, roadY, withRealTerrain as applyGrid } from './campusTerrain.js'
 import { kangarooPose } from './kangarooMotion.js'
 import { longhornPose } from './longhornMotion.js'
 import { layoutCampus } from './layoutCampus.js'
 import { buildInfra } from '../../scripts/build-data.mjs'
 
+const grids = import.meta.glob('./terrain/*.json', { eager: true, import: 'default' })
+const withRealTerrain = (id, profile) => applyGrid(id, profile, grids[`./terrain/${id}.json`])
 const sites = buildInfra().sites
 describe('사진 참고 경관의 배치', () => {
   it.each(Object.keys(CAMPUS_LANDSCAPES))('%s: 식생이 부지·납품 도로·인입 전력선을 침범하지 않는다', id => {
