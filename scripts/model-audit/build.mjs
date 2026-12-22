@@ -13,10 +13,12 @@ const functions = {
   'childress/cattle.js': ['longhorn'],
   'childress/plants.js': ['sage', 'grass'],
   'buildings/horizonModel.js': ['prepare', 'cloneParts', 'makeRacks'],
+  // PART 11: the HQ city layout runs once per HQ visit
+  'hqCity.js': ['hqCityLayout'],
 }
 const edits = {
   'Scene.jsx': [['state.gl.setClearColor(background)', 'window.__modelAudit.attach(state); state.gl.setClearColor(background)']],
-  'childress/mesh.js': [['  finish() {', '  finish() { return window.__modelAudit.time("kitFinish", () => this.finishAudit()) }\n  finishAudit() {']],
+  'childress/mesh.js': [['  finish() {', '  finish() { return window.__modelAudit.kit(window.__modelAudit.time("kitFinish", () => this.finishAudit())) }\n  finishAudit() {']],
   'childress/Model.jsx': [
     ['<instancedMesh name={name}', '<instancedMesh userData={{auditPlant:true}} name={name}'],
     ["<instancedMesh name={name+'-distant'}", "<instancedMesh userData={{auditPlant:true}} name={name+'-distant'}"],
