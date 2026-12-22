@@ -34,14 +34,18 @@ export function collectChunks(manifest, roots) {
 // -------------------------------------------------------------
 // 사전과 지형은 import 가 아니라 fetch 로 받으므로 collectChunks 에 잡히지 않습니다.
 // manifest 의 assets 목록도 쓸 수 없습니다: 지형 4곳과 본사 사전이 모두 적혀 있지만 첫 화면은 그중 일부만 받습니다.
-// 그래서 첫 화면에서 받는 파일을 여기에 적고, 적히지 않은 JSON 이 생기면 실패시킵니다.
+// 그래서 첫 화면에서 받는 파일을 여기에 적고, src 에서 주소로 가져온 JSON(?url) 중 적히지 않은 것이 있으면 실패시킵니다.
+// 잡지 못하는 것: public/data 에서 fetch 로 받는 새 파일, JSON 이 아닌 파일(.bin 등).
+// 모든 첫 화면이 받는 infra-summary.json 과 index.html 도 어느 예산에도 넣지 않습니다.
 // =============================================================
 const I18N = 'src/i18n/', TERRAIN = 'src/scene/terrain/'
 // 화면 언어 하나만 받음 → 더 큰 쪽으로 셈
 export const DICTIONARIES = [I18N + 'ko.json', I18N + 'en.json']
 // 주소 없이 열면 나오는 캠퍼스(차일드레스)의 지형. 다른 부지는 그 부지를 열 때 하나만 받음
+// 값이 고정돼 있음: 기본 부지(src/store/useAppStore.js)를 바꾸면 여기도 고쳐야 하고, 고치지 않아도 검사는 알려 주지 않음
 export const FIRST_TERRAIN = TERRAIN + 'childress.json'
-// 첫 화면에서 받지 않는 JSON. 본사 사전은 본사 화면을 열 때 받음
+// 기본 첫 화면 두 곳(차일드레스 3D, 지도)에서 받지 않는 JSON
+// 본사 사전은 본사 화면이나, 캠퍼스 패널의 경영진 약속 칸(SitePromises)을 열 때 받음
 export const DEFERRED = [I18N + 'hq-ko.json', I18N + 'hq-en.json']
 
 // 예산 목록 (limit 단위: KiB, gzip 기준). 한도는 대표 결정 D13 (docs/perf/14-integration.md 7-2절)
@@ -54,7 +58,8 @@ export const BUDGETS = [
   { label: '기본 3D 현장과 UI', roots: ['index.html', 'src/scene/Scene.jsx', 'src/scene/SiteView.jsx', 'src/ui/CampusHud.jsx'], terrain: true, limit: 435 },
 ]
 
-// 사전·지형이 셈에서 빠질 수 있는 상태면 바로 실패합니다.
+// 세야 할 사전·지형이 빌드 목록에 없거나, 주소로 가져온 JSON 이 분류돼 있지 않으면 바로 실패합니다.
+// 차일드레스가 아닌 지형은 세지 않으므로, 폴더 밖으로 옮겨도 여기서 잡지 않습니다.
 // sources: src/i18n 과 src/scene/terrain 에 실제로 있는 JSON 경로 목록
 export function assertJsonCounted(manifest, sources) {
   // 폴더의 파일이 빌드 결과에 JSON 으로 없음: public/ 으로 옮겼거나 다른 방식으로 불러옴
