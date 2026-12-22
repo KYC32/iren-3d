@@ -1,4 +1,4 @@
-import { latestReports, money, schedule, sumAnnual, quarterEstimate, quarterOf, quarterLabel } from '../data/revenue.js'
+import { latestReports, money, schedule, sumAnnual, quarterEstimates, quarterOf, quarterLabel } from '../data/revenue.js'
 import { useAppStore } from '../store/useAppStore.js'
 import { pickName } from '../i18n/useT.js'
 
@@ -13,7 +13,9 @@ export default function CompanyRevenue({data,lang}){
   const q=quarterOf(data.month)
   const dated=units.filter(r=>r.start!=null)
   const changed=dated.some(r=>scenarios[r.key])
-  const total=(month,custom)=>quarterEstimate(dated,month,custom?scenarios:{})
+  // 표의 네 분기를 한 번에 계산 (행마다 simulate 한 번)
+  const shown=[q,q+3,q+6,q+9]
+  const base=quarterEstimates(dated,shown), custom=changed?quarterEstimates(dated,shown,scenarios):null
   return <section className="company-revenue">
     <h2>{ko?'IREN 분기 매출':'IREN quarterly revenue'}</h2>
     {current?<><div className="report-line">
@@ -41,7 +43,7 @@ export default function CompanyRevenue({data,lang}){
         <span>{r.milestone?.from} {r.accepted?(ko?'인수':'Accepted'):r.start==null?(ko?'일정 미확인':'Unconfirmed'):(ko?'목표':'Target')}</span><b>{money(r.usdM)}</b></button>)}</div>
       {!!dated.length&&<><h3>{ko?'인수 일정에 따른 분기 추정':'Quarterly estimates by service date'}</h3>
         <table className="case-table"><thead><tr><th>{ko?'달력 분기':'Calendar'}</th><th>{ko?'기본':'Base'}</th>{changed&&<th>{ko?'내 가정':'Scenario'}</th>}</tr></thead>
-        <tbody>{[q,q+3,q+6,q+9].map(m=><tr key={m}><th>{quarterLabel(m)}</th><td>{money(total(m,false))}</td>{changed&&<td>{money(total(m,true))}</td>}</tr>)}</tbody></table>
+        <tbody>{shown.map((m,i)=><tr key={m}><th>{quarterLabel(m)}</th><td>{money(base[i])}</td>{changed&&<td>{money(custom[i])}</td>}</tr>)}</tbody></table>
         <p>{ko?'인수일 또는 목표 기간 마지막 달 첫날부터 일할 계산합니다. 일정 미확인분과 직접 입력한 단가는 제외합니다.':'Prorated from acceptance or the first day of the final target month. Undated units and personal rates excluded.'}</p></>}
     </>}
   </section>

@@ -1,8 +1,9 @@
 import { describe,it,expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { buildInfra } from '../../scripts/build-data.mjs'
 import { viewInfra } from './view.js'
 import { toMonth } from './timeline.js'
-import { assumedAnnual, quarterEstimate, assumption, latestReports, money, schedule, simulate, stages, sumAnnual } from './revenue.js'
+import { assumedAnnual, quarterEstimate, quarterEstimates, assumption, latestReports, money, schedule, simulate, stages, sumAnnual } from './revenue.js'
 import { contractAllocations } from './hallEstimate.js'
 const raw=buildInfra()
 const at=m=>viewInfra(raw,toMonth(m))
@@ -101,5 +102,24 @@ describe('quarterly comparison',()=>{
     expect(assumedAnnual(site,hall,{})).toBeNull()
     expect(assumedAnnual(site,hall,{'childress/horizon-5/assumed':{rate:10,use:75}})).toBe(375)
     expect(quarterEstimate(rowsAt('2026-11'),toMonth('2026-10'))).toBeCloseTo(485*92/365)
+  })
+})
+
+// PART 13: several quarters at once must equal one quarterEstimate call per quarter, bit for bit.
+describe('quarterEstimates', () => {
+  const raw = JSON.parse(readFileSync(new URL('../../public/data/infra.json', import.meta.url), 'utf8'))
+  const data = viewInfra(raw, 2028 * 12 + 11)
+  const rows = data.sites.flatMap(site => schedule(data, site))
+  const quarters = Array.from({ length: 20 }, (_, i) => 2024 * 12 + i * 3)
+  it('equals quarterEstimate for each quarter, with and without scenarios', () => {
+    const scenarios = [{}, ...rows.map((r, i) => ({ [r.key]: { delay: i % 5, ramp: (i * 3) % 7, use: 40 + i * 7 % 61 } }))]
+    for (const s of scenarios) {
+      const many = quarterEstimates(rows, quarters, s)
+      quarters.forEach((q, i) => expect(Object.is(many[i], quarterEstimate(rows, q, s))).toBe(true))
+    }
+  })
+  it('returns null for every quarter when no row is dated', () => {
+    expect(quarterEstimates(rows.map(r => ({ ...r, start: null })), quarters.slice(0, 4))).toEqual([null, null, null, null])
+    expect(quarterEstimates([], [2026 * 12])).toEqual([null])
   })
 })
