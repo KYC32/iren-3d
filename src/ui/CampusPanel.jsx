@@ -1,7 +1,7 @@
 import RevenueDetail from './RevenueDetail.jsx'
-import { useEffect, useState, useRef, lazy, Suspense } from 'react'
+import { useEffect, useState, useRef, useSyncExternalStore, lazy, Suspense } from 'react'
 import { ChevronRight, Box, Map as MapIcon, ArrowUpRight, X } from 'lucide-react' // MapIcon: 자바스크립트 기본 Map 과 이름 겹침 방지
-import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
+import { useAppStore, selectSelectedSite, compactScreen } from '../store/useAppStore.js'
 import { pickName, useT } from '../i18n/useT.js'
 import { customerZones } from '../data/customerZones.js'
 import { signedContractsAt } from '../data/contracts.js' // 그 날짜까지 서명된 계약만 (계약 탭과 같은 기준)
@@ -9,6 +9,9 @@ import { claimsAt, locationFor, milestonesAt, EMPTY_RESEARCH } from '../data/res
 import { toMonth, monthLabel } from '../data/timeline.js'
 import { siteNewsAt } from '../data/siteNews.js' // 보고 있는 달까지의 캠퍼스 소식 (최신 위)
 import { styleOf } from '../data/statusStyle.js'
+import { knownMonth, schedule } from '../data/revenue.js'
+import { buildingPeek } from './buildingPeek.js'
+import './campusPeek.css'
 import InfraPart from './InfraPart.jsx'
 import EvidenceCard from './research/EvidenceCard.jsx'
 import PlanHistory from './research/PlanHistory.jsx'
@@ -24,11 +27,22 @@ const SiteRules = lazy(() => import('./SiteRules.jsx')) // 지역 규제 칸 (�
 const SiteSatellite = lazy(() => import('./SiteSatellite.jsx')) // 위성으로 본 변화 (Sentinel-2 월별 사진, public/data/satellite.json)
 const SitePromises = lazy(() => import('./SitePromises.jsx')) // 경영진 약속 · 이 캠퍼스 (statements.json 의 promise.site)
 const TABS={overview:['현황','Overview'],history:['계획 이력','Plan history'],evidence:['사진·근거','Photos & evidence']}
+const onResize=run=>{window.addEventListener('resize',run);return()=>window.removeEventListener('resize',run)}
 export default function CampusPanel(){
   const site=useAppStore(selectSelectedSite), st=useAppStore(), t=useT(), panel=useRef(null)
   const {lang,month,detailTab,selectedBuildingId,selectedZoneKey,campusPanelCollapsed:collapsed}=st, ko=lang==='ko'
   const [full, setFull]=useState(false)
   useEffect(()=>setFull(false),[site?.id,collapsed])
+  // 휴대폰 3D 에서 건물을 고르면 작은 바(peek)로 먼저 연다 (모양은 campusPeek.css). 넓은 화면에서는 쓰지 않음
+  //   opened: 사용자가 펼친 건물. 다른 건물을 고르거나 패널을 닫으면 다시 작은 바부터. 둘러보기는 자막이 패널 카드를 가리켜 늘 펼침
+  const phone=useSyncExternalStore(onResize,compactScreen,compactScreen)
+  const peekKey=`${site?.id}/${selectedBuildingId}`
+  const [opened, setOpened]=useState(null)
+  useEffect(()=>setOpened(null),[collapsed,peekKey])
+  const canPeek=phone&&st.surface==='3d'&&!st.tour&&!!site?.buildings.some(b=>b.id===selectedBuildingId)
+  const peek=canPeek&&!collapsed&&detailTab==='overview'&&opened!==peekKey
+  const expand=()=>{setFull(false);setOpened(peekKey)}
+  const shrink=()=>{if(detailTab!=='overview')st.setDetailTab('overview');setOpened(null)}
   const gesture=useRef(null), dragged=useRef(false)
   const togglePanel=()=>st.setCampusPanelCollapsed(!collapsed)
   const panelAction=collapsed?(ko?'설명 패널 펼치기':'Expand details'):(ko?'설명 패널 접기':'Collapse details')
@@ -45,11 +59,17 @@ export default function CampusPanel(){
     const dy=e.clientY-start.y, dx=e.clientX-start.x
     if(Math.abs(dy)>32&&Math.abs(dy)>Math.abs(dx)){
       dragged.current=true
-      if(dy<0&&!collapsed)setFull(true)
-      else if(dy>0&&full)setFull(false)
+      if(dy<0&&peek)expand()
+      else if(dy<0&&!collapsed)setFull(true)
+      else if(dy>0&&full&&!peek)setFull(false)
+      else if(dy>0&&canPeek&&!collapsed&&!peek)shrink()
       else st.setCampusPanelCollapsed(dy>0)
     }
   }
+  // 끌기 뒤에 따라오는 click 은 무시
+  const tap=act=>()=>{if(dragged.current){dragged.current=false;return}act()}
+  const drag={onPointerDown:startDrag,onPointerUp:endDrag,onPointerCancel:()=>{gesture.current=null;dragged.current=false}}
+  const peekArea=peek?{...drag,onClick:tap(expand)}:{}
   useEffect(()=>{panel.current?.scrollTo({top:0})},[site?.id,detailTab,selectedZoneKey,selectedBuildingId])
   if(!site)return null
   const research=st.data.raw.research??EMPTY_RESEARCH, location=locationFor(site,research)
@@ -58,13 +78,17 @@ export default function CampusPanel(){
   const building=site.buildings.find(b=>b.id===selectedBuildingId), buildings=zone?.buildings??site.buildings
   const heading=pickName(st.surface==='3d' && building ? building : site,lang)
   const targets=milestonesAt(research,site.id,month,selectedBuildingId).filter(m=>!m.completion&&(!zone||zone.buildings.some(b=>b.id===m.building)))
-  return <aside className={`site-panel panel campus-panel${collapsed?' is-collapsed':''}${full?' is-full':''}`} aria-label={ko?'캠퍼스 상세':'Campus details'}>
-    <button className="campus-panel-handle" aria-label={ko?'설명 패널 손잡이':'Details panel handle'} title={ko?'누르거나 위아래로 끌어 펼치기·접기':'Tap or drag up/down to expand or collapse'} aria-expanded={!collapsed} aria-controls="campus-panel-content"
-      onPointerDown={startDrag} onPointerUp={endDrag} onPointerCancel={()=>{gesture.current=null;dragged.current=false}}
-      onClick={()=>{if(dragged.current){dragged.current=false;return}togglePanel()}}><span/></button>
-    <div className="campus-heading"><div className="campus-heading-title"><small>{site.country} / {site.region}</small><h2 title={heading}>{heading}</h2></div>
-      <div className="campus-heading-actions">{!collapsed&&<button className="panel-size" aria-expanded={full} onClick={()=>setFull(!full)}>{full?(ko?"요약":"Summary"):(ko?"크게":"Expand")}</button>}<button className="campus-panel-toggle" onClick={togglePanel} aria-label={panelAction} title={panelAction} aria-expanded={!collapsed} aria-controls="campus-panel-content"><ChevronRight size={15} aria-hidden="true"/><span>{collapsed?(ko?'펼치기':'Expand'):(ko?'접기':'Collapse')}</span></button><button className="close-small" onClick={st.surface==='3d'?togglePanel:st.requestGlobe} aria-label={st.surface==='3d'?panelAction:ko?'캠퍼스 닫기':'Close campus'} title={st.surface==='3d'?panelAction:ko?'캠퍼스 닫기':'Close campus'}><X size={14} aria-hidden="true"/></button></div>
+  const summary=peek&&buildingPeek(building,{rows:schedule(st.data,site).filter(r=>r.b===building),claims:research.claims.filter(c=>c.site===site.id),cutoff:knownMonth(st.data),forecast:site._raw?._forecast,labels:t.status,ko})
+  return <aside className={`site-panel panel campus-panel${collapsed?' is-collapsed':''}${peek?' is-peek':full?' is-full':''}`} aria-label={ko?'캠퍼스 상세':'Campus details'}>
+    <button className="campus-panel-handle" aria-label={ko?'설명 패널 손잡이':'Details panel handle'} title={ko?'누르거나 위아래로 끌어 펼치기·접기':'Tap or drag up/down to expand or collapse'} aria-expanded={!collapsed&&!peek} aria-controls="campus-panel-content"
+      {...drag} onClick={tap(peek?expand:canPeek&&!collapsed?shrink:togglePanel)}><span/></button>
+    <div className="campus-heading"><div className="campus-heading-title" {...peekArea}><small>{site.country} / {site.region}</small><h2 title={heading}>{heading}</h2></div>
+      <div className="campus-heading-actions">{!collapsed&&<button className="panel-size" aria-expanded={canPeek?!peek:full} aria-controls="campus-panel-content" onClick={peek?expand:()=>setFull(!full)}>{peek?(ko?'자세히':'Details'):full?(ko?"요약":"Summary"):(ko?"크게":"Expand")}</button>}<button className="campus-panel-toggle" onClick={togglePanel} aria-label={panelAction} title={panelAction} aria-expanded={!collapsed} aria-controls="campus-panel-content"><ChevronRight size={15} aria-hidden="true"/><span>{collapsed?(ko?'펼치기':'Expand'):(ko?'접기':'Collapse')}</span></button><button className="close-small" onClick={st.surface==='3d'?togglePanel:st.requestGlobe} aria-label={st.surface==='3d'?panelAction:ko?'캠퍼스 닫기':'Close campus'} title={st.surface==='3d'?panelAction:ko?'캠퍼스 닫기':'Close campus'}><X size={14} aria-hidden="true"/></button></div>
     </div>
+    {summary&&<div className="panel-peek" {...peekArea}>
+      <p><span className="dot" aria-hidden="true" style={{background:styleOf(summary.stage).color}}/>{summary.status}{summary.next&&` → ${summary.next}`}</p>
+      {summary.facts.length>0&&<dl>{summary.facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+    </div>}
     <div id="campus-panel-content" className="campus-panel-body" ref={panel} hidden={collapsed}>
     {building?.figure&&<Suspense fallback={<div style={{height:54}}/>}>
       <FigureButton key={building.id} name={building.figure} lang={lang} building={building}/>
@@ -83,7 +107,7 @@ export default function CampusPanel(){
     {building?.kind.startsWith('datahall')&&detailTab==='overview'&&<details className="hall-summary"><summary>{ko?'GPU와 랙 수 추정':'GPU and rack estimates'}</summary><HallEstimateCard building={building}/></details>}
     {/* 경관·출처 칸: 3D 화면에서만, 따로 불러옴 (ModelReference.jsx) */}
     {st.surface==='3d'&&<Suspense fallback={null}><ModelReference siteId={site.id} ko={ko}/></Suspense>}
-    <div className="research-tabs" role="tablist" aria-label={ko?'상세 정보':'Detail tabs'}>{Object.entries(TABS).map(([key,names])=><button role="tab" key={key} id={`tab-${key}`} aria-controls="campus-tabpanel"  aria-selected={detailTab===key} onClick={()=>st.setDetailTab(key)}>{names[ko?0:1]}</button>)}</div>
+    <div className="research-tabs" role="tablist" aria-label={ko?'상세 정보':'Detail tabs'}>{Object.entries(TABS).map(([key,names])=><button role="tab" key={key} id={`tab-${key}`} aria-controls="campus-tabpanel"  aria-selected={detailTab===key} onClick={()=>{setOpened(peekKey);st.setDetailTab(key)}}>{names[ko?0:1]}</button>)}</div>
     <div role="tabpanel" id="campus-tabpanel" aria-labelledby={`tab-${detailTab}`}>
     {detailTab==='overview'&&<>
       <dl className="sp-specs"><div><dt>{zone?(ko?'공개 IT 용량 합계':'Disclosed IT capacity'):(ko?'확보 전력':'Secured power')}</dt><dd>{zone?`${zone.itMw || '—'} MW`:!site.grid_mw&&site.planned?(ko?`— (계획 ${site.planned.mw} MW · 계통 미확보)`:`— (${site.planned.mw} MW planned · grid not secured)`):`${site.grid_mw || '—'} MW`}</dd></div><div><dt>{ko?'정보 기준일':'Data as of'}</dt><dd>{site.as_of}</dd></div></dl>

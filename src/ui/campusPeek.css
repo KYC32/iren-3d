@@ -1,0 +1,20 @@
+/* =============================================================
+   campusPeek.css — 휴대폰 3D: 건물을 누르면 먼저 열리는 작은 바 (CampusPanel 과 함께 나중에 불러옴)
+   이름·상태·핵심 값만 보이고, '자세히'를 누르거나 위로 끌면 원래 높이의 패널로 커짐.
+   넓은 화면에서는 아무것도 바꾸지 않음
+   ============================================================= */
+.panel-peek { display:none }
+@media(max-width:767px),(max-width:1100px) and (pointer:coarse) {
+  .edition.surface-3d .campus-panel.site-panel.is-peek:not(.is-collapsed) { height:auto }
+  .campus-panel.is-peek .campus-panel-body { display:none }
+  .edition .campus-panel.is-peek .campus-heading { border:0; margin:0; padding-bottom:0 }
+  .campus-panel.is-peek :is(.campus-heading-title,.panel-peek) { touch-action:none }
+  .campus-panel.is-peek .campus-heading-title { flex:1; align-self:stretch; display:grid; align-items:center }
+  .campus-panel.is-peek .campus-heading .panel-size { color:var(--accent); font-weight:600 }
+  .panel-peek { display:grid; gap:4px; padding:0 14px 12px; font-size:12px; line-height:1.45; color:var(--text-muted) }
+  .panel-peek p { margin:0 }
+  .panel-peek .dot { display:inline-block; margin-right:6px }
+  .panel-peek dl { display:flex; flex-wrap:wrap; gap:2px 18px; margin:0 }
+  .panel-peek dl div { display:flex; align-items:baseline; gap:6px }
+  .panel-peek dd { margin:0; font-size:15px; font-weight:650; color:var(--text) }
+}
