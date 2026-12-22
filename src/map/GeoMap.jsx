@@ -5,6 +5,7 @@ import * as maplibregl from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 maplibregl.setWorkerUrl(workerUrl)
+import { mapPixelRatioOption } from './mapQuality.js'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { locationFor } from '../data/research.js'
 import { siteFeatures, MAP_HOME_CENTER, MAP_WORLD_BOUNDS, mapLongitude, minimumMapZoom, regionBounds, hqLngLat } from './mapData.js'
@@ -43,7 +44,9 @@ export default function GeoMap() {
       // keep the user inside one world instead of letting it repeat horizontally.
       map = new maplibregl.Map({container:container.current,style:'https://tiles.openfreemap.org/styles/positron',center,zoom:saved?.zoom ?? 2.5,
         bearing:0,pitch:0,maxPitch:0,dragRotate:false,touchPitch:false,renderWorldCopies:true,maxBounds:MAP_WORLD_BOUNDS,
-        minZoom:minimumMapZoom(container.current.clientWidth,container.current.clientHeight),attributionControl:{compact:true}})
+        minZoom:minimumMapZoom(container.current.clientWidth,container.current.clientHeight),attributionControl:{compact:true},
+        // 터치 기기 배율 상한(10-09). 기본값은 옵션을 넘기지 않아 기기 배율 그대로
+        ...mapPixelRatioOption({coarse:!!window.matchMedia?.('(pointer: coarse)').matches})})
       mapRef.current=map
       map.touchZoomRotate.disableRotation()
       map.keyboard.disableRotation()
