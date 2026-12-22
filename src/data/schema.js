@@ -346,3 +346,13 @@ export const InfraFile = z.object({
   prospects: ProspectsFile.shape.prospects.optional(),   // 미확인 진출 정황 (data/prospects.json) — 지도 '?' 표시
   restrictions: RestrictionsFile.optional(),             // 지역 규제 요약 (data/restrictions.json) — 캠퍼스 패널 '현황' 탭
 }).strict()
+
+// 브라우저용 파생 자료만 필요한 필드를 좁힌다. 원본 및 전체 InfraFile 검사는 유지한다.
+export const InfraSummary = InfraFile.omit({ changelog: true }).extend({
+  sites: z.array(InfraFile.shape.sites.element.omit({ estimates: true, summary_ko: true, summary_en: true })),
+  sourceDates: z.array(SourceDatesFile.shape.sources.element.pick({ url: true, published: true })).optional(),
+  research: Research.omit({ media: true }).extend({
+    claims: z.array(Research.shape.claims.element.omit({ locator: true, summary_ko: true, summary_en: true })),
+    locations: z.array(Research.shape.locations.element.omit({ source: true, note_ko: true, note_en: true })),
+  }).optional(),
+})

@@ -5,10 +5,11 @@ import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { pickName, useT } from '../i18n/useT.js'
 import { customerZones } from '../data/customerZones.js'
 import { signedContractsAt } from '../data/contracts.js' // 그 날짜까지 서명된 계약만 (계약 탭과 같은 기준)
-import { claimsAt, locationFor, milestonesAt, EMPTY_RESEARCH, sourceById } from '../data/research.js'
+import { claimsAt, locationFor, milestonesAt, EMPTY_RESEARCH } from '../data/research.js'
 import { toMonth, monthLabel } from '../data/timeline.js'
 import { siteNewsAt } from '../data/siteNews.js' // 보고 있는 달까지의 캠퍼스 소식 (최신 위)
 import { styleOf } from '../data/statusStyle.js'
+import InfraPart from './InfraPart.jsx'
 import EvidenceCard from './research/EvidenceCard.jsx'
 import PlanHistory from './research/PlanHistory.jsx'
 import PhotoGallery from './research/PhotoGallery.jsx'
@@ -56,7 +57,6 @@ export default function CampusPanel(){
   const zones=customerZones(site,st.data.companies), zone=zones.find(z=>z.key===selectedZoneKey)
   const building=site.buildings.find(b=>b.id===selectedBuildingId), buildings=zone?.buildings??site.buildings
   const heading=pickName(st.surface==='3d' && building ? building : site,lang)
-  const claims=claimsAt(research,site.id,month,selectedBuildingId).filter(c=>!zone||zone.buildings.some(b=>b.id===c.building))
   const targets=milestonesAt(research,site.id,month,selectedBuildingId).filter(m=>!m.completion&&(!zone||zone.buildings.some(b=>b.id===m.building)))
   return <aside className={`site-panel panel campus-panel${collapsed?' is-collapsed':''}${full?' is-full':''}`} aria-label={ko?'캠퍼스 상세':'Campus details'}>
     <button className="campus-panel-handle" aria-label={ko?'설명 패널 손잡이':'Details panel handle'} title={ko?'누르거나 위아래로 끌어 펼치기·접기':'Tap or drag up/down to expand or collapse'} aria-expanded={!collapsed} aria-controls="campus-panel-content"
@@ -109,12 +109,40 @@ export default function CampusPanel(){
       {!zone&&<Suspense fallback={null}><SiteSatellite site={site} month={month} lang={lang}/></Suspense>}
       {/* 지역 규제: 자료가 있는 미국 부지만 (자료 기간이 2026-10 까지라 지난 날짜를 봐도 같은 요약) */}
       {!zone&&rules&&<Suspense fallback={null}><SiteRules rules={rules} source={st.data.raw.restrictions.source} actions={st.data.raw.restrictions.stateActions} lang={lang}/></Suspense>}
-      <h3>{ko?'현장 자료':'Site imagery'}</h3><PhotoGallery site={site} buildingId={selectedBuildingId} buildingIds={zone?.buildings.map(b=>b.id)} research={research} month={month} lang={lang} compact/>
-      <h3>{ko?'위치 근거':'Location evidence'}</h3><p className="research-note">{ko?location.note_ko:location.note_en}</p><a href={location.source??site.sources[0]} target="_blank" rel="noreferrer">{ko?'위치 관련 원문':'Location source'}<ArrowUpRight size={12} aria-hidden="true"/></a>
+      {!collapsed && <PanelEvidence research={research}>{fullResearch => {
+        const info = locationFor(site, fullResearch)
+        return <>
+          <h3>{ko?'현장 자료':'Site imagery'}</h3>
+          <PhotoGallery site={site} buildingId={selectedBuildingId} buildingIds={zone?.buildings.map(b=>b.id)} research={fullResearch} month={month} lang={lang} compact/>
+          <h3>{ko?'위치 근거':'Location evidence'}</h3>
+          <p className="research-note">{ko?info.note_ko:info.note_en}</p>
+          <a href={info.source??site.sources[0]} target="_blank" rel="noreferrer">{ko?'위치 관련 원문':'Location source'}<ArrowUpRight size={12} aria-hidden="true"/></a>
+        </>
+      }}</PanelEvidence>}
     </>}
     {detailTab==='history'&&<PlanHistory site={site} buildingId={selectedBuildingId} buildingIds={zone?.buildings.map(b=>b.id)} research={research} month={month} lang={lang}/>}
-    {detailTab==='evidence'&&<><PhotoGallery site={site} buildingId={selectedBuildingId} buildingIds={zone?.buildings.map(b=>b.id)} research={research} month={month} lang={lang}/><h3>{ko?'검토된 근거':'Reviewed evidence'}</h3>{claims.map(c=><div key={c.id}><span className="research-badge">{c.basis==='target'?(ko?'회사 목표':'Company target'):(ko?'회사 발표':'Company reported')}</span><EvidenceCard sourceId={c.sourceId} research={research} locator={c.locator} summary={`${c.building??''} · ${ko?c.summary_ko:c.summary_en}`} lang={lang}/></div>)}{!claims.length&&<p className="research-empty">{ko?'이 범위의 원문 검토 기록이 없습니다.':'No reviewed claims for this selection.'}</p>}<h3>{ko?'연결된 고객 계약':'Linked customer contracts'}</h3>{signedContractsAt(st.data.companies.flatMap(c=>c.contracts??[]),month).filter(c=>c.sites.includes(site.id)&&(!zone||zone.contracts.includes(c))&&(!building||c.buildings?.includes(building.id))).map(c=><article className="contract-research" key={c.id}><b>{c.customer}</b><span>{c.value_usd_bn!=null?`$${c.value_usd_bn}bn`: '—'} · {c.term_years} {ko?'년':'years'}</span><p>{ko?c.note_ko:c.note_en}</p><a href={c.source} target="_blank" rel="noreferrer">{ko?'계약 원문':'Contract source'}<ArrowUpRight size={12} aria-hidden="true"/></a></article>)}<p className="research-note">{ko?'계약금액·고객 인수는 실제 매출과 구분합니다.':'Contract value and customer acceptance are distinct from recognized revenue.'}</p></>}
+    {detailTab==='evidence'&&<>
+      {!collapsed && <PanelEvidence research={research}>{fullResearch => {
+        const claims = claimsAt(fullResearch, site.id, month, selectedBuildingId)
+          .filter(c => !zone || zone.buildings.some(b => b.id === c.building))
+        return <>
+          <PhotoGallery site={site} buildingId={selectedBuildingId} buildingIds={zone?.buildings.map(b=>b.id)} research={fullResearch} month={month} lang={lang}/>
+          <h3>{ko?'검토된 근거':'Reviewed evidence'}</h3>
+          {claims.map(c => <div key={c.id}>
+            <span className="research-badge">{c.basis==='target'?(ko?'회사 목표':'Company target'):(ko?'회사 발표':'Company reported')}</span>
+            <EvidenceCard sourceId={c.sourceId} research={fullResearch} locator={c.locator} summary={`${c.building??''} · ${ko?c.summary_ko:c.summary_en}`} lang={lang}/>
+          </div>)}
+          {!claims.length && <p className="research-empty">{ko?'이 범위의 원문 검토 기록이 없습니다.':'No reviewed claims for this selection.'}</p>}
+        </>
+      }}</PanelEvidence>}
+      <h3>{ko?'연결된 고객 계약':'Linked customer contracts'}</h3>{signedContractsAt(st.data.companies.flatMap(c=>c.contracts??[]),month).filter(c=>c.sites.includes(site.id)&&(!zone||zone.contracts.includes(c))&&(!building||c.buildings?.includes(building.id))).map(c=><article className="contract-research" key={c.id}><b>{c.customer}</b><span>{c.value_usd_bn!=null?`$${c.value_usd_bn}bn`: '—'} · {c.term_years} {ko?'년':'years'}</span><p>{ko?c.note_ko:c.note_en}</p><a href={c.source} target="_blank" rel="noreferrer">{ko?'계약 원문':'Contract source'}<ArrowUpRight size={12} aria-hidden="true"/></a></article>)}<p className="research-note">{ko?'계약금액·고객 인수는 실제 매출과 구분합니다.':'Contract value and customer acceptance are distinct from recognized revenue.'}</p></>}
     </div>
     </div>
   </aside>
+}
+
+// 연구 자료가 없는 데이터셋에는 원래의 빈 표시를 유지한다.
+function PanelEvidence({ research, children }) {
+  if (research === EMPTY_RESEARCH) return children(research)
+  return <InfraPart part="evidence">{children}</InfraPart>
 }
