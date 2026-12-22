@@ -104,12 +104,6 @@ export default function App() {
       : (lang === 'ko' ? '불러오는 중…' : 'Loading…')}
   </div>
 
-  if (loadError) return <div className="center-msg error" role="alert">
-    <div>{loadError}{' '}<button className="lang-btn" onClick={loadSummary}>
-      {lang === 'ko' ? '다시 시도' : 'Retry'}
-    </button></div>
-  </div>
-
   // 녹화 모드: HTML UI 없이 영상 크기(2배)의 캔버스만 렌더링
   if (RECORD) {
     return (
@@ -150,9 +144,15 @@ export default function App() {
       {data && !page && surface === 'map' && siteGone && <Suspense fallback={null}><SiteGoneNotice /></Suspense>}
       {data && touring && <Suspense fallback={null}><TourPlayer /></Suspense>}
       {!page && data && view === 'hq' && hqCard && <Suspense fallback={null}><StatementsCard /></Suspense>}
-      {!page && !data && <div className="center-msg">{t.loading}</div>}
+      {!page && !data && !loadError && <div className="center-msg">{t.loading}</div>}
       {hqError && <div className="dictionary-alert" role="alert">
         <button onClick={() => useAppStore.getState().loadHq()}>{lang === 'ko' ? '본사 문구 오류 · 재시도' : 'HQ text unavailable · Retry'}</button>
+      </div>}
+      {/* 시설 요약을 받지 못해도 상단 바와 페이지는 그린다(원본과 같음). 주가·뉴스·Study 는 시설 자료 없이 열린다 (PART 14 검수 I3) */}
+      {loadError && <div className="center-msg error" role="alert">
+        <div>{loadError}{' '}<button className="lang-btn" onClick={loadSummary}>
+          {lang === 'ko' ? '다시 시도' : 'Retry'}
+        </button></div>
       </div>}
     </div>
   )
