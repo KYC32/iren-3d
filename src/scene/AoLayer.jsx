@@ -5,12 +5,13 @@
 //   1) 평소 화면 → 2) 깊이만 한 번 더 그림 → 3) N8AO 가 그늘 값 계산 → 4) 화면에 곱하기
 // useFrame 우선순위를 1로 주면 R3F 기본 렌더가 멈추고 여기서 직접 화면을 그립니다. 이 층이 사라지면 기본 렌더로 돌아갑니다.
 // =============================================================
-import { useEffect, useMemo } from 'react'
+import { useEffect, useLayoutEffect, useMemo } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Matrix4, MeshBasicMaterial, MultiplyBlending, ShaderMaterial, Vector2, WebGLRenderTarget } from 'three'
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js'
 import { N8AOPass } from 'n8ao'
 import { aoSkipsDepth } from './aoPolicy.js'
+import { createAoLifetime } from './aoResources.js'
 
 const vertexShader = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }'
 const quadMaterial = (fragmentShader, uniforms, extra = {}) =>
@@ -44,13 +45,14 @@ export default function AoLayer({ side }) {
     const depthOnly = new MeshBasicMaterial({ colorWrite: false })
     return { aoPass, aoTarget, multiply, depthOnly }
   }, [scene, camera, side])
+  const connect = useMemo(() => createAoLifetime(fx), [fx])
+  useLayoutEffect(() => connect(), [connect])
 
   useEffect(() => {
     const { width: w, height: h } = gl.getDrawingBufferSize(new Vector2())
     fx.aoPass.setSize(w, h)
     fx.aoTarget.setSize(w, h)
   }, [fx, gl, size, dpr])
-  useEffect(() => () => { fx.aoPass.dispose?.(); fx.aoTarget.dispose(); fx.multiply.dispose(); fx.depthOnly.dispose() }, [fx])
 
   useFrame(() => {
     gl.setRenderTarget(null)
