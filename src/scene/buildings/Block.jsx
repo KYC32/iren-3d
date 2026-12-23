@@ -19,6 +19,8 @@ import { RoundedBox, Line } from '@react-three/drei'
 import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
 import { useReducedMotion } from '../useReducedMotion.js'
 import { SKY, nightMaterials } from '../nightLights.js'
+import { lotInk } from './lotInk.js'
+import { clearedSoil } from './clearedSoil.js'
 import HallInterior from './HallInterior.jsx'
 import { BoxGeometry, Color, MeshStandardMaterial } from 'three'
 import { partOf } from '../mergeStatic.js'
@@ -122,7 +124,7 @@ export default function Block({ block, assets, stages, appearance, tentative, ho
       {mode === 'under_construction' && <Works w={w} d={d} h={h} stages={stages} model={block.model} />}
       {assets && (mode === 'planned' || mode === 'lot' && !tentative) && <assets.Survey/>}
       {(mode === 'planned' || mode === 'lot') && <GhostFootprint w={w} d={d} h={h} lot={mode === 'lot'} tentative={tentative} quiet={appearance?.quietLots} />}
-      {mode === 'cleared' && <ClearedGround w={w} d={d} />}
+      {mode === 'cleared' && <ClearedGround w={w} d={d} turn={block.index % 2} />}
       {!photoSheds && mode === 'decommissioning' && <MinerHall w={w} d={d} h={h} nightMaterial={windowMat} />}
       {mode === 'dimmed' && <GhostFootprint w={w} d={d} bare quiet={appearance?.quietLots} />}
       </group>
@@ -340,7 +342,7 @@ function ConstructionHall({ w, d, h, stages }) {
   return <MergedParts parts={parts}/>
 }
 
-const ON_SOIL = new Color('#6b7463'), ON_DARK = new Color('#b4baad'), PLANNED = new Color(styleOf('planned').color)
+const ON_DARK = new Color('#b4baad'), PLANNED = new Color(styleOf('planned').color)
 // lot: 점선 테두리(용도 미발표 전력) · 아니면 실선 테두리 + 옅은 상자(발표된 계획 건물) · bare: 바닥 판만(필터로 흐리게 한 칸)
 // quiet: 바닥 판을 옅게 하고 어두워질수록 지움 → 밤에는 테두리만 남아 가동 건물보다 밝지 않음
 // tentative: 확보 전력이 아닌 계획 칸. 바닥 판 없이 더 성긴 점선만
@@ -349,8 +351,7 @@ function GhostFootprint({ w, d, h, lot, bare, quiet, tentative }) {
   const y = 0.06
   const floor = useRef(), line = useRef()
   useFrame(() => {
-    // 테두리는 낮에는 밝은 땅 위라 짙게, 어두워지면 옅게 바꿔 늘 읽히게 함
-    if (line.current) line.current.material.color.lerpColors(ON_SOIL, tentative ? ON_DARK : PLANNED, Math.min(1, SKY.lights * 2.2))
+    if (line.current) lotInk(line.current.material.color, SKY, tentative ? ON_DARK : PLANNED)
     if (!quiet || !floor.current) return
     floor.current.material.opacity = 0.42 * (1 - SKY.night)
     floor.current.visible = SKY.night < 0.98
@@ -381,12 +382,13 @@ function GhostFootprint({ w, d, h, lot, bare, quiet, tentative }) {
 }
 
 // ---------- 비워진 건물 자리 ----------
-// 테두리도 말뚝도 없이 흙색만 조금 다름 → 전력 칸(점선)과 헷갈리지 않음. 빛을 받는 재질이라 밤에는 땅과 함께 어두워짐
-function ClearedGround({ w, d }) {
+// 테두리도 말뚝도 바닥 판도 없는 흙 자국 → 전력 칸(점선)·계획 건물(실선)과 헷갈리지 않음. 빛을 받는 재질이라 밤에는 땅과 함께 어두워짐
+// turn: 이웃한 자리의 무늬가 똑같아 보이지 않게 번갈아 뒤집음
+function ClearedGround({ w, d, turn }) {
   return (
-    <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={noHit}>
-      <planeGeometry args={[w, d]} />
-      <meshStandardMaterial color="#8d7a60" transparent opacity={0.3} depthWrite={false} roughness={1} />
+    <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, turn ? Math.PI : 0]} receiveShadow raycast={noHit}>
+      <planeGeometry args={[w * 1.2, d * 1.2]} />
+      <meshStandardMaterial map={clearedSoil()} transparent depthWrite={false} roughness={1} />
     </mesh>
   )
 }

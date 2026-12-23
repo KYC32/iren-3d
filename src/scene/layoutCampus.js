@@ -9,7 +9,7 @@
 //
 // 좌표계: 캠퍼스 중심이 (0,0). x = 오른쪽, z = 화면 앞쪽(카메라 쪽).
 // =============================================================
-import { phaseMonth, effectiveBuildingsAt, powerAt, progressAt, statusAt, toMonth, firstEnergizedOf } from '../data/timeline.js'
+import { grossOf, phaseMonth, effectiveBuildingsAt, powerAt, progressAt, statusAt, toMonth, firstEnergizedOf } from '../data/timeline.js'
 import { blocksFor, campusScale, finalSecured, ghostLotCount, unallocatedAt } from './campusScale.js'
 export { BLOCK_MW, MAX_BLOCKS, blocksFor, ghostLotCount, blockMwFor } from './campusScale.js' // 축척은 한 파일에
 
@@ -112,8 +112,10 @@ export function campusStateAt(layout, site, m) {
   const blocks = layout.blocks.filter((blk) => blk.buildingId || lots.includes(blk.key)).map((blk) => {
     if (lots.includes(blk.key)) return { ...blk, buildingId: null, kind: 'lot', model: null, h: HEIGHT.lot, isAnchor: blk.key === lots[0], status: 'planned', progress: 0, asLot: false }
     const e = eff.get(blk.buildingId)
-    // 부분 전환으로 줄어든 건물은 남은 칸만 그림
-    const liveBlocks = e ? Math.max(1, Math.round(e.mw / layout.blockMw)) : 0
+    // 부분 전환으로 줄어든 건물은 남은 칸만 그림. 남은 전력과 넘겨준 전력을 각각 칸으로 반올림해 더 많이 남는 쪽을 씀
+    //   → 한 칸의 절반이 안 되는 전환(프린스조지 2 MW)이 한 칸(20 MW)을 통째로 비우지 않음
+    const inBlocks = (mw) => Math.round(mw / layout.blockMw)
+    const liveBlocks = e ? Math.max(1, inBlocks(e.mw), blk.count - inBlocks(grossOf(e.building).mw - e.mw)) : 0
     // 'cleared' = 철거·전환으로 비워진 자리(맨땅), 'none' = 아직 발표되지 않은 건물의 자리(아무것도 그리지 않음)
     if (!e || blk.index >= liveBlocks) return { ...blk, kind: unborn(blk) ? 'none' : 'cleared', model: null, h: HEIGHT.lot, status: 'planned', progress: 0, asLot: true }
     // 확인 기록(observed) 화면은 공정률을 모름 → 0 (바닥판·기둥·펜스만 = "건설중, 진척 미상").

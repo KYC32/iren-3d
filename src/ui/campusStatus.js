@@ -51,5 +51,5 @@ export function powerVersus(site, sites, ko) {
   const base = sites.find((s) => s.id === 'childress')
   if (site === base || !(site.grid_mw >= 1000) || !(base?.grid_mw > 0)) return ''
   const times = (site.grid_mw / base.grid_mw).toFixed(1)
-  return ko ? `차일드레스의 약 ${times}배` : `~${times}x Childress`
+  return ko ? `전력은 차일드레스의 약 ${times}배` : `~${times}x Childress power`
 }

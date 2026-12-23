@@ -136,6 +136,10 @@ describe('점선 칸의 뜻', () => {
     expect(count('childress', '2025-06')).toEqual({ lot: 4, cleared: 0, none: 6 })
     expect(count('sweetwater-1', '2025-06')).toEqual({ lot: 19, cleared: 0, none: 0 })
   })
+  it('프린스조지의 2 MW 전환은 20 MW 채굴 칸을 비우지 않음', () => {
+    const mining = (month) => campusStateAt(layoutCampus(site('prince-george')), site('prince-george'), M(month)).blocks.filter((b) => b.buildingId === 'pg-miners' && !b.asLot).length
+    expect(['2024-01', '2024-02', '2025-11'].map(mining)).toEqual([3, 3, 3])
+  })
 })
 
 describe('blocksFor / ghostLotCount / blockMwFor', () => {
