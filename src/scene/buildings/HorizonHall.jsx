@@ -1,44 +1,38 @@
 // =============================================================
-// HorizonHall — 차일드레스 Horizon 건물 1동
+// HorizonHall — 차일드레스 Horizon 건물 1동 (홀 3동)
 // -------------------------------------------------------------
-// 외형: childress/horizonDesign.js 가 코드로 만든 캠퍼스용 모형 (마당 + 닫힌 홀, 그리기 호출 몇 번)
-// 속(건물을 고르면): 지붕과 앞벽이 걷히고 랙 348대와 설비가 바닥에서 솟아오름
-//   랙 틀·자리·설비·흐름 선은 확대 보기 창과 같은 모형(public/models/horizon-hall.glb.gz)에서 읽음
+// 모양은 모두 childress/horizonDesign.js 가 코드로 만듦 (마당 + 닫힌 홀, 그리기 호출 몇 번)
+// 건물을 고르면 세 홀의 지붕과 앞벽이 걷히고 랙 348대(홀마다 116대)가 바닥에서 솟아오름
 //   전기(초록)·찬물(파랑)·데워진 물(빨강)이 도는 길을 점이 따라 흐름 (HallFlows)
-// 모형을 받는 동안이나 실패하면 Block.jsx 가 상자 홀을 그대로 그림
+// 이 파일을 받는 동안이나 실패하면 Block.jsx 가 상자 홀을 그대로 그림
 // =============================================================
-import { use, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
 import { useReducedMotion } from '../useReducedMotion.js'
 import { noHit } from './Block.jsx'
 import { yardProps } from '../yardLight.js'
-import { loadHorizonModel, interiorParts, makeRacks } from './horizonModel.js'
+import { makeRacks } from './horizonModel.js'
 import { Model } from '../childress/Model.jsx'
 import { design as D } from '../childress/horizonDesign.js'
 import HallFlows from './HallFlows.jsx'
 
 const PLINTH = 0.14      // 다른 건물과 같은 낮은 기단 (선택·호버 바닥 판이 모형 밑으로 숨게)
-const RISE_SEC = 0.6     // 속을 열 때 설비·랙이 솟아오르는 시간
+const RISE_SEC = 0.6     // 속을 열 때 랙이 솟아오르는 시간
 
 export default function HorizonHall({ w, d, status, beacon, nightMaterial, racks = 0 }) {
-  const model = use(loadHorizonModel())
-  const spots = D.interior.spots ?? model.slots
-  const fitOut = useMemo(() => D.interior.spots ? null : interiorParts(model), [model])
-  const rackMeshes = useMemo(() => makeRacks(model, spots), [model, spots])
-  const flows = useMemo(() => campusFlows(model.flows), [model])
+  const rackMeshes = useMemo(() => makeRacks(D.racks.spots), [])
   const reduced = useReducedMotion()
   const open = racks > 0
   const color = styleOf(status).color
 
   // 보일 랙 수 (추정 랙 수가 모형 자리보다 적으면 그만큼만)
   useEffect(() => {
-    rackMeshes.forEach((m) => (m.count = Math.min(racks, spots.length)))
-  }, [rackMeshes, racks, spots])
+    rackMeshes.forEach((m) => (m.count = Math.min(racks, D.racks.spots.length)))
+  }, [rackMeshes, racks])
   useEffect(() => () => rackMeshes.forEach((m) => m.dispose()), [rackMeshes])
 
-  // 속을 열면 설비·랙이 바닥에서 솟아오름 (모션 감소 설정이면 바로)
+  // 속을 열면 랙이 바닥에서 솟아오름 (모션 감소 설정이면 바로)
   const riseRef = useRef()
   const rise = useRef({ start: null })
   useEffect(() => {
@@ -71,31 +65,17 @@ export default function HorizonHall({ w, d, status, beacon, nightMaterial, racks
           <meshStandardMaterial color={color} roughness={0.6} />
         </mesh>
         <group ref={riseRef} visible={open}>
-          <group {...D.interior}>
-            {fitOut && <primitive object={fitOut} />}
+          <group position={D.racks.position} scale={D.racks.scale}>
             {rackMeshes.map((m) => <primitive key={m.uuid} object={m} />)}
           </group>
         </group>
-        {open && <HallFlows flows={flows} reduced={reduced} radius={0.032} spacing={0.42} speed={0.4} />}
+        {open && <HallFlows flows={D.flows} reduced={reduced} radius={0.032} spacing={0.42} speed={0.4} />}
         {/* 밤 창문 띠 (속을 열었을 땐 없음) */}
         {nightMaterial && !open && <mesh geometry={D.windows} material={nightMaterial} raycast={noHit} />}
         {beacon && <Beacon position={open ? D.lampOpen : D.lamp} reduced={reduced} />}
       </group>
     </group>
   )
-}
-
-// 원본 모형의 흐름 선 중 홀 안쪽만 캠퍼스 칸 좌표로 옮기고, 마당의 흐름은 외형이 정한 선을 쓴다
-function campusFlows(source) {
-  const { position, rotation, scale, spots } = D.interior
-  if (spots) return D.flows
-  const m = new Matrix4().compose(new Vector3(...position), new Quaternion().setFromEuler(new Euler(...rotation)), new Vector3(...scale))
-  const v = new Vector3()
-  return Object.fromEntries(Object.entries(D.flows).map(([kind, yard]) => [kind, [
-    ...yard,
-    ...source[kind].filter((line) => line.some((p) => p[2] < -21.2))
-      .map((line) => line.map(([x, y, z]) => v.set(x, y, Math.min(z, -20.4)).applyMatrix4(m).toArray())),
-  ]]))
 }
 
 // ---------- 시운전 경광등: 짧은 기둥 위의 작은 등 ----------

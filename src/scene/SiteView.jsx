@@ -272,7 +272,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
           // zIndexRange 는 호버와 상관없이 고정: 호버할 때 라벨을 맨 위로 올리면 겹친 두 라벨이
           // 서로 위로 올라오며 마우스 아래 요소가 계속 바뀌는 진동(깜빡임)이 생김
           return (
-            <CampusLabel key={`lbl-${b.key}`} position={opened ? [b.x, b.h + 0.5, b.z - b.d / 2] : [b.x, b.h + 1.3, b.z]} priority={selected ? 100 : hovered ? 90 : bld ? 60 : 10}>
+            <CampusLabel key={`lbl-${b.key}`} position={opened ? [b.x, b.h + (b.model ? 1.3 : 0.5), b.z - b.d / 2] : [b.x, b.h + 1.3, b.z]} priority={selected ? 100 : hovered ? 90 : bld ? 60 : 10}>
               <div
                 className={`bld-label${hovered ? ' is-hover' : ''}${selected ? ' is-selected' : ''}${bld ? '' : ' is-lot'}`}
                 onPointerEnter={() => bld && setHover(bld.id)}
