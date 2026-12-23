@@ -15,6 +15,7 @@ import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { skyTarget } from './sun.js'
 import { SKY, updateNightMaterials } from './nightLights.js'
 import { landFog } from './campusTerrain.js'
+import { captionSky } from './captionSky.js'
 import { yard } from './yardLight.js'
 import { useReducedMotion } from './useReducedMotion.js'
 import { shadowMapSize } from './shadowQuality.js'
@@ -35,6 +36,15 @@ function palette(dusk, night) {
   return { pal, colors: Object.fromEntries(Object.entries(pal).filter(([k]) => !k.endsWith('I')).map(([k, v]) => [k, v.map((x) => x && C(x))])) }
 }
 const tmp = new Color()
+// 제목 바탕·글자색을 CSS 로 넘김 (색이 바뀐 프레임에만)
+let painted = null
+function paintCaption(bg) {
+  const hex = bg && bg.getHex()
+  if (hex === painted) return
+  painted = hex
+  const style = document.documentElement.style, look = bg && captionSky(bg)
+  for (const [name, color] of [['--caption-sky', look?.back], ['--caption-ink', look?.ink]]) color ? style.setProperty(name, '#' + color.getHexString()) : style.removeProperty(name)
+}
 
 // 낮→노을→밤 섞기: 숫자
 const mix3 = ([d, g, n], golden, night) => (d + (g - d) * golden) * (1 - night) + n * night
@@ -64,7 +74,7 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
   useEffect(() => { live.current = { at: -Infinity, target: null } }, [mode, lat, lng])
 
   // 캠퍼스를 떠날 때 하늘 값을 낮으로 되돌림 (다른 화면에 밤 재질이 남지 않게)
-  useEffect(() => () => { SKY.night = SKY.golden = SKY.lights = 0; SKY.bg = null; yard.yardGain.value = 0; updateNightMaterials(0, true) }, [])
+  useEffect(() => () => { SKY.night = SKY.golden = SKY.lights = 0; SKY.bg = null; yard.yardGain.value = 0; updateNightMaterials(0, true); paintCaption(null) }, [])
 
   // priority −1: 다른 useFrame(건물 창문 등)보다 먼저 실행 → 같은 프레임에 같은 하늘 값을 읽음
   useFrame(({ clock, controls }, dt) => {
@@ -109,6 +119,7 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
     if (scene.fog) scene.fog.color.copy(tmp)
     if (scene.fog && land && controls) Object.assign(scene.fog, landFog(controls.distance, side))
     SKY.bg = tmp
+    paintCaption(tmp)
   }, -1)
 
   const resolution = shadowMapSize({ record, coarse: window.matchMedia('(pointer: coarse)').matches })
