@@ -162,7 +162,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
 
   const flowTargets = useMemo(() => S.flowTargets.filter((b) =>
     isStatusActive(activeStatuses, b.status) && keepZone(b.buildingId)
-  ), [S.flowTargets, activeStatuses, keepZone])
+  ).map((b) => b.buildingId === selectedId ? { ...b, open: true } : b), [S.flowTargets, activeStatuses, keepZone, selectedId])
 
   // 부지 바닥은 넓어서 달빛만 받아도 건물보다 눈에 띔 → 밤에만 색을 낮춤
   const plate = useRef()
