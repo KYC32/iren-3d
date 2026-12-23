@@ -4,7 +4,7 @@
 // 실제 조명 기구를 늘리면 모든 재질의 계산이 무거워집니다. 대신 캠퍼스를 위에서 내려다본
 // "불빛 지도" 한 장을 만들고, 건물·설비·바닥 재질이 자기 자리의 불빛을 읽어 더합니다.
 //   → 벽·냉각기·마당이 함께 밝아지고, 그리기 횟수는 늘지 않음
-// 의미는 창문 불빛과 같음: 가동·인수 = 환하게, 시운전·축소 중 = 약하게, 공사·계획·빈 칸 = 꺼짐
+// 의미는 창문 불빛과 같음: 가동·인수 = 환하게, 시운전 = 약하게, 폐쇄중 = 아주 약하게, 공사·계획·빈 칸 = 꺼짐
 // =============================================================
 import { DataTexture, LinearFilter, Color } from 'three'
 import { AI_LIGHT } from './nightColors.js'
@@ -13,7 +13,7 @@ const SIZE = 128        // 불빛 지도 한 변 (칸)
 const SPREAD = 0.85     // 건물 칸 밖으로 번지는 거리. 옆 칸까지 1.4 라서 공사 중인 옆 건물은 거의 밝아지지 않음
 
 // 블록 상태 → 불빛 세기 (0 = 꺼짐)
-const LEVEL = { operating: 1, delivered: 1, commissioning: 0.34, decommissioning: 0.5 }
+const LEVEL = { operating: 1, delivered: 1, commissioning: 0.34, decommissioning: 0.14 } // 폐쇄중 채굴동은 몇 동이 도는지 공개되지 않아 시운전보다 훨씬 약하게 (끄지는 않음)
 export const yardLevel = (b) => (b.asLot || !b.buildingId ? 0 : LEVEL[b.status] ?? 0)
 
 // 캠퍼스 좌표(x, z)의 불빛 색 [r, g, b] (0~1)

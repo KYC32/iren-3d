@@ -18,7 +18,7 @@ export const CAMPUS_APPEARANCES = {
     night: {
       key: '#a3bcf2', keyI: 1.15, amb: '#5a6da8', ambI: 0.28, sky: '#4a6296', ground: '#141b2b', hemiI: 0.42,
       fill: '#6f86cf', fillI: 0.22, bg: '#0f1a29',
-      lights: { yard: 1.6, pending: 0.42 }, lines: 0.3, plate: 0.6, land: '#93b0e8', // 땅은 푸르게 가라앉혀 마당의 따뜻한 불빛과 대비
+      lights: { yard: 1.6, pending: 0.42, fading: 0.24 }, lines: 0.3, plate: 0.6, land: '#93b0e8', // 땅은 푸르게 가라앉혀 마당의 따뜻한 불빛과 대비
     },
     compactCranes: true, // 크레인을 작게: 높이는 아래 공사 구조물에 맞춤 (뒤의 가동 건물이 보이게)
     quietLots: true, // 빈 칸은 낮에 옅은 바닥, 밤에는 점선만
