@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest'
 import { buildInfra } from '../../scripts/build-data.mjs'
 import { toMonth } from '../data/timeline.js'
 import { viewInfra } from '../data/view.js'
+import { unallocatedText } from '../data/format.js'
 import { layoutCampus, campusStateAt, blocksFor, ghostLotCount, blockMwFor, BLOCK_MW, MAX_BLOCKS } from './layoutCampus.js'
 
 const infra = buildInfra()
@@ -77,6 +78,27 @@ describe('변전소 통전 목표 (3D 라벨)', () => {
   })
 })
 
+// 확보 전력이 모두 발표된 건물로 찼거나 아직 공개되지 않은 날짜에는 빈 칸을 그리지 않음
+//   예전에는 날짜와 상관없는 고정 배치의 칸을 늘 그려, 차일드레스에 "70 MW 용도 미발표"가 전환 발표 뒤에도 남았음
+describe('용도 미발표 빈 칸이 사라지는 날짜', () => {
+  it('10개 부지 60개월 가운데 차일드레스 2026-05 부터와 바다호스 2026-05 부터 07 까지만', () => {
+    const gone = {}
+    for (let m = M('2024-01'); m <= M('2028-12'); m++) for (const v of viewInfra(infra, m).sites) {
+      const L = layoutCampus(v._raw), S = campusStateAt(L, v._raw, m)
+      if (L.lotCount && !S.blocks.some((b) => !b.buildingId)) (gone[v.id] ??= []).push(m)
+    }
+    const range = (a, b) => Array.from({ length: M(b) - M(a) + 1 }, (_, i) => M(a) + i)
+    expect(gone).toEqual({ childress: range('2026-05', '2028-12'), badajoz: range('2026-05', '2026-07') })
+  })
+  it('이름표: 채굴동 근사치가 섞이면 숫자 없음, 계획만 있는 부지는 계획이라고 적음', () => {
+    const at = (id, m) => { const s = viewInfra(infra, M(m)).sites.find((v) => v.id === id)._raw; return unallocatedText(campusStateAt(layoutCampus(s), s, M(m)).unallocated, true) }
+    expect(at('childress', '2025-11')).toBe('용도 미발표 전력')
+    expect(at('sweetwater-1', '2026-04')).toBe('1.4 GW')
+    expect(at('sweetwater-1', '2026-12')).toBe('1.1 GW')
+    expect(at('redbank', '2026-12')).toBe('900 MW · 계획 · 계통 미확보')
+  })
+})
+
 describe('blocksFor / ghostLotCount / blockMwFor', () => {
   it('Horizon 1동(75MW gross)은 1블록', () => expect(blocksFor({ gross_mw: 75 })).toBe(1))
   it('아주 작은 건물도 최소 1블록', () => expect(blocksFor({ gross_mw: 30 })).toBe(1))
@@ -125,11 +147,11 @@ describe('layoutCampus — 실제 사이트 데이터', () => {
       for (let i = 0; i < L.blocks.length; i++)
         for (let j = i + 1; j < L.blocks.length; j++) expect(overlaps(L.blocks[i], L.blocks[j])).toBe(false)
     })
-    it(`${s.id}: 2024~2028 어느 날짜에도 블록 위치·개수가 그대로`, () => {
-      const ref = L.blocks.map((b) => `${b.key}@${b.x},${b.z}`)
-      for (let m = M('2024-01'); m <= M('2028-12'); m += 3) {
+    it(`${s.id}: 2024~2028 어느 날짜에도 건물 칸은 그대로, 빈 칸은 남은 전력이 있을 때만 제자리에 있음`, () => {
+      const at = (blocks) => blocks.map((b) => `${b.key}@${b.x},${b.z}`)
+      for (let m = M('2024-01'); m <= M('2028-12'); m++) {
         const S = campusStateAt(L, s, m)
-        expect(S.blocks.map((b) => `${b.key}@${b.x},${b.z}`)).toEqual(ref)
+        expect(at(S.blocks)).toEqual(at(L.blocks.filter((b) => b.buildingId || S.unallocated.mw > 0)))
       }
     })
     it(`${s.id}: 빈 칸 수 × 칸 MW 와 남은 전력의 차이는 반 칸 이하`, () => {

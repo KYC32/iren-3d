@@ -10,7 +10,7 @@
 // 좌표계: 캠퍼스 중심이 (0,0). x = 오른쪽, z = 화면 앞쪽(카메라 쪽).
 // =============================================================
 import { phaseMonth, effectiveBuildingsAt, powerAt, progressAt, toMonth, firstEnergizedOf } from '../data/timeline.js'
-import { blocksFor, campusScale, finalSecured } from './campusScale.js'
+import { blocksFor, campusScale, finalSecured, unallocatedAt } from './campusScale.js'
 export { BLOCK_MW, MAX_BLOCKS, blocksFor, ghostLotCount, blockMwFor } from './campusScale.js' // 축척은 한 파일에
 
 // ---- 배치 상수 ----
@@ -101,7 +101,9 @@ export function campusStateAt(layout, site, m) {
   const asOfM = toMonth(String(site.as_of ?? '2026-01').slice(0, 7))
   const eff = new Map(effectiveBuildingsAt(site, m).map((e) => [e.building.id, e]))
   const byId = new Map(site.buildings.map((b) => [b.id, b]))
-  const blocks = layout.blocks.map((blk) => {
+  // 빈 칸은 그 날짜에 용도가 발표되지 않은 전력이 있을 때만 그림 (자리는 비워 둬서 다른 칸이 움직이지 않음)
+  const left = unallocatedAt(site, m)
+  const blocks = layout.blocks.filter((blk) => blk.buildingId || left.mw > 0).map((blk) => {
     if (!blk.buildingId) return { ...blk, status: 'planned', progress: 0, asLot: false }
     const e = eff.get(blk.buildingId)
     // 아직 생기기 전 / 철거·완전 전환 / 부분 전환으로 줄어든 칸 → 빈 부지 모습
@@ -160,6 +162,6 @@ export function campusStateAt(layout, site, m) {
     cranes,
     trucks,
     flowTargets,
-    remainingMw: layout.remainingMw,
+    unallocated: left, // 빈 칸 이름표에 쓰는 그 날짜의 값 (고정 배치의 remainingMw 와 다를 수 있음)
   }
 }

@@ -5,6 +5,13 @@ export function fmtMw(mw, digits = 1) {
   return `${Math.round(mw).toLocaleString()} MW`
 }
 
+// 3D 빈 칸 이름표의 첫 줄. u = campusScale.js 의 unallocatedAt
+//   채굴동 전력(근사치)이 섞여 숫자를 믿기 어려우면 전력을 빼고, 계획만 있는 부지는 확보 전력이 아니라는 걸 함께 적음
+export function unallocatedText(u, ko) {
+  if (u.estimated) return ko ? '용도 미발표 전력' : 'Unallocated power'
+  return fmtMw(u.mw) + (u.planned ? (ko ? ' · 계획 · 계통 미확보' : ' · planned · grid not secured') : '')
+}
+
 // 이름 머리글자 (사진을 못 받을 때 동그라미에 대신): 'Daniel Roberts' → 'DR', 'Will' → 'W' (최대 2글자)
 export function initialsOf(name) {
   return String(name ?? '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
