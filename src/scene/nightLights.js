@@ -12,9 +12,14 @@ import { MeshBasicMaterial, CanvasTexture, AdditiveBlending, Color } from 'three
 
 // SkyRig 가 매 프레임 갱신하는 현재 하늘 값 (0~1)
 //   night : 밤 정도, golden : 노을 정도, lights : 창문 불빛 세기(밤 + 노을 일부)
-// 빛의 세기와 별개로 밤에 재질 색을 level 배까지 낮춤 (1 또는 없음 = 그대로). ref 를 재질에 달아 씀
-export function dimAtNight(material, level) {
-  if (level) material.color.copy(material.userData.day ??= material.color.clone()).multiplyScalar(1 - (1 - level) * SKY.night)
+// 빛의 세기와 별개로 밤에 재질 색을 tone 만큼 낮춤. tone = 배율(0.6) 또는 곱할 색('#a5bbe6'), 없으면 그대로
+const WHITE = new Color(1, 1, 1), shade = new Color()
+export function dimAtNight(material, tone) {
+  if (!tone) return
+  if (typeof tone === 'number') shade.setScalar(tone)
+  else shade.set(tone)
+  const day = material.userData.day ??= material.color.clone()
+  material.color.copy(day).multiply(shade.lerpColors(WHITE, shade, SKY.night))
 }
 export const SKY = { night: 0, golden: 0, lights: 0, bg: null } // bg: 지금 배경색 (THREE.Color)
 
