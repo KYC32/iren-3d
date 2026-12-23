@@ -1,15 +1,15 @@
 import { test, expect } from 'vitest'
 import { FADE, WARM, cue, filesFor, shapeOf, slowLine, smoothAv1 } from './play.js'
 
-const files = { av1: 'a', h264: 'h', small: 's' }
+const files = { av1: 'a', hevc: 'h' }
 test('화면 모양에 맞는 영상을 고름', () => {
   expect(shapeOf(1440, 900)).toBe('wide'); expect(shapeOf(844, 390)).toBe('wide')
   expect(shapeOf(390, 844)).toBe('tall'); expect(shapeOf(820, 1180)).toBe('tall')
 })
 test('기기와 연결에 맞는 파일부터 받고, 틀지 못하면 다음 파일로', () => {
-  expect(filesFor(files, { av1: true })).toEqual(['a', 'h', 's'])
-  expect(filesFor(files)).toEqual(['h', 's'])
-  expect(filesFor(files, { av1: true, slow: true })).toEqual(['s', 'h'])
+  expect(filesFor(files, { av1: true })).toEqual(['a', 'h'])
+  expect(filesFor(files)).toEqual(['h', 'a'])
+  expect(filesFor(files, { av1: true, slow: true })).toEqual(['h', 'a'])
 })
 test('느린 연결과 데이터 절약', () => {
   expect(slowLine(undefined)).toBe(false); expect(slowLine({ effectiveType: '4g' })).toBe(false)

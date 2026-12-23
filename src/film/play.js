@@ -6,11 +6,8 @@ export const WARM = 8    // 끝나기 몇 초 전에 뒤의 3D 를 다시 켤지
 export const shapeOf = (width, height) => (height > width ? 'tall' : 'wide')
 
 // 받아 볼 순서. 앞의 것을 틀지 못하면 다음 것
-//   files = { av1: 크고 선명, h264: AV1 을 못 트는 기기, small: 느린 연결·데이터 절약 }
-export function filesFor(files, { av1 = false, slow = false } = {}) {
-  if (slow) return [files.small, files.h264]
-  return av1 ? [files.av1, files.h264, files.small] : [files.h264, files.small]
-}
+//   files = { av1: 크고 선명, hevc: 절반 크기. AV1 을 끊김 없이 못 트는 사파리·아이폰과 느린 연결 }
+export const filesFor = (files, { av1 = false, slow = false } = {}) => (av1 && !slow ? [files.av1, files.hevc] : [files.hevc, files.av1])
 export const slowLine = (c) => !!c && (!!c.saveData || /2g|3g/.test(c.effectiveType ?? ''))
 
 // AV1 을 끊김 없이 틀 수 있는 기기인지. smooth 는 그 브라우저의 지난 재생 기록으로 정해져서, 전용 회로가 있는 기기(powerEfficient)도
