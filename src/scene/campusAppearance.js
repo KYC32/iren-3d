@@ -69,5 +69,24 @@ export const CAMPUS_APPEARANCES = {
     dusk: { key: '#ffb070', keyI: 5.4, amb: '#a2a5c8', ambI: 0.88, sky: '#cdbcc9', ground: '#6b6650', hemiI: 1.35, fill: '#7f90cc', fillI: 0.4, bg: '#f0c098' },
     night: { ...MOONLIT, bg: '#101d2c', land: '#98b4da' },
   },
+  // 아래 세 곳은 건물 기록도 통전 기록도 없음. 부지 판(ground)을 주변 흙과 가깝게 두어 다 닦인 부지처럼 보이지 않게 함
+  // 번디(남호주): 주황 모래흙과 은빛 도는 낮은 관목, 맑고 건조한 하늘
+  bundey: {
+    ...COMMON, background: '#dbe6ec', land: { mobileFloor: 'lit', soil: '#c79f74', field: '#b4b18e' },
+    dusk: { key: '#ffb98c', keyI: 4.8, amb: '#a4a8c6', ambI: 0.95, sky: '#c4bcca', ground: '#73624f', hemiI: 1.35, fill: '#8090cc', fillI: 0.42, bg: '#ebbfa4' },
+    night: { ...MOONLIT, bg: '#101a2a', land: '#a4b2dc' },
+  },
+  // 바다호스(엑스트레마두라): 마른 금빛 목초지에 둥근 참나무가 드문드문
+  badajoz: {
+    ...COMMON, background: '#e2e8e6', land: { mobileFloor: 'lit', soil: '#c9a068', field: '#d0bd78' },
+    dusk: { key: '#ffbb74', keyI: 5.4, amb: '#aca6bf', ambI: 0.85, sky: '#d2c0ba', ground: '#7a684a', hemiI: 1.3, fill: '#8890c2', fillI: 0.38, bg: '#f2c898' },
+    night: { ...MOONLIT, bg: '#131b28', land: '#a6b4d2' },
+  },
+  // 레드뱅크(뉴사우스웨일스): 방목지의 옅은 녹색과 유칼립투스, 푸르스름한 먼 공기
+  redbank: {
+    ...COMMON, background: '#d5e2e8', land: { mobileFloor: 'lit', soil: '#b59f78', field: '#a4ad7c' },
+    dusk: { key: '#ffb288', keyI: 5, amb: '#9da7c8', ambI: 0.9, sky: '#c3b9ca', ground: '#666650', hemiI: 1.35, fill: '#7e92cc', fillI: 0.42, bg: '#e0beb0' },
+    night: { ...MOONLIT, bg: '#0f1c2a', land: '#96b4d6' },
+  },
 }
 export const campusAppearance = (siteId) => CAMPUS_APPEARANCES[siteId] ?? null

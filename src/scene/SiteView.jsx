@@ -212,6 +212,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
           stages={stages(site.id,b.buildingId,knownMonth(data))}
           assets={assets}
           appearance={appearance}
+          tentative={L.unallocated.planned}
           hovered={b.buildingId && hoverId === b.buildingId}
           selected={b.buildingId && selectedId === b.buildingId}
           racks={b.buildingId && selectedId === b.buildingId ? racksPerBlock : 0}
