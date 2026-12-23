@@ -82,8 +82,8 @@ describe('기가와트급 부지를 차일드레스에 견줌', () => {
   const at = (month, isKo = true) => { const { sites } = viewInfra(raw, toMonth(month)); return Object.fromEntries(sites.map((s) => [s.id, powerVersus(s, sites, isKo)])) }
   it('확보 전력이 1 GW 이상인 두 곳에만, 같은 날짜의 확보 전력끼리 나눈 값', () => {
     const now = at(raw.as_of.slice(0, 7))
-    expect(Object.entries(now).filter(([, v]) => v)).toEqual([['sweetwater-1', '차일드레스의 약 1.9배'], ['kiowa', '차일드레스의 약 2.1배']])
-    expect(at('2026-12', false).kiowa).toBe('~2.1x Childress')
+    expect(Object.entries(now).filter(([, v]) => v)).toEqual([['sweetwater-1', '전력은 차일드레스의 약 1.9배'], ['kiowa', '전력은 차일드레스의 약 2.1배']])
+    expect(at('2026-12', false).kiowa).toBe('~2.1x Childress power')
   })
   it('차일드레스 자신, 계획만 있는 부지, 1 GW 미만 부지에는 어느 달에도 적지 않음 (발표 전 달에는 부지가 목록에 없음)', () => {
     for (const month of MONTHS) { const all = at(month); for (const id of ['childress', 'redbank', 'sweetwater-2']) expect(all[id] ?? '').toBe('') }
