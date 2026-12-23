@@ -11,9 +11,6 @@ const { side, road, powerLine } = layout
 const profile = withRealTerrain('childress', { ...CAMPUS_LANDSCAPES.childress }, structuredClone(grid), true)
 
 describe('화면 끝까지 이어지는 땅 (차일드레스)', () => {
-  it('차일드레스에만 켬', () => {
-    expect(Object.keys(CAMPUS_APPEARANCES).filter((id) => CAMPUS_APPEARANCES[id].land)).toEqual(['childress'])
-  })
   it('땅 격자는 한쪽으로만 커지고, 부지의 LAND_REACH 배까지 닿음', () => {
     const axis = landAxis(side, 80)
     axis.slice(1).forEach((v, i) => expect(v).toBeGreaterThan(axis[i]))
@@ -53,5 +50,27 @@ describe('화면 끝까지 이어지는 땅 (차일드레스)', () => {
       if (p.x < 0) expect(Math.abs(p.z - powerLine.from[1])).toBeGreaterThan(2)
     }
     expect(outerPlants(...args)).toEqual(plants)
+  })
+})
+
+// 땅이 끝나지 않는 부지 모두: 가장자리에 절벽·잘린 도로·가려진 송전선이 없어야 함
+const GRIDS = import.meta.glob('./terrain/*.json', { eager: true, import: 'default' })
+describe.each(infra.sites.filter((s) => CAMPUS_APPEARANCES[s.id]?.land).map((s) => [s.id, s]))('화면 끝까지 이어지는 땅: %s', (id, site) => {
+  const { side, road, powerLine, blocks } = layoutCampus(site)
+  const own = GRIDS[`./terrain/${id}.json`]
+  const profile = withRealTerrain(id, { ...CAMPUS_LANDSCAPES[id] }, own && structuredClone(own), true)
+  it('먼 땅의 높낮이는 부지 한 변의 5% 이하', () => {
+    const far = own ? own.half_m / own.m_per_unit * 1.3 : side * 3
+    for (let a = 0; a < 24; a++) expect(Math.abs(terrainHeight(Math.cos(a) * far, Math.sin(a) * far, side, profile.relief))).toBeLessThan(side * .05)
+  })
+  it('어느 거리에서도 건물 칸은 안개보다 앞에 있음', () => {
+    const reach = Math.max(...blocks.map((b) => Math.hypot(Math.abs(b.x) + b.w / 2, Math.abs(b.z) + b.d / 2)))
+    for (const distance of [40, 60, 110, 353]) expect(distance + reach * Math.SQRT1_2).toBeLessThan(landFog(distance, side).near + side * .03)
+  })
+  it('바깥 식생은 도로와 송전선을 비움', () => {
+    for (const p of outerPlants(side, road.z, powerLine.from[1], profile)) {
+      expect(Math.abs(p.z - road.z)).toBeGreaterThan(road.depth / 2 + 1)
+      if (p.x < 0) expect(Math.abs(p.z - powerLine.from[1])).toBeGreaterThan(2)
+    }
   })
 })

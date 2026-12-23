@@ -200,6 +200,8 @@
   .edition .date-key small { display:block }
   .edition .view-modes button { padding:0 6px }
   .edition .campus-head .annual-link { gap:4px; font-size:10px }
+  .edition .annual-link span+span { display:none } /* 견줌 문구가 있으면 '공정 보기'는 화살표만 */
+  .edition .annual-link :is(strong,span) { white-space:nowrap }
 }
 @media(max-height:530px) and (orientation:landscape) {
   .edition { --nav:0px; --head:44px; --dock:46px }
