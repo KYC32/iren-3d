@@ -51,7 +51,7 @@
     content:""; position:absolute; z-index:-1; pointer-events:none; inset:-22px -200px -96px calc(-1 * var(--gap));
     background:var(--caption-sky,transparent); opacity:.94;
     --ease:#000d,#0009,#0005,#0002,transparent; /* 상자처럼 끊겨 보이지 않게 천천히 옅어짐 */
-    mask:linear-gradient(90deg,#000 calc(100% - 195px),var(--ease)),linear-gradient(#000 calc(100% - 92px),var(--ease)); mask-composite:intersect;
+    mask:linear-gradient(90deg,#000 calc(100% - 195px),var(--ease)),linear-gradient(#000 calc(100% - 92px),var(--ease)); mask-composite:intersect; clip-path:inset(0 2px 2px 0); /* 소수점 너비의 끝 픽셀이 마스크를 벗어나 생기는 가는 선을 자름 */
   }
 }
 .edition .scene-tools { position:absolute; display:flex; flex-direction:column; bottom:calc(var(--nav) + var(--dock) + 20px); left:var(--gap); background:var(--panel); border:var(--line); z-index:1; pointer-events:auto }
