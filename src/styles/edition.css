@@ -45,7 +45,6 @@
 .edition.sky-dark .campus-head { color:#fffcf4; text-shadow:0 1px 8px #0009 }
 /* 제목 뒤에 지금 하늘색 바탕을 깔아 나무·전선 위에서도 읽히게 함. 색은 SkyRig 가 3D 배경에서 계산해 넘김 (captionSky.js) */
 .edition.detail-collapsed .campus-head { color:var(--caption-ink,#192b25); text-shadow:none }
-.edition.sky-dark.detail-collapsed .campus-head { color:var(--caption-ink,#fffcf4) }
 @media(min-width:768px) {
   .edition.detail-collapsed .campus-head::before {
     content:""; position:absolute; z-index:-1; pointer-events:none; inset:-22px -200px -96px calc(-1 * var(--gap));
