@@ -55,7 +55,7 @@ export const CAMPUS_LANDSCAPES = {
     notes_en: 'Conifers and a mountain-valley setting follow official campus imagery and local references. Background ridges are simplified.',
   },
   bundey: {
-    ...scrub, trees: 18, shrubs: 120, kangaroos: true, ground: '#d6c8ac', soil: '#c8ad89', field: '#baba95',
+    ...scrub, trees: 18, shrubs: 120, kangaroos: true, ground: '#c5ae8c', soil: '#c8ad89', field: '#baba95',
     foliage: ['#849276', '#9ca386', '#a4aa8d'], source: official('bundey'),
     notes_ko: '공식 번디 소개 이미지와 남호주 지역 사진을 참고해 건조한 흙, 낮은 관목과 성긴 수목을 표현했습니다. 현장 경계·시설 배치는 미확인입니다.',
     notes_en: 'The official Bundey introduction and regional South Australian imagery inform dry soil, scrub and sparse trees. Site boundaries and facilities are unverified.',
@@ -72,14 +72,14 @@ export const CAMPUS_LANDSCAPES = {
   },
   badajoz: {
     ...scrub, mediterranean:true, trees:39, shrubs:62, relief:.38,
-    ground:'#d8c6a3', soil:'#c9a475', field:'#cdb878', foliage:['#737c4c','#828b55','#90945b'],
+    ground:'#d2ba85', soil:'#c9a475', field:'#cdb878', foliage:['#737c4c','#828b55','#90945b'],
     source:official('badajoz'),
     notes_ko:'엑스트레마두라의 건조한 초지와 둥근 참나무 수관을 표현했습니다. 경계와 시설 배치는 개념도입니다.',
     notes_en:'The grassland and rounded oak crowns evoke Extremadura. Parcel boundaries and facilities are illustrative.',
   },
   // Redbank: iren.com 캠퍼스 페이지가 아직 없어 IREN 이 운영하는 지역 안내 사이트(redbankdatacentre.com.au)의 렌더를 참고
   redbank: {
-    ...scrub, trees: 34, shrubs: 70, kangaroos: true, ground: '#d4c49c', soil: '#c2a77c', field: '#c9bc8a',
+    ...scrub, trees: 34, shrubs: 70, kangaroos: true, ground: '#bdb089', soil: '#c2a77c', field: '#c9bc8a',
     foliage: ['#6f7f5e', '#86936c', '#9aa27a'], source: 'https://redbankdatacentre.com.au/',
     notes_ko: 'IREN 의 Redbank 지역 안내 사이트 렌더를 참고해 마른 초지·방목지와 성긴 유칼립투스 숲을 표현했습니다. 부지 경계·건물 배치는 미확인입니다.',
     notes_en: "Dry grassland, paddocks and scattered eucalypts follow the renders on IREN's Redbank community site. Site boundaries and buildings are unverified.",

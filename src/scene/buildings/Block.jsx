@@ -20,7 +20,7 @@ import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
 import { useReducedMotion } from '../useReducedMotion.js'
 import { SKY, nightMaterials } from '../nightLights.js'
 import HallInterior from './HallInterior.jsx'
-import { BoxGeometry, MeshStandardMaterial } from 'three'
+import { BoxGeometry, Color, MeshStandardMaterial } from 'three'
 import { partOf } from '../mergeStatic.js'
 import MergedParts from '../MergedParts.jsx'
 
@@ -41,8 +41,9 @@ const GROW_SEC = 0.6 // 솟아오르는 애니메이션 길이 (초)
 // 살짝 튀어 오르는 이징 (끝에서 5% 넘쳤다 돌아옴)
 const easeOutBack = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2)
 
+// tentative: 빈 칸이 확보 전력이 아니라 계획뿐인 부지(레드뱅크)
 // racks: 선택된 데이터홀이면 이 블록에 그릴 추정 랙 수 (아니면 0)
-export default function Block({ block, assets, stages, appearance, hovered, selected, dimmed, racks = 0, onHover, onLeave, onSelect }) {
+export default function Block({ block, assets, stages, appearance, tentative, hovered, selected, dimmed, racks = 0, onHover, onLeave, onSelect }) {
   const { x, z, w, d, h, kind, status } = block
   const handlers = block.buildingId && !block.asLot
     ? {
@@ -119,8 +120,8 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
       {!photoSheds && live && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} spinning nightMaterial={windowMat} racks={open ? racks : 0} />}
       {mode === 'commissioning' && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} beacon nightMaterial={windowMat} racks={open ? racks : 0} />}
       {mode === 'under_construction' && <Works w={w} d={d} h={h} stages={stages} model={block.model} />}
-      {assets && (mode === 'planned' || mode === 'lot') && <assets.Survey/>}
-      {(mode === 'planned' || mode === 'lot') && <GhostFootprint w={w} d={d} h={h} lot={mode === 'lot'} quiet={appearance?.quietLots} />}
+      {assets && (mode === 'planned' || mode === 'lot' && !tentative) && <assets.Survey/>}
+      {(mode === 'planned' || mode === 'lot') && <GhostFootprint w={w} d={d} h={h} lot={mode === 'lot'} tentative={tentative} quiet={appearance?.quietLots} />}
       {mode === 'cleared' && <ClearedGround w={w} d={d} />}
       {!photoSheds && mode === 'decommissioning' && <MinerHall w={w} d={d} h={h} nightMaterial={windowMat} />}
       {mode === 'dimmed' && <GhostFootprint w={w} d={d} bare quiet={appearance?.quietLots} />}
@@ -339,30 +340,35 @@ function ConstructionHall({ w, d, h, stages }) {
   return <MergedParts parts={parts}/>
 }
 
+const ON_SOIL = new Color('#6b7463'), ON_DARK = new Color('#b4baad'), PLANNED = new Color(styleOf('planned').color)
 // lot: 점선 테두리(용도 미발표 전력) · 아니면 실선 테두리 + 옅은 상자(발표된 계획 건물) · bare: 바닥 판만(필터로 흐리게 한 칸)
 // quiet: 바닥 판을 옅게 하고 어두워질수록 지움 → 밤에는 테두리만 남아 가동 건물보다 밝지 않음
-function GhostFootprint({ w, d, h, lot, bare, quiet }) {
+// tentative: 확보 전력이 아닌 계획 칸. 바닥 판 없이 더 성긴 점선만
+function GhostFootprint({ w, d, h, lot, bare, quiet, tentative }) {
   const st = styleOf('planned')
   const y = 0.06
-  const floor = useRef()
+  const floor = useRef(), line = useRef()
   useFrame(() => {
-    if (!quiet) return
+    // 테두리는 낮에는 밝은 땅 위라 짙게, 어두워지면 옅게 바꿔 늘 읽히게 함
+    if (line.current) line.current.material.color.lerpColors(ON_SOIL, tentative ? ON_DARK : PLANNED, Math.min(1, SKY.lights * 2.2))
+    if (!quiet || !floor.current) return
     floor.current.material.opacity = 0.42 * (1 - SKY.night)
     floor.current.visible = SKY.night < 0.98
   })
   return (
     <group>
-      <mesh ref={floor} position={[0, 0.02, 0]} receiveShadow>
+      {!tentative && <mesh ref={floor} position={[0, 0.02, 0]} receiveShadow>
         <boxGeometry args={[w, 0.04, d]} />
         <meshStandardMaterial color="#e1e5ef" transparent opacity={0.7} />
-      </mesh>
+      </mesh>}
       {!bare && <Line
         points={[[-w / 2, y, -d / 2], [w / 2, y, -d / 2], [w / 2, y, d / 2], [-w / 2, y, d / 2], [-w / 2, y, -d / 2]]}
         color={st.color}
+        ref={line}
         lineWidth={1.4}
         dashed={lot}
-        dashSize={0.4}
-        gapSize={0.3}
+        dashSize={tentative ? 0.25 : 0.4}
+        gapSize={tentative ? 0.5 : 0.3}
       />}
       {!bare && !lot && (
         <mesh position={[0, h / 2, 0]}>
