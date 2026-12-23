@@ -14,6 +14,7 @@ import { useFrame } from '@react-three/fiber'
 import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
 import { useReducedMotion } from '../useReducedMotion.js'
 import { NightWindows } from './Block.jsx'
+import { yardProps } from '../yardLight.js'
 import { fitScale } from '../horizonHall.js'
 import { loadHorizonModel, cloneParts, makeRacks } from './horizonModel.js'
 import HallFlows from './HallFlows.jsx'
@@ -65,7 +66,7 @@ export default function HorizonHall({ w, d, status, beacon, nightMaterial, racks
       {/* 기단 + 마우스 판정용 투명 상자 (모형 자체는 판정에서 뺌) */}
       <mesh position={[0, PLINTH / 2, 0]} receiveShadow>
         <boxGeometry args={[w + 0.28, PLINTH, d + 0.28]} />
-        <meshStandardMaterial color="#9daab8" roughness={0.95} />
+        <meshStandardMaterial color="#9daab8" roughness={0.95} {...yardProps} />
       </mesh>
       <mesh position={[0, bTop / 2, 0]} visible={false}>
         <boxGeometry args={[w, bTop, d]} />

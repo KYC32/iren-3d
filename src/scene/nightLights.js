@@ -12,6 +12,10 @@ import { MeshBasicMaterial, CanvasTexture, AdditiveBlending, Color } from 'three
 
 // SkyRig 가 매 프레임 갱신하는 현재 하늘 값 (0~1)
 //   night : 밤 정도, golden : 노을 정도, lights : 창문 불빛 세기(밤 + 노을 일부)
+// 빛의 세기와 별개로 밤에 재질 색을 level 배까지 낮춤 (1 또는 없음 = 그대로). ref 를 재질에 달아 씀
+export function dimAtNight(material, level) {
+  if (level) material.color.copy(material.userData.day ??= material.color.clone()).multiplyScalar(1 - (1 - level) * SKY.night)
+}
 export const SKY = { night: 0, golden: 0, lights: 0, bg: null } // bg: 지금 배경색 (THREE.Color)
 
 // 불빛 색: AI 데이터홀(차가운 하늘색) / 채굴(따뜻한 주황)
@@ -61,12 +65,13 @@ export function nightMaterials() {
 
 // 하늘 값으로 공유 재질을 갱신 (SkyRig 의 useFrame 에서 매 프레임 호출)
 //   t: 경과 시간(초) — 항공 장애등 깜빡임용, steady: 모션 감소 설정이면 깜빡이지 않음
-export function updateNightMaterials(t, steady) {
+//   gain: 부지별 세기 (campusAppearance 의 night.lights). 없으면 아래 기본값
+export function updateNightMaterials(t, steady, gain) {
   const m = nightMaterials()
   const L = SKY.lights
   const on = L > 0.01
   // 세기: 가동 = 1, 시운전 = 0.6 (0.4 에선 밤 화면에서 꺼진 것처럼 보였음), 축소 중 채굴 = 0.55, 바닥 번짐 AI 1 · 채굴 0.9
-  for (const [mat, k] of [[m.aiWindow, 1], [m.minerWindow, 1], [m.pendingWindow, 0.6], [m.fadingWindow, 0.55], [m.aiPool, 1], [m.minerPool, 0.9], [m.yardPool, .33], [m.hallApron, .49]]) {
+  for (const [mat, k] of [[m.aiWindow, 1], [m.minerWindow, 1], [m.pendingWindow, gain?.pending ?? 0.6], [m.fadingWindow, gain?.fading ?? 0.55], [m.aiPool, 1], [m.minerPool, 0.9], [m.yardPool, .33], [m.hallApron, .49]]) {
     mat.opacity = L * k
     mat.visible = on
   }

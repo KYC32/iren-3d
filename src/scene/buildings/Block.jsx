@@ -16,7 +16,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBox, Line } from '@react-three/drei'
 import { styleOf, PENDING_COLOR } from '../../data/statusStyle.js'
 import { useReducedMotion } from '../useReducedMotion.js'
-import { nightMaterials } from '../nightLights.js'
+import { SKY, nightMaterials } from '../nightLights.js'
 import HallInterior from './HallInterior.jsx'
 import { BoxGeometry, MeshStandardMaterial } from 'three'
 import { partOf } from '../mergeStatic.js'
@@ -64,7 +64,7 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
   const windowMat = live ? (miner ? nm.minerWindow : nm.aiWindow)
     : mode === 'commissioning' ? nm.pendingWindow
     : mode === 'decommissioning' ? nm.fadingWindow : null
-  const poolMat = live ? (miner ? nm.minerPool : assets ? nm.hallApron : nm.aiPool) : null
+  const poolMat = live && !appearance?.night ? (miner ? nm.minerPool : assets ? nm.hallApron : nm.aiPool) : null
   // 속 보기: 선택된 완성 데이터홀(가동·인수·시운전)만 지붕을 열고 랙을 보여 줌
   const open = racks > 0 && !miner && (live || mode === 'commissioning')
 
@@ -118,9 +118,9 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
       {mode === 'commissioning' && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} beacon nightMaterial={windowMat} racks={open ? racks : 0} />}
       {mode === 'under_construction' && <Works w={w} d={d} h={h} stages={stages} />}
       {assets && mode === 'planned' && <assets.Survey/>}
-      {mode === 'planned' && <GhostFootprint w={w} d={d} h={kind === 'lot' ? 0.05 : h} solidish={kind !== 'lot'} />}
+      {mode === 'planned' && <GhostFootprint w={w} d={d} h={kind === 'lot' ? 0.05 : h} solidish={kind !== 'lot'} quiet={appearance?.quietLots} />}
       {!photoSheds && mode === 'decommissioning' && <MinerHall w={w} d={d} h={h} nightMaterial={windowMat} />}
-      {mode === 'dimmed' && <GhostFootprint w={w} d={d} h={0.05} />}
+      {mode === 'dimmed' && <GhostFootprint w={w} d={d} h={0.05} quiet={appearance?.quietLots} />}
       </group>
     </group>
   )
@@ -335,12 +335,19 @@ function ConstructionHall({ w, d, h, stages }) {
   return <MergedParts parts={parts}/>
 }
 
-function GhostFootprint({ w, d, h, solidish }) {
+// quiet: 바닥 판을 옅게 하고 어두워질수록 지움 → 밤에는 점선만 남아 가동 건물보다 밝지 않음
+function GhostFootprint({ w, d, h, solidish, quiet }) {
   const st = styleOf('planned')
   const y = 0.06
+  const floor = useRef()
+  useFrame(() => {
+    if (!quiet) return
+    floor.current.material.opacity = 0.42 * (1 - SKY.night)
+    floor.current.visible = SKY.night < 0.98
+  })
   return (
     <group>
-      <mesh position={[0, 0.02, 0]} receiveShadow>
+      <mesh ref={floor} position={[0, 0.02, 0]} receiveShadow>
         <boxGeometry args={[w, 0.04, d]} />
         <meshStandardMaterial color="#e1e5ef" transparent opacity={0.7} />
       </mesh>

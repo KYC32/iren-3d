@@ -11,6 +11,7 @@ import { horizonParts } from '../childress/horizon.js'
 import { horizonRack } from '../childress/racks.js'
 import { readJson } from '../horizonHall.js'
 import { loadPackedGlb } from './packedGlb.js'   // gzip GLB 받기·풀기·읽기 (캠퍼스 소품과 공용)
+import { withYard } from '../yardLight.js'
 import { mergeObjects, MERGE_ON } from '../mergeStatic.js' // 움직이지 않는 부품을 겉모습별로 합쳐 그리기 호출을 줄임
 
 const MODEL_URL = '/models/horizon-hall.glb.gz'
@@ -72,6 +73,13 @@ function mergedParts(model) {
   return model.merged
 }
 
+// 캠퍼스에서는 밤 마당 조명을 받는 재질을 씀 (확대 창은 원래 재질 그대로 — 좌표 단위가 달라 엉뚱한 곳이 밝아짐)
+const yardCopies = new WeakMap()
+function yardCopy(material) {
+  if (!yardCopies.has(material)) yardCopies.set(material, withYard(material.clone()))
+  return yardCopies.get(material)
+}
+
 // 이 화면만의 사본: 기하·재질은 같이 쓰고, 상태색 띠 재질만 따로 (색을 바꾸려고)
 //   pickable = false (캠퍼스): 합친 부품을 씀 + 삼각형 수만 개를 마우스 판정에서 뺌
 //   pickable = true (확대 창): 부품을 눌러 고를 수 있게 원래 부품을 그대로 둠
@@ -87,7 +95,7 @@ export function cloneParts(model, { pickable = false } = {}) {
       if (o.material?.name === 'HZ_status') {
         o.material = o.material.clone()
         status.push(o.material)
-      }
+      } else if (!pickable && o.material?.isMeshStandardMaterial) o.material = yardCopy(o.material)
     })
     return c
   })
@@ -116,6 +124,7 @@ export function makeInstanced(templates, capacity, { pickable = false } = {}) {
 // 캠퍼스용: 멀리용 틀을 모든 자리에 찍음
 export function makeRacks(model) {
   const meshes = makeInstanced(model.rackLo, model.slots.length)
+  meshes.forEach((inst) => { inst.material = yardCopy(inst.material) })
   const m = new Matrix4()
   model.slots.forEach((slot, i) => {
     slotMatrix(slot, m)

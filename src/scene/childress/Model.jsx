@@ -2,10 +2,12 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { vegetationLod } from './vegetationLod.js'
 import { MeshStandardMaterial } from 'three'
+import { withYard } from '../yardLight.js'
 
 // Immutable geometry is shared by all copies of a model and owned by the
 // asset module. Instance buffers are owned by the mounted instancedMesh.
-const paint = new MeshStandardMaterial({ vertexColors:true, roughness:.79 })
+export const newPaint = () => withYard(new MeshStandardMaterial({ vertexColors:true, roughness:.79 }))
+const paint = newPaint()
 const ignore = () => null
 
 export function Model({ shape, pick = false, ...props }) {
