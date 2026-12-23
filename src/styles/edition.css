@@ -48,9 +48,10 @@
 .edition.sky-dark.detail-collapsed .campus-head { color:var(--caption-ink,#fffcf4) }
 @media(min-width:768px) {
   .edition.detail-collapsed .campus-head::before {
-    content:""; position:absolute; z-index:-1; pointer-events:none; inset:-22px -130px -70px calc(-1 * var(--gap));
+    content:""; position:absolute; z-index:-1; pointer-events:none; inset:-22px -200px -96px calc(-1 * var(--gap));
     background:var(--caption-sky,transparent); opacity:.94;
-    mask:linear-gradient(90deg,#000 calc(100% - 125px),transparent),linear-gradient(#000 calc(100% - 66px),transparent); mask-composite:intersect;
+    --ease:#000d,#0009,#0005,#0002,transparent; /* 상자처럼 끊겨 보이지 않게 천천히 옅어짐 */
+    mask:linear-gradient(90deg,#000 calc(100% - 195px),var(--ease)),linear-gradient(#000 calc(100% - 92px),var(--ease)); mask-composite:intersect;
   }
 }
 .edition .scene-tools { position:absolute; display:flex; flex-direction:column; bottom:calc(var(--nav) + var(--dock) + 20px); left:var(--gap); background:var(--panel); border:var(--line); z-index:1; pointer-events:auto }
