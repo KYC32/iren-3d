@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { Raycaster, Mesh, Vector3, MeshBasicMaterial, DoubleSide } from 'three'
 import { readFileSync } from 'node:fs'
 import { works } from './construction.js'
+import { design } from './horizonDesign.js'
 import { cranePose, compactMast, hookBottom, craneMast, craneJib, mastHeight, CRANE_SCALE } from './equipment.js'
 import { layoutCampus, campusStateAt } from '../layoutCampus.js'
 
@@ -12,7 +13,7 @@ const base = { x: 2 + 0.6, z: -3 + 0.6 }
 const DOWN = new Vector3(0, -1, 0)
 
 function clearance(h, phase, seed) {
-  const site = new Mesh(works(h, phase), solid)
+  const site = new Mesh(h === 'Horizon' ? design.works(phase) : works(h, phase), solid)
   site.geometry.computeBoundingBox()
   site.updateMatrixWorld()
   const mast = compactMast(site.geometry.boundingBox.max.y)
@@ -31,7 +32,7 @@ function clearance(h, phase, seed) {
 }
 
 describe('작은 크레인', () => {
-  for (const h of [1.9, 2.4]) for (const phase of PHASES) {
+  for (const h of [1.9, 2.4, 'Horizon']) for (const phase of PHASES) {
     it(`${phase} (높이 ${h}): 움직이는 동안 고리가 지붕·골조·바닥에 닿지 않고, 전보다 낮음`, () => {
       for (const seed of [0, 3, 6]) {
         const { least, floor, mast } = clearance(h, phase, seed)

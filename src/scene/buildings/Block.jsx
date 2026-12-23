@@ -9,7 +9,7 @@
 // 타임라인에서 상태가 바뀌면(계획 → 건설 → 가동) 바닥에서 솟아오르는 짧은 애니메이션을 보여 줍니다.
 // 밤·노을(하늘 모드)에는 가동 중인 건물만 창문 불이 켜지고 바닥에 불빛이 번집니다 (nightLights.js).
 // 완성된 데이터홀을 선택하면 지붕을 걷어 낸 단면으로 바뀌고 추정 GPU 랙이 줄지어 솟아오릅니다 (HallInterior).
-// 실제 모양 3D 모형(GLB)이 있는 건물(block.model — 차일드레스 Horizon 1~4)은 상자 대신 그 모형으로 그립니다 (HorizonHall).
+// 실제 모양 3D 모형(GLB)이 있는 건물(block.model — 차일드레스 Horizon)은 상자 대신 그 모형으로 그립니다 (HorizonHall).
 // =============================================================
 import { Component, Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
@@ -116,7 +116,7 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
       {photoSheds && <Mining w={w} d={d} h={h} appearance={appearance} status={status} nightMaterial={windowMat}/>}
       {!photoSheds && live && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} spinning nightMaterial={windowMat} racks={open ? racks : 0} />}
       {mode === 'commissioning' && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} beacon nightMaterial={windowMat} racks={open ? racks : 0} />}
-      {mode === 'under_construction' && <Works w={w} d={d} h={h} stages={stages} />}
+      {mode === 'under_construction' && <Works w={w} d={d} h={h} stages={stages} model={block.model} />}
       {assets && mode === 'planned' && <assets.Survey/>}
       {mode === 'planned' && <GhostFootprint w={w} d={d} h={kind === 'lot' ? 0.05 : h} solidish={kind !== 'lot'} quiet={appearance?.quietLots} />}
       {!photoSheds && mode === 'decommissioning' && <MinerHall w={w} d={d} h={h} nightMaterial={windowMat} />}

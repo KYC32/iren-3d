@@ -9,7 +9,7 @@ import { shape, worksTop } from './Buildings.jsx'
 export const equipment = { loader:loader(), cone:cone(), container:container() }
 const mast = craneMast(), jib = craneJib(), block = hook()
 
-// under: the works below ({h, stages}). Given → compact crane sized to clear them; omitted → full-size crane.
+// under: the works below ({h, stages, model}). Given → compact crane sized to clear them; omitted → full-size crane.
 export function Crane({x,z,seed,under}) {
   const upper = useRef(), trolley = useRef(), cable = useRef(), weight = useRef()
   const reduced = useReducedMotion()
@@ -22,7 +22,7 @@ export function Crane({x,z,seed,under}) {
     weight.current.position.y = -drop
   })
   const scale = under ? CRANE_SCALE : 1
-  const tall = under ? compactMast(worksTop(under.h,under.stages))/scale : mastHeight
+  const tall = under ? compactMast(worksTop(under.h,under.stages,under.model))/scale : mastHeight
   const tower = under ? shape('mast-'+tall.toFixed(2),()=>craneMast(tall,muted)) : mast
   const arm = under ? shape('jib-muted',()=>craneJib(muted)) : jib
   const aviation = nightMaterials().aviation

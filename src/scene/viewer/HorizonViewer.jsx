@@ -142,7 +142,7 @@ function Lights() {
 // ---------- 모형 + 카메라 ----------
 function ViewerScene({ view, roof, labels, reduced, en, onPick, onReady }) {
   const model = use(loadHorizonModel())
-  const parts = useMemo(() => cloneParts(model, { pickable: true }), [model])
+  const parts = useMemo(() => cloneParts(model), [model])
   const controls = useRef()
   const first = useRef(true)
   const aspect = useThree(s=>s.size.width / s.size.height)

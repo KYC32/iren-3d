@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three'
+import { Euler, Matrix4, PerspectiveCamera, Quaternion, Triangle, Vector3 } from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { prepare, cloneParts, makeRacks } from '../buildings/horizonModel.js'
+import { prepare, cloneParts, interiorParts, makeRacks } from '../buildings/horizonModel.js'
+import { design } from './horizonDesign.js'
 import { horizonCamera, sections } from '../viewer/horizonCamera.js'
 
 const buffer=gunzipSync(readFileSync(new URL('../../../public/models/horizon-hall.glb.gz',import.meta.url)))
@@ -14,7 +15,7 @@ const model=prepare(gltf.scene)
 
 describe('Horizon 3D 데이터 연결',()=>{
   it('원본 GLB의 설비 정보, 선택 식별자와 흐름 경로를 유지한다',()=>{
-    const detail=cloneParts(model,{pickable:true})
+    const detail=cloneParts(model)
     expect(detail.status).toHaveLength(2)
     expect(Object.keys(model.flows)).toEqual(['power','supply','return'])
     expect(model.building).toMatchObject({w:56,d:24,cx:0,cz:-32})
@@ -30,18 +31,25 @@ describe('Horizon 3D 데이터 연결',()=>{
     }
   })
 
-  it('캠퍼스 병합 전후 설비 색이 같고 상태색 변경은 해당 홀에 한정된다',()=>{
-    const a=cloneParts(model), b=cloneParts(model)
-    const combined=a.always[0].children[0].geometry.attributes.color
-    const expected=model.parts.always.map(p=>p.geometry.attributes.color)
-    expect(combined.count).toBe(expected.reduce((sum,c)=>sum+c.count,0))
+  it('캠퍼스용 속 설비는 상태 띠를 빼고 원본 색 그대로 합친다',()=>{
+    const parts=model.parts.open.filter(p=>p.userData.part!=='status'&&p.geometry)
+    const colors=[]
+    interiorParts(model).traverse(o=>{
+      if(!o.isMesh) return
+      expect(o.material.name).not.toBe('HZ_status')
+      colors.push(o.geometry.attributes.color)
+    })
+    expect(colors).toHaveLength(1)
+    expect(colors[0].count).toBe(parts.reduce((sum,p)=>sum+p.geometry.attributes.color.count,0))
     let offset=0
-    for(const c of expected) {
-      expect(combined.getX(offset)).toBe(c.getX(0))
-      expect(combined.getY(offset)).toBe(c.getY(0))
-      expect(combined.getZ(offset)).toBe(c.getZ(0))
+    for(const {geometry:{attributes:{color:c}}} of parts) {
+      for(const get of ['getX','getY','getZ']) expect(colors[0][get](offset)).toBe(c[get](0))
       offset+=c.count
     }
+  })
+
+  it('상태색 변경은 해당 홀에 한정된다',()=>{
+    const a=cloneParts(model), b=cloneParts(model)
     a.status[0].color.set(0x123456)
     expect(b.status[0].color.getHex()).not.toBe(0x123456)
   })
@@ -57,6 +65,45 @@ describe('Horizon 3D 데이터 연결',()=>{
       expect(v.distanceTo(new Vector3(x,y,z))).toBeLessThan(.00001)
     }
     expect(model.rackHi[0].geometry.index.count).toBeGreaterThan(model.rackLo[0].geometry.index.count)
+  })
+})
+
+describe('캠퍼스 외형',()=>{
+  const {yard,closed,open,windows,strip,stripOpen,works,interior,flows,top}=design
+  const phases=['footings','frame','closed','electrical','cooling','delivery']
+  const shapes={yard,closed,open,windows,strip,stripOpen,...Object.fromEntries(phases.map(p=>[p,works(p)]))}
+  it.each(Object.entries(shapes))('%s: 삼각형이 유효하고 옆 칸과 도로 쪽으로 넘어가지 않는다',(_,g)=>{
+    const {position,normal,color}=g.attributes, {min,max}=g.boundingBox
+    expect([position,normal,color].every(a=>a.count===position.count&&a.array.every(Number.isFinite))).toBe(true)
+    const tri=new Triangle()
+    let least=Infinity
+    for(let i=0;i<g.index.count;i+=3){
+      tri.setFromAttributeAndIndices(position,...[0,1,2].map(j=>g.index.getX(i+j)))
+      least=Math.min(least,tri.getArea())
+    }
+    expect(least).toBeGreaterThan(0)
+    expect(Math.max(-min.x,max.x)).toBeLessThan(2.2)
+    expect(Math.max(-min.z,max.z)).toBeLessThan(3.3)
+    expect(min.y).toBeGreaterThanOrEqual(-.001)
+  })
+  it('외벽이 선 공사 모형과 완공 외형의 높이가 이어진다',()=>{
+    for(const p of ['closed','delivery']) expect(Math.abs(shapes[p].boundingBox.max.y-top)).toBeLessThan(.6)
+    expect(Math.max(closed.boundingBox.max.y,yard.boundingBox.max.y)-top).toBeLessThan(.35)
+  })
+  it('랙 348대가 낮은 앞벽 안쪽에 서고 흐름 선이 칸 안에 머문다',()=>{
+    const spots=interior.spots??model.slots
+    expect(spots).toHaveLength(348)
+    const m=new Matrix4().compose(new Vector3(...interior.position),new Quaternion().setFromEuler(new Euler(...interior.rotation)),new Vector3(...interior.scale))
+    const v=new Vector3(), {min,max}=open.boundingBox
+    for(const [x,y,z] of spots){
+      v.set(x,y,z).applyMatrix4(m)
+      expect(v.x).toBeGreaterThan(min.x); expect(v.x).toBeLessThan(max.x)
+      expect(v.z).toBeGreaterThan(min.z); expect(v.z).toBeLessThan(max.z)
+    }
+    for(const line of Object.values(flows).flat()) for(const [x,,z] of line){
+      expect(Math.abs(x)).toBeLessThan(2.05)
+      expect(Math.abs(z)).toBeLessThan(3.05)
+    }
   })
 })
 

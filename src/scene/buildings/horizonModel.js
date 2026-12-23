@@ -1,8 +1,8 @@
 // =============================================================
 // horizonModel.js — Horizon 홀 3D 모형(GLB)을 받아 쓰기 좋게 정리
 // -------------------------------------------------------------
-// 캠퍼스 화면(HorizonHall)과 확대 보기 창(viewer/HorizonViewer)이 같이 씀 → 모형은 한 번만 받음
-// 외형과 설비는 childress/horizon.js, childress/racks.js에서 제작합니다.
+// 확대 보기 창(viewer/HorizonViewer)은 모형 전체를, 캠퍼스 화면(HorizonHall)은 속 설비와 랙만 씀 → 모형은 한 번만 받음
+// 캠퍼스 외형은 childress/horizonDesign.js, 모형의 외형과 설비는 childress/horizon.js, childress/racks.js에서 제작합니다.
 // 위치·계통·부품 설명과 상태 띠의 원본 설계도: scripts/blender/horizon-hall.py → public/models/horizon-hall.glb.gz (meshopt GLB 를 gzip 으로 한 번 더)
 // 지연 로딩되는 두 화면에서만 import → GLTFLoader·meshopt 해제기와 함께 따로 떨어진 묶음이 됨 (첫 화면 예산과 무관)
 // =============================================================
@@ -12,7 +12,7 @@ import { horizonRack } from '../childress/racks.js'
 import { readJson } from '../horizonHall.js'
 import { loadPackedGlb } from './packedGlb.js'   // gzip GLB 받기·풀기·읽기 (캠퍼스 소품과 공용)
 import { withYard } from '../yardLight.js'
-import { mergeObjects, MERGE_ON } from '../mergeStatic.js' // 움직이지 않는 부품을 겉모습별로 합쳐 그리기 호출을 줄임
+import { mergeObjects } from '../mergeStatic.js' // 움직이지 않는 부품을 겉모습별로 합쳐 그리기 호출을 줄임
 
 const MODEL_URL = '/models/horizon-hall.glb.gz'
 const noHit = () => null   // 마우스 판정에서 뺌
@@ -61,18 +61,6 @@ export function prepare(scene) {
   }
 }
 
-// 캠퍼스용 합친 부품: 묶음(always·closed·open)마다 부품 수십 개를 메시 몇 개로 (모형 한 번에 한 번만 만듦)
-//   닫힌 Horizon 1동이 메시 39개 → 3개 (부품마다 하나씩이던 그리기 호출 + 그림자 호출이 줄어듦)
-//   상태색 띠(HZ_status)는 건물마다 색을 바꿔야 해서 따로 남음 (mergeStatic.js 의 규칙)
-function mergedParts(model) {
-  model.merged ??= {
-    always: [mergeObjects(model.parts.always, model.root)],
-    closed: [mergeObjects(model.parts.closed, model.root)],
-    open: [mergeObjects(model.parts.open, model.root)],
-  }
-  return model.merged
-}
-
 // 캠퍼스에서는 밤 마당 조명을 받는 재질을 씀 (확대 창은 원래 재질 그대로 — 좌표 단위가 달라 엉뚱한 곳이 밝아짐)
 const yardCopies = new WeakMap()
 function yardCopy(material) {
@@ -80,26 +68,35 @@ function yardCopy(material) {
   return yardCopies.get(material)
 }
 
-// 이 화면만의 사본: 기하·재질은 같이 쓰고, 상태색 띠 재질만 따로 (색을 바꾸려고)
-//   pickable = false (캠퍼스): 합친 부품을 씀 + 삼각형 수만 개를 마우스 판정에서 뺌
-//   pickable = true (확대 창): 부품을 눌러 고를 수 있게 원래 부품을 그대로 둠
-export function cloneParts(model, { pickable = false } = {}) {
-  const source = pickable || !MERGE_ON ? model.parts : mergedParts(model)
+// 확대 창의 사본: 기하·재질은 같이 쓰고, 상태색 띠 재질만 따로 (색을 바꾸려고). 부품을 눌러 고를 수 있게 하나씩 그대로 둠
+export function cloneParts(model) {
   const status = []
   const copy = (list) => list.map((part) => {
     const c = part.clone(true)
     c.traverse((o) => {
       if (!o.isMesh) return
-      if (!pickable) o.raycast = noHit
       o.castShadow = o.receiveShadow = true
       if (o.material?.name === 'HZ_status') {
         o.material = o.material.clone()
         status.push(o.material)
-      } else if (!pickable && o.material?.isMeshStandardMaterial) o.material = yardCopy(o.material)
+      }
     })
     return c
   })
-  return { always: copy(source.always), closed: copy(source.closed), open: copy(source.open), status }
+  return { always: copy(model.parts.always), closed: copy(model.parts.closed), open: copy(model.parts.open), status }
+}
+
+// 캠퍼스용 속 설비(전기실·CDU·천장 배관) 한 벌. 벽의 상태색 띠는 캠퍼스 외형이 따로 그린다
+export function interiorParts(model) {
+  model.interior ??= mergeObjects(model.parts.open.filter((o) => o.userData.part !== 'status'), model.root)
+  const c = model.interior.clone(true)
+  c.traverse((o) => {
+    if (!o.isMesh) return
+    o.raycast = noHit
+    o.castShadow = o.receiveShadow = true
+    o.material = yardCopy(o.material)
+  })
+  return c
 }
 
 // 랙 자리 하나의 행렬 (위치 + 세로축 회전)
@@ -121,12 +118,12 @@ export function makeInstanced(templates, capacity, { pickable = false } = {}) {
   })
 }
 
-// 캠퍼스용: 멀리용 틀을 모든 자리에 찍음
-export function makeRacks(model) {
-  const meshes = makeInstanced(model.rackLo, model.slots.length)
+// 캠퍼스용: 멀리용 틀을 모든 자리에 찍음 (slots 를 주면 그 자리에)
+export function makeRacks(model, slots = model.slots) {
+  const meshes = makeInstanced(model.rackLo, slots.length)
   meshes.forEach((inst) => { inst.material = yardCopy(inst.material) })
   const m = new Matrix4()
-  model.slots.forEach((slot, i) => {
+  slots.forEach((slot, i) => {
     slotMatrix(slot, m)
     meshes.forEach((inst) => inst.setMatrixAt(i, m))
   })

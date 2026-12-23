@@ -73,9 +73,7 @@ export function powerRoutes(wires, sub, targets) {
     }
     const edge = b.x-b.w/2
     points.push([edge-.28,laneY,z],[edge-.175,.18,z])
-    // Horizon's yard transformers sit between the hall and the coolers.
-    if (b.model==='horizon-hall') points.push([edge+.21,.18,z],[edge+.29,.25,z])
-    else points.push([edge+.15,.18,z])
+    points.push([edge+.15,.18,z])
     const tap = run(points,atRow+x-spine)
     tap.buildingId = b.buildingId
     runs.push(tap)

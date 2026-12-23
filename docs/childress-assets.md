@@ -69,14 +69,14 @@
 | 번호 | 모형 파일 | 화면 연결 |
 | --- | --- | --- |
 | 01–05 | `plants.js`, `cattle.js` | `Pasture.jsx`, `Model.jsx`, `vegetationLod.js` |
-| 06–10 | `halls.js`, `horizon.js`, `racks.js`, `industrial.js` | `Buildings.jsx`, `../buildings/horizonModel.js`, `../viewer/HorizonViewer.jsx` |
+| 06–10 | `halls.js`, `horizon.js`, `horizonDesign.js`, `racks.js`, `industrial.js` | `Buildings.jsx`, `../buildings/horizonModel.js`, `../viewer/HorizonViewer.jsx` |
 | 11–14 | `construction.js` | `Buildings.jsx`, `../buildings/Block.jsx` |
 | 15–18 | `equipment.js` | `Machinery.jsx`, `../buildings/CampusProps.jsx` |
 | 19–20 | `electric.js`, `powerRoutes.js` | `Utility.jsx`, `Current.jsx`, `../buildings/GridConnection.jsx` |
 | 21–25 | `grounds.js` | `Grounds.jsx`, `../buildings/CampusLandscape.jsx` |
 | 26 | `../vehicles.js`, `dockRoute.js` | `../buildings/Infrastructure.jsx` |
 
-Horizon의 설비 설명·상태 띠·랙 자리·흐름 경로는 기존 `public/models/horizon-hall.glb.gz`에서 읽는다. 캠퍼스와 내부 확대 화면이 같은 외형을 공유한다. 공식 사진은 저장소의 `public/media/iren/childress-*.avif`를 참고했다.
+Horizon의 설비 설명·상태 띠·랙 자리·흐름 경로는 기존 `public/models/horizon-hall.glb.gz`에서 읽는다. 내부 확대 화면은 이 모형 전체를 보여 준다. 캠퍼스 화면의 외형은 `horizonDesign.js`가 만들고, 건물을 고르면 같은 모형의 랙과 설비를 보여 준다. 공식 사진은 저장소의 `public/media/iren/childress-*.avif`를 참고했다.
 
 ## 2026-12-13 검수
 
