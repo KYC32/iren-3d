@@ -47,6 +47,7 @@ export function prepare(scene) {
     list.push(mesh)
   }
   return {
+    root,                                       // 부품 좌표의 기준 틀 (scripts/wasmcmp 의 합치기 비교가 씀)
     info: root.userData,                        // 근거 요약 (note_ko/en), 부지·건물 크기
     lot: readJson(root.userData.lot_m, [60, 90]),
     parts,
