@@ -17,7 +17,7 @@ import { latLngToVec3, spreadPins, labelRanks, pinHeight, fmtMw } from '../scene
 import { layoutCampus, campusStateAt } from '../scene/layoutCampus.js'
 import { styleOf, PENDING_COLOR } from '../data/statusStyle.js'
 import { RECORD } from './recordMode.js'
-import { DURATION, buildCards, ogCard, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
+import { DURATION, buildCards, OG_CARD, OG_VIEW, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
 import { drawPill, drawCards, drawFade, drawRanking } from './overlay.js'
 import { toMonth, monthLabel, companyRanking } from '../data/timeline.js'
 import { energizeLabel, unallocatedText } from '../data/format.js'
@@ -50,9 +50,8 @@ export default function RecordDirector() {
     const t = useAppStore.getState().dictionary
     const aspect = W / H
     const baseAlt = globeBaseAlt(aspect)
-    // 자막·링크 미리보기 문구는 자료에서 한 번 계산 (원본·기준일 기준이라 녹화 중 날짜가 흘러도 같음)
+    // 자막 숫자는 자료에서 한 번 계산 (원본·기준일 기준이라 녹화 중 날짜가 흘러도 같음)
     const cards = buildCards(useAppStore.getState().data, lang)
-    const og = ogCard(useAppStore.getState().data, lang)
     // 사이트 목록은 날짜에 따라 달라지므로 매 프레임 스토어에서 지금 값을 읽음
     const cur = () => {
       const sites = useAppStore.getState().data.sites
@@ -117,7 +116,7 @@ export default function RecordDirector() {
         const site = cur().byId[shot.site]
         const L = layoutOf(site)
         const o = shot.orbit
-        const R = L.side * 2.3 * lerp(o.dist0, o.dist1, e) * (aspect < 1 ? 1.45 : 1)
+        const R = L.side * 2.3 * lerp(o.dist0, o.dist1, e) * (aspect < 1 ? 1.45 : format === 'og' ? OG_VIEW.dist : 1)
         // 가로 영상은 부지 중심, 세로 영상은 실제 건물 중심을 바라봄 (좁은 화면에 빈 부지보다 건물을)
         const target = aspect < 1 ? focusOf(site) : new Vector3()
         const az = lerp(o.az0, o.az1, e)
@@ -132,6 +131,7 @@ export default function RecordDirector() {
       // 세로 영상의 캠퍼스 장면: 자막(화면 62% 높이) 위쪽에 캠퍼스가 오도록 화면 프레임을 아래로 12% 밀기
       const fw = gl.domElement.width, fh = gl.domElement.height
       if (aspect < 1 && shot.type === 'site') camera.setViewOffset(fw, fh, 0, fh * 0.12, fw, fh)
+      else if (format === 'og' && shot.type === 'site') camera.setViewOffset(fw, fh, -fw * OG_VIEW.x, -fh * OG_VIEW.y, fw, fh)
       else if (camera.view?.enabled) camera.clearViewOffset()
       camera.updateMatrixWorld()
     }
@@ -226,14 +226,14 @@ export default function RecordDirector() {
         advance(time) // R3F 시계 = time 초, useFrame 실행 + 렌더
         o.clearRect(0, 0, W, H)
         o.drawImage(gl.domElement, 0, 0, W, H) // 2배 크기 3D 그림을 줄여서 옮김
-        drawLabels(o, shot, time)
+        if (format !== 'og') drawLabels(o, shot, time) // 링크 미리보기는 자료가 바뀌어도 남는 그림 → 건물·상태 라벨을 찍지 않음
         if (shot.ranking) {
           const st = useAppStore.getState()
           const rows = companyRanking(st.data.raw, st.month)
           const byIdC = Object.fromEntries(st.data.companies.map((c) => [c.id, c]))
           drawRanking(o, rows, byIdC, W, H, { lang, dateLabel: monthLabel(st.month, lang) })
         }
-        drawCards(o, time, W, H, format, cards, og)
+        drawCards(o, time, W, H, format, cards, OG_CARD[lang])
         drawFade(o, W, H, fadeAt(time))
         const blob = await new Promise((r) => out.toBlob(r, 'image/png'))
         await fetch(`/frame?fmt=${format}&i=${only != null ? `preview-${(f / FPS).toFixed(1)}` : f}`, { method: 'POST', body: blob })

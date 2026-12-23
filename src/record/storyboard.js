@@ -85,13 +85,14 @@ export function buildCards(data, lang = 'ko') {
   ]
 }
 
-// 링크 미리보기(public/og.jpg) 카드 문구 — 사이트 수도 자료에서 (예전엔 '9개 사이트' 고정)
-export function ogCard(data, lang = 'ko') {
-  const { sites } = cardFacts(data)
-  return lang === 'ko'
-    ? { title: 'IREN 데이터센터 3D 현황판', sub: `가동·건설·계획 ${sites}개 사이트 · 2024~2028 타임라인 · 고객 계약`, url: 'iren-3d.vercel.app' }
-    : { title: 'IREN Data Center 3D Map', sub: `${sites} sites: operating, building, planned · 2024–2028 timeline · contracts`, url: 'iren-3d.vercel.app' }
+// 링크 미리보기(public/og.jpg) 카드 문구 — 그림은 자료가 바뀌어도 그대로 남으므로 숫자·날짜·상태를 적지 않음
+//   (예전 그림의 '10개 사이트'·'2024~2028'·'70 MW' 라벨은 사이트가 바뀐 뒤에도 남아 있었음). 이름과 설명은 index.html 의 og:title 과 같게
+export const OG_CARD = {
+  ko: { title: 'IREN Research', sub: '3D 캠퍼스와 매출 분석', note: '사업 구성도 · 실제 배치와 다름' },
+  en: { title: 'IREN Research', sub: '3D campuses and revenue', note: 'Illustrative layout' },
 }
+// 링크 미리보기의 구도: 작은 크기로 봐도 건물이 보이게 영상보다 다가가고, 왼쪽 위 카드를 피해 캠퍼스를 오른쪽 아래로 밈 (화면 폭·높이 비율)
+export const OG_VIEW = { dist: 0.72, x: 0.09, y: 0.07 }
 
 // 내레이션(읽을 문장) — scripts/narrate/narrate.mjs 가 Qwen3-TTS 'Sohee' 목소리로 만들어 영상에 입힘
 //   자막 조각을 그대로 읽으면 어색해서 말로 읽기 좋게 따로 씀. 사실은 그 시간대 자막과 같아야 함
