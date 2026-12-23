@@ -45,3 +45,11 @@ export function campusStatus(site, month, labels, ko) {
   }
   return { groups, scale: parts.join(' · ') }
 }
+
+// 기가와트급 부지의 크기를 이미 지은 차일드레스에 견줌: 같은 날짜의 확보 전력끼리 나눈 값 (1 GW 미만이면 적지 않음)
+export function powerVersus(site, sites, ko) {
+  const base = sites.find((s) => s.id === 'childress')
+  if (site === base || !(site.grid_mw >= 1000) || !(base?.grid_mw > 0)) return ''
+  const times = (site.grid_mw / base.grid_mw).toFixed(1)
+  return ko ? `차일드레스의 약 ${times}배` : `~${times}x Childress`
+}

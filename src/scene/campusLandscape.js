@@ -174,7 +174,7 @@ export function outerPlants(side, roadZ, powerZ, profile) {
     const r = side * (1.1 + random() ** 1.6 * 1.7), a = random() * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r
     if (Math.abs(z - roadZ) < 4 || (x < 0 && Math.abs(z - powerZ) < 2.5)) continue // 도로와 송전선 아래는 비움
     const type = i % 9 === 0 ? 0 : 1, scale = type === 0 ? .7 + random() * .7 : .3 + random() * .5
-    plants.push({ type, species: type === 0 && profile.mesquite ? 'mesquite' : null, x, z, y: terrainHeight(x, z, side, profile.relief), scale,
+    plants.push({ type, species: type !== 0 ? null : profile.mesquite ? 'mesquite' : 'broadleaf', x, z, y: terrainHeight(x, z, side, profile.relief), scale,
       angle: random() * Math.PI * 2, color: profile.foliage[Math.floor(random() * profile.foliage.length)] })
   }
   return plants
