@@ -36,7 +36,7 @@ function crown({palette,bark,height,radius,depth},coarse) {
 
 const species={
   spruce,
-  maple:{palette:[0xb25534,0xcd7237,0xe0a24b],bark:0x725544,height:2.45,radius:1.02,depth:.91},
+  maple:{palette:[0x877757,0x96875d,0xa39a68],bark:0x725544,height:2.45,radius:1.02,depth:.91},
   aspen:{palette:[0x5f825a,0x819762,0x91ad70],bark:0xccc4aa,height:2.51,radius:.78,depth:1.09},
   eucalyptus:{palette:[0x627d68,0x899876,0x9ba987],bark:0xc6b59c,height:2.67,radius:1.1,depth:.52},
   oak:{palette:[0x546e48,0x718057,0x898f5d],bark:0x614b39,height:1.72,radius:1.36,depth:.71},
