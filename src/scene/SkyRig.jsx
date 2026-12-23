@@ -14,6 +14,7 @@ import { Color } from 'three'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { skyTarget } from './sun.js'
 import { SKY, updateNightMaterials } from './nightLights.js'
+import { yard } from './yardLight.js'
 import { useReducedMotion } from './useReducedMotion.js'
 import { shadowMapSize } from './shadowQuality.js'
 
@@ -27,7 +28,11 @@ const PAL = {
   bg: [null, '#f4cdb4', '#202e3c'],                                  // 배경: 낮은 부지별 색(prop)
 }
 const C = (hex) => new Color(hex)
-const palColors = Object.fromEntries(Object.entries(PAL).filter(([k]) => !k.endsWith('I')).map(([k, v]) => [k, v.map((x) => x && C(x))]))
+// 부지별 밤 값(campusAppearance 의 night)이 있으면 그 칸만 바꾼 팔레트를 만듦
+function palette(night) {
+  const pal = Object.fromEntries(Object.entries(PAL).map(([k, [d, g, n]]) => [k, [d, g, night?.[k] ?? n]]))
+  return { pal, colors: Object.fromEntries(Object.entries(pal).filter(([k]) => !k.endsWith('I')).map(([k, v]) => [k, v.map((x) => x && C(x))])) }
+}
 const tmp = new Color()
 
 // 낮→노을→밤 섞기: 숫자
@@ -39,7 +44,8 @@ function mixColor(out, [d, g, n], golden, night) {
 }
 
 // lat·lng: 캠퍼스가 아닌 화면(본사)에서 해 위치를 계산할 좌표 — 없으면 고른 캠퍼스 좌표
-export default function SkyRig({ side, background, shadowSpan, record = false, lat: latAt, lng: lngAt }) {
+export default function SkyRig({ side, background, shadowSpan, record = false, night, lat: latAt, lng: lngAt }) {
+  const { pal, colors } = useMemo(() => palette(night), [night])
   const mode = useAppStore((s) => (record ? 'day' : s.skyMode)) // 영상 녹화는 항상 낮 (결과가 매번 같도록)
   const month = useAppStore((s) => s.month)
   const site = useAppStore(selectSelectedSite)
@@ -56,7 +62,7 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
   useEffect(() => { live.current = { at: -Infinity, target: null } }, [mode, lat, lng])
 
   // 캠퍼스를 떠날 때 하늘 값을 낮으로 되돌림 (다른 화면에 밤 재질이 남지 않게)
-  useEffect(() => () => { SKY.night = SKY.golden = SKY.lights = 0; SKY.bg = null; updateNightMaterials(0, true) }, [])
+  useEffect(() => () => { SKY.night = SKY.golden = SKY.lights = 0; SKY.bg = null; yard.yardGain.value = 0; updateNightMaterials(0, true) }, [])
 
   // priority −1: 다른 useFrame(건물 창문 등)보다 먼저 실행 → 같은 프레임에 같은 하늘 값을 읽음
   useFrame(({ clock }, dt) => {
@@ -78,24 +84,25 @@ export default function SkyRig({ side, background, shadowSpan, record = false, l
     SKY.night = c.night
     SKY.golden = c.golden
     SKY.lights = Math.min(1, c.night + 0.45 * c.golden) // 노을부터 창문 불이 켜지기 시작
-    updateNightMaterials(clock.elapsedTime, steady)
+    updateNightMaterials(clock.elapsedTime, steady, night?.lights)
+    yard.yardGain.value = SKY.lights * (night?.lights.yard ?? 0)
 
     const g = c.golden, n = c.night
     if (key.current) {
       const D = side * 1.8 // 빛을 캠퍼스 중심에서 이만큼 떨어진 곳에 둠 (방향만 의미 있음)
       key.current.position.set((c.dir[0] / len) * D, (c.dir[1] / len) * D, (c.dir[2] / len) * D)
-      mixColor(key.current.color, palColors.key, g, n)
-      key.current.intensity = mix3(PAL.keyI, g, n)
+      mixColor(key.current.color, colors.key, g, n)
+      key.current.intensity = mix3(pal.keyI, g, n)
     }
-    if (amb.current) { mixColor(amb.current.color, palColors.amb, g, n); amb.current.intensity = mix3(PAL.ambI, g, n) }
+    if (amb.current) { mixColor(amb.current.color, colors.amb, g, n); amb.current.intensity = mix3(pal.ambI, g, n) }
     if (hemi.current) {
-      mixColor(hemi.current.color, palColors.sky, g, n)
-      mixColor(hemi.current.groundColor, palColors.ground, g, n)
-      hemi.current.intensity = mix3(PAL.hemiI, g, n)
+      mixColor(hemi.current.color, colors.sky, g, n)
+      mixColor(hemi.current.groundColor, colors.ground, g, n)
+      hemi.current.intensity = mix3(pal.hemiI, g, n)
     }
-    if (fill.current) { mixColor(fill.current.color, palColors.fill, g, n); fill.current.intensity = mix3(PAL.fillI, g, n) }
+    if (fill.current) { mixColor(fill.current.color, colors.fill, g, n); fill.current.intensity = mix3(pal.fillI, g, n) }
     // 배경·안개: 부지별 낮 색 → 노을(살구색, 65%) → 밤(남색)
-    tmp.copy(dayBg).lerp(palColors.bg[1], g * 0.65).lerp(palColors.bg[2], n)
+    tmp.copy(dayBg).lerp(colors.bg[1], g * 0.65).lerp(colors.bg[2], n)
     if (scene.background?.isColor) scene.background.copy(tmp)
     if (scene.fog) scene.fog.color.copy(tmp)
     SKY.bg = tmp

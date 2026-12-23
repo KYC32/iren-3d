@@ -146,6 +146,7 @@
     background:linear-gradient(var(--caption-sky,#f0f0eaf2),var(--caption-sky,#f0f0eaf2) calc(100% - 47px),transparent);
   }
   .edition.sky-dark .campus-head { --caption-sky:#1d2d3dd9 }
+  .edition.sky-dark .campus-head[data-site=childress] { --caption-sky:#0f1a29d9 }
   .edition .campus-picker h1 { font-size:28px }
   .edition .campus-picker p { font-size:12px; margin-top:0 }
   .edition .campus-head .annual-link { font-size:11px; gap:6px; margin-top:0 }

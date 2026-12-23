@@ -1,8 +1,11 @@
-import { useMemo, useEffect, memo, lazy, Suspense } from 'react'
+import { useMemo, useEffect, useRef, memo, lazy, Suspense } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { Instances, Instance } from '@react-three/drei'
 import { DataTexture, RepeatWrapping, LinearMipmapLinearFilter, BufferGeometry, PlaneGeometry, Float32BufferAttribute, Color } from 'three'
 import { REAL_TERRAIN_MARGIN, contourSegments, landscapePlants, terrainHeight } from '../campusLandscape.js'
 import { landFade, roadStrip } from '../campusTerrain.js'
+import { campusAppearance } from '../campusAppearance.js'
+import { dimAtNight } from '../nightLights.js'
 import { thinPlants, vegetationKeep } from '../vegetationQuality.js'
 // Only needed for the low-detail fallback when the shared kit fails.
 const TexasVegetation = lazy(() => import('./TexasVegetation.jsx'))
@@ -65,8 +68,16 @@ function LandscapeGround({ side, profile }) {
   return <mesh geometry={geometry} receiveShadow userData={{ aoReceiver: true }}><meshStandardMaterial map={grain} bumpMap={grain} bumpScale={.035} vertexColors transparent depthWrite={false} roughness={1}/></mesh>
 }
 
+// 등고선·차선은 빛을 받지 않는 재질이라 밤에 스스로 빛나 보임 → 어두워질수록 색을 낮춤
+function useNightDim(level) {
+  const material = useRef()
+  useFrame(() => dimAtNight(material.current, level))
+  return material
+}
+
 // 실측 등고선: 부지 밖 땅 위에 얇은 선으로 그림. 가장자리로 갈수록 땅처럼 사라짐
-function Contours({ side, profile }) {
+function Contours({ side, profile, dim }) {
+  const material = useNightDim(dim)
   const geometry = useMemo(() => {
     const points = [], colors = []
     const line = new Color('#6a5c44')
@@ -87,7 +98,7 @@ function Contours({ side, profile }) {
     return geo
   }, [side, profile])
   useEffect(() => () => geometry.dispose(), [geometry])
-  return <lineSegments geometry={geometry}><lineBasicMaterial vertexColors transparent depthWrite={false}/></lineSegments>
+  return <lineSegments geometry={geometry}><lineBasicMaterial ref={material} vertexColors transparent depthWrite={false}/></lineSegments>
 }
 
 // 점 4개(왼뒤·오른뒤·오른앞·왼앞)로 이루어진 네모들을 삼각형 2개씩으로 묶은 도형을 만듦
@@ -102,7 +113,8 @@ function quadGeometry(points, colors) {
 }
 
 // 실측 지형 부지의 도로: 부지 밖으로 이어져 땅을 타고 오르내리다 가장자리에서 사라짐
-function TerrainRoad({ side, road, profile, highway, bay }) {
+function TerrainRoad({ side, road, profile, highway, bay, dim }) {
+  const material = useNightDim(dim)
   const { surface, dashes } = useMemo(() => {
     const strip = roadStrip(side, road.z, road.depth, profile.relief)
     if (highway) {
@@ -128,8 +140,13 @@ function TerrainRoad({ side, road, profile, highway, bay }) {
   // aoReceiver: 틈새 그늘이 도로 밑의 부지 턱을 보고 도로 위에 어두운 띠를 그리지 않게 함
   return <group name="terrain-road">
     <mesh geometry={surface} receiveShadow renderOrder={1} userData={{ aoReceiver: true }}><meshStandardMaterial vertexColors transparent depthWrite={false} roughness={1}/></mesh>
-    <mesh geometry={dashes} renderOrder={2}><meshBasicMaterial vertexColors transparent depthWrite={false}/></mesh>
+    <mesh geometry={dashes} renderOrder={2}><meshBasicMaterial ref={material} vertexColors transparent depthWrite={false}/></mesh>
   </group>
+}
+
+function Verge({ position, size, color, dim }) {
+  const material = useNightDim(dim)
+  return <mesh position={position} receiveShadow><boxGeometry args={size}/><meshStandardMaterial ref={material} color={color} roughness={1}/></mesh>
 }
 
 function Vegetation({ plants, profile }) {
@@ -181,20 +198,21 @@ export default memo(CampusLandscape, sameLandscape)
 
 function CampusLandscape({ siteId, layout, profile, assets, developed }) {
   const {side, road, powerLine} = layout
+  const night = campusAppearance(siteId)?.night, dim = night?.lines
   // 터치 기기에서는 MOBILE_VEGETATION 비율만 그림(기본 1 = 모두)
   const keep = vegetationKeep(!!window.matchMedia?.('(pointer: coarse)').matches)
   const plants = useMemo(() => thinPlants(landscapePlants(siteId, side, road.z, powerLine.from[1], profile), keep), [siteId,side,road.z,powerLine.from[1],profile,keep])
   return <group name="regional-landscape">
     <LandscapeGround side={side} profile={profile}/>
-    {profile.realTerrain && <Contours side={side} profile={profile}/>}
-    <TerrainRoad highway={assets?.highway} bay={developed ? layout.receiving : null} side={side} road={road} profile={profile}/>
+    {profile.realTerrain && <Contours side={side} profile={profile} dim={dim}/>}
+    <TerrainRoad highway={assets?.highway} bay={developed ? layout.receiving : null} side={side} road={road} profile={profile} dim={dim}/>
     {assets ? <assets.Pasture texas={assets.texas} profile={profile} plants={plants} side={side} relief={profile.relief}/> : <Suspense fallback={null}><Vegetation plants={plants} profile={profile}/></Suspense>}
     {assets?.Kangaroos && <assets.Kangaroos side={side} relief={profile.relief}/>}
     {!assets && profile.longhorns && <Suspense fallback={null}><Longhorns side={side} relief={profile.relief}/></Suspense>}
     {/* Cleared perimeter separates the facility from native vegetation. */}
     {[-1,1].map(s=><group key={s}>
-      <mesh position={[s*(side/2+.65),-.16,0]} receiveShadow><boxGeometry args={[1.3,.1,side]}/><meshStandardMaterial color={profile.ground} roughness={1}/></mesh>
-      <mesh position={[0,-.16,s*(side/2+.65)]} receiveShadow><boxGeometry args={[side+2.6,.1,1.3]}/><meshStandardMaterial color={profile.ground} roughness={1}/></mesh>
+      <Verge position={[s*(side/2+.65),-.16,0]} size={[1.3,.1,side]} color={profile.ground} dim={night?.plate}/>
+      <Verge position={[0,-.16,s*(side/2+.65)]} size={[side+2.6,.1,1.3]} color={profile.ground} dim={night?.plate}/>
     </group>)}
     {assets?.Ridges && <assets.Ridges side={side}/>}
     {assets?.WindTurbine && [-1,0,1].map((v,i)=><assets.WindTurbine key={i} position={[v*side*.47,profile.realTerrain?terrainHeight(v*side*.47,-side*.96,side,profile.relief):0,-side*.96]} scale={.85+i*.1}/>)}

@@ -7,9 +7,10 @@ import { schedule, sumAnnual, money, assumedAnnual, stages, steps, knownMonth } 
 // =============================================================
 import { logoKeyOf, BRAND_COLOR } from '../ui/logos/index.jsx'
 import { customerKey } from '../data/customerZones.js'
-import { Activity as SceneActivity, Suspense, lazy, useSyncExternalStore, useState, useCallback, useMemo, useRef } from 'react'
+import { Activity as SceneActivity, Suspense, lazy, useSyncExternalStore, useState, useCallback, useMemo, useRef, useLayoutEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { SKY } from './nightLights.js'
+import { paintYard, yardProps } from './yardLight.js'
+import { SKY, dimAtNight } from './nightLights.js'
 import { Line, RoundedBox } from '@react-three/drei'
 import { CampusLabel, CampusLabelLayout, useCampusDetail } from './CampusLabel.jsx'
 import { useAppStore, isStatusActive, EMPTY } from '../store/useAppStore.js'
@@ -162,6 +163,13 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
     isStatusActive(activeStatuses, b.status) && keepZone(b.buildingId)
   ), [S.flowTargets, activeStatuses, keepZone])
 
+  // 부지 바닥은 넓어서 달빛만 받아도 건물보다 눈에 띔 → 밤에만 색을 낮춤
+  const plate = useRef()
+  useFrame(() => dimAtNight(plate.current, appearance?.night?.plate))
+  // 밤 마당 조명 지도: 상태나 필터가 바뀔 때만 다시 그림 (흐리게 한 건물은 창문처럼 끔)
+  useLayoutEffect(() => appearance?.night && paintYard(S.blocks.filter((b) => isStatusActive(activeStatuses, b.status) && keepZone(b.buildingId)), layout.side),
+    [appearance, S.blocks, activeStatuses, keepZone, layout.side])
+
   return (
     <group name={`site-${site.id}`}>
       <CampusLabelLayout />
@@ -173,7 +181,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
       </mesh>
       {/* 부지 판 */}
       <RoundedBox args={[L.side, 0.5, L.side]} radius={0.25} position={[0, -0.25, 0]} receiveShadow>
-        <meshStandardMaterial color={landscape?.ground ?? appearance?.ground ?? '#e5e5dd'} roughness={0.95} />
+        <meshStandardMaterial ref={plate} color={landscape?.ground ?? appearance?.ground ?? '#e5e5dd'} roughness={0.95} {...(appearance?.night && yardProps)} />
       </RoundedBox>
       {/* 도로 (실측 지형 부지는 CampusLandscape 가 땅을 따라 그림) */}
       {!landscape && <mesh position={[0, 0.01, L.road.z]} receiveShadow>

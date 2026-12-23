@@ -74,7 +74,7 @@ export default function Scene({ record = false }) {
 
       {/* 조명: 캠퍼스는 하늘 모드(낮·노을·밤·지금)를 따르는 SkyRig, 지구본(영상 인트로)은 고정 조명 */}
       {campus ? (
-        <SkyRig side={campusSide} background={background} shadowSpan={shadowSpan} record={record} lat={isHq ? hq?.lat : undefined} lng={isHq ? hq?.lng : undefined} />
+        <SkyRig side={campusSide} background={background} shadowSpan={shadowSpan} record={record} night={isHq ? undefined : campusAppearance(site?.id)?.night} lat={isHq ? hq?.lat : undefined} lng={isHq ? hq?.lng : undefined} />
       ) : (
         <>
           <ambientLight intensity={1.1} />
