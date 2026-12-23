@@ -142,8 +142,15 @@ it('층 자료를 교체해도 공유 지붕과 중복 참조된 띠 재질은 �
   SKY.lights = 1
   await act(async () => { state.advance(0.016, false) })
   expect(old.emissiveIntensity).toBe(0)
+  // 본사 벽 넷은 밤에 1.15 만큼 밝아지고, 이웃 벽 하나는 본사가 먼저 보이게 그 1/4 이하로만 밝아짐
   expect(next.walls).toHaveLength(5)
-  for (const m of next.walls) expect(m.emissiveIntensity).toBeCloseTo(m.userData.glow + 1.15)
+  const own = next.walls.filter(m => m.map.source !== glass), others = next.walls.filter(m => m.map.source === glass)
+  expect([own.length, others.length]).toEqual([4, 1])
+  for (const m of own) expect(m.emissiveIntensity).toBeCloseTo(m.userData.glow + 1.15)
+  for (const m of others) {
+    expect(m.emissiveIntensity).toBeGreaterThan(0)
+    expect(m.emissiveIntensity).toBeLessThanOrEqual(1.15 / 4)
+  }
   SKY.lights = 0
   await act(async () => { state.advance(0.032, false) })
   for (const m of next.walls) expect(m.emissiveIntensity).toBe(m.userData.glow)
