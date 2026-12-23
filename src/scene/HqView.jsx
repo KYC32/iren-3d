@@ -32,7 +32,7 @@ import { SKY } from './nightLights.js'
 import { CeoTop, FloorTag, useStatementsFile } from '../ui/HqParts.jsx' // 옥상 위 CEO 카드·말풍선, 5층 표시
 import './scene.css'
 
-const NIGHT_GAIN = 1.15 // 밤 창문 밝기 (SKY.lights 1 일 때)
+const NIGHT_GAIN = 1.15 // 본사의 밤 창문 밝기 (SKY.lights 1 일 때). 이웃 빌딩은 HqCity 가 더 낮은 값을 달아 줌
 const BASE = 0.12       // 바닥 판 윗면 (빌딩·인도가 이 위에 섬 — HqCity.jsx·hqCity.js 와 같음)
 
 // 동네 자료(배치): 이미 계산했으면 바로, 아니면 받아 옴 — done = 받기 끝남(성공이든 실패든)
@@ -60,7 +60,7 @@ export default function HqView() {
   }), [L, b.floors, b.level])
   const own = useHqMaterial()
   useFrame(() => {
-    for (const m of layout.nightList) m.emissiveIntensity = (m.userData.glow ?? 0) + SKY.lights * NIGHT_GAIN
+    for (const m of layout.nightList) m.emissiveIntensity = (m.userData.glow ?? 0) + SKY.lights * (m.userData.nightGain ?? NIGHT_GAIN)
   })
 
   return (

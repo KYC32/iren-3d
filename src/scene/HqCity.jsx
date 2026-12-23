@@ -19,7 +19,7 @@ import { useHqBuildings, useHqMaterial, useHqResources } from './hqResources.js'
 import { prismGeometry, flatGeometry } from './prism.js'
 import { centroid } from './geom2d.js'
 import { PLOT } from './hqTower.js'
-import { SKY } from './nightLights.js'
+import { SKY, dimAtNight } from './nightLights.js'
 import { useAppStore } from '../store/useAppStore.js'
 import Html from './SafeHtml.jsx'
 import { regionalTree } from './childress/regionalPlants.js'
@@ -58,6 +58,14 @@ function CityContent({ layout, targets }) {
   const blds = useMemo(() => L.buildings.map(neighbor), [L])
   useHqBuildings(blds, layout)
   useGhosts(L.buildings, blds, targets)
+  // 밤에는 이웃 빌딩의 벽과 지붕을 가라앉혀 본사와 5층이 먼저 보이게 함 (창문 불빛은 neighbor 의 nightGain)
+  useFrame(() => {
+    for (const { mats: [wall, roof], plantMat } of blds) {
+      dimAtNight(wall, NIGHT_WALL)
+      dimAtNight(roof, NIGHT_ROOF)
+      dimAtNight(plantMat, NIGHT_ROOF)
+    }
+  })
   const own = useHqMaterial()
   return <>
     <mesh geometry={ground.asphalt} receiveShadow><meshStandardMaterial color={C.road} roughness={0.9} dispose={null} ref={own} /></mesh>
@@ -81,10 +89,13 @@ function CityContent({ layout, targets }) {
   </>
 }
 
+const NIGHT_GAIN = 0.2, NIGHT_WALL = 0.55, NIGHT_ROOF = 0.4 // 이웃의 밤: 창문 불빛 세기(본사는 1.15) · 벽과 지붕 색 배율
+
 // 이웃 빌딩 한 채: 창문 그림 벽 + 지붕 (+ 넓고 높은 건물은 옥상 기계실) — all = 흐리게 할 때 투명도를 바꿀 재질
 function neighbor(b, i) {
   const oy = (i * 0.37) % 1 // 빌딩마다 다른 창이 켜지게 그림 시작 위치를 비킴
   const wall = facadeMaterial(b.style, TILE_W, TILE_H, { oy })
+  wall.userData.nightGain = NIGHT_GAIN
   const roof = new MeshStandardMaterial({ color: C.roof, roughness: 0.85 })
   const plantMat = new MeshStandardMaterial({ color: '#b7bec8', roughness: 0.8 })
   const geo = prismGeometry(b.ring, b.y0, b.y1, { holes: b.holes ?? [] })
