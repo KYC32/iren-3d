@@ -310,6 +310,11 @@
 .edition .canvas-wrap:has(.render-error) { z-index:1 }
 .edition:has(.render-error) .scene-tools { display:none }
 .edition:has(.render-error) .campus-head { color:var(--text); text-shadow:none }
+/* 휴대폰 본사 화면의 출처 줄: 건물 그림 위에 겹쳐 안 읽히던 것 → 화면 너비의 페이지색 띠, 링크 이름은 줄 가운데서 끊지 않음 */
+@media(max-width:767px) {
+  .edition .disclaimer.is-short { width:100%; padding:4px 6px; background:var(--panel); text-wrap:balance }
+  .edition .disclaimer.is-short a { white-space:nowrap }
+}
 @media(max-width:1100px) and (pointer:coarse),(max-width:767px) {
   .edition .hq-bubble-foot button { min-width:44px; min-height:44px }
   .edition .hq-bubble-foot .hq-all { display:flex; justify-content:center; align-items:center }
