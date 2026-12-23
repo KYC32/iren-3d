@@ -63,7 +63,7 @@ export function CampusHead(){
       <span>{ko?'연간 환산 추정':'est. / yr'}</span></>:<><strong>{grid.caption}</strong><span>{ko?'공정 보기':'Progress'}</span></>}<ChevronRight size={14}/>
     </button>
     {status&&<p className="campus-status">
-      <span>{status.target&&<i>{status.target+' '}</i>}{status.counts.map(c=><span key={c.status+c.text}><b className="dot" aria-hidden="true" style={{background:styleOf(c.status).color}}/>{c.text+' '}</span>)}</span>
+      {status.groups.map(g=><span key={g.label}>{g.label&&<i>{g.label+' '}</i>}{g.items.map(c=><span key={c.text}><b className="dot" aria-hidden="true" style={{background:styleOf(c.status).color}}/>{c.text+' '}</span>)}</span>)}
       {status.scale&&<span>{status.scale}</span>}
     </p>}
     {mode==='revenue'&&headline.length===0&&<p className="revenue-caption">{ko?'공개 계약 미배정 · 매출 산정 보류':'No allocated contract · estimate unavailable'}</p>}

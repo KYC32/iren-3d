@@ -91,7 +91,3 @@ export function localClock(now, { tz, lng = 0 }) {
   const mins = Math.round((now.getUTCHours() * 60 + now.getUTCMinutes() + lng * 4 + 1440) % 1440)
   return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
 }
-
-// 캔버스 위 글자색이 따를 하늘: '' = 밝음(낮), 'dusk' = 노을, 'dark' = 밤
-export const toneOf = (mode, elevation) => mode === 'night' ? 'dark' : mode === 'dusk' ? 'dusk'
-  : mode !== 'live' ? '' : elevation < -4 ? 'dark' : elevation < 9 ? 'dusk' : ''

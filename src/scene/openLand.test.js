@@ -3,7 +3,6 @@ import { LAND_REACH, landAxis, landFog, roadStrip, withRealTerrain } from './cam
 import { CAMPUS_LANDSCAPES, outerPlants, terrainHeight } from './campusLandscape.js'
 import { CAMPUS_APPEARANCES } from './campusAppearance.js'
 import { layoutCampus } from './layoutCampus.js'
-import { toneOf } from './sun.js'
 import infra from '../../public/data/infra.json'
 import grid from './terrain/childress.json'
 
@@ -54,12 +53,5 @@ describe('화면 끝까지 이어지는 땅 (차일드레스)', () => {
       if (p.x < 0) expect(Math.abs(p.z - powerLine.from[1])).toBeGreaterThan(2)
     }
     expect(outerPlants(...args)).toEqual(plants)
-  })
-})
-
-describe('캔버스 위 글자색이 따르는 하늘', () => {
-  it('고른 하늘을 그대로 따르고, 지금 모드는 해 높이를 따름', () => {
-    expect(['day', 'dusk', 'night'].map((m) => toneOf(m, 90))).toEqual(['', 'dusk', 'dark'])
-    expect([40, 9, 8, -4, -5].map((e) => toneOf('live', e))).toEqual(['', '', 'dusk', 'dusk', 'dark'])
   })
 })

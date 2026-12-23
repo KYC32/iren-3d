@@ -3,7 +3,7 @@
 //   3D 배치(layoutCampus)와 제목 아래 상태 줄(ui/campusStatus)이 같은 값을 쓰게 한 곳에 둠
 //   상태 줄은 첫 화면에 바로 뜨므로 배치 코드 전체를 불러오지 않게 따로 뗌
 // =============================================================
-import { grossOf } from '../data/timeline.js'
+import { grossOf, powerAt, statusAt } from '../data/timeline.js'
 
 export const BLOCK_MW = 75        // 기본 블록 1칸 = 75MW gross (= Horizon 1동, 50MW IT)
 export const MAX_BLOCKS = 28      // 캠퍼스 블록 수 상한 (기가와트급은 블록 1칸 MW 를 키움)
@@ -35,7 +35,8 @@ const plannedOnlyOf = (site) => finalSecured(site) === 0 && site.planned?.mw > 0
 //   (그 대신 이름표에 '계획 · 계통 미확보'를 붙여 확보 전력처럼 읽히지 않게 — SiteView)
 const lotBaseOf = (site) => (plannedOnlyOf(site) ? site.planned.mw : finalSecured(site))
 
-// 발표된 건물로 설명되지 않는 남은 전력 (전환 건물은 기존 전력을 재사용하므로 제외)
+// 자리를 잡아 둘 빈 칸을 셀 남은 전력. 날짜와 무관한 고정 배치용이라 전환 건물(replaces)을 빼고 셈
+//   그 날짜에 정말 남은 전력은 아래 unallocatedAt
 function remainingOf(site) {
   const announced = site.buildings.filter((b) => !b.replaces).reduce((n, b) => n + grossOf(b).mw, 0)
   return Math.max(0, lotBaseOf(site) - announced)
@@ -57,4 +58,19 @@ export function campusScale(site) {
   site = site._layoutSource ?? site
   const blockMw = blockMwFor(site), remainingMw = remainingOf(site)
   return { blockMw, remainingMw, lotCount: ghostLotCount(remainingMw, blockMw), plannedOnly: plannedOnlyOf(site) }
+}
+
+// 날짜 m 에 용도가 발표되지 않은 전력 { mw, planned, estimated }. site = v2 원본 또는 확인 기록 화면의 site._raw
+//   전환 건물은 기존 건물의 전력을 넘겨받으므로 둘 중 큰 쪽만 셈:
+//   차일드레스는 채굴동 380MW 자리에 전환 450MW 가 발표돼(2026-05) 확보 전력 750MW 가 모두 찼음
+//   planned = 확보 전력이 아니라 회사 계획 규모, estimated = 빼는 값에 채굴동 전력(근사치)이 들어 있어 숫자로 쓰기 어려움
+export function unallocatedAt(site, m) {
+  const source = site._layoutSource ?? site
+  if (plannedOnlyOf(source)) return { mw: source.planned.mw, planned: true, estimated: false }
+  const status = new Map(site.buildings.map((b) => [b.id, statusAt(b, m)]).filter(([, s]) => s))
+  const known = source.buildings.filter((b) => status.has(b.id))
+  const standing = (b) => status.get(b.id) !== 'retired'
+  const use = (b) => Math.max(standing(b) ? grossOf(b).mw : 0, known.filter((r) => r.replaces === b.id).reduce((n, r) => n + use(r), 0))
+  const used = known.filter((b) => !status.has(b.replaces)).reduce((n, b) => n + use(b), 0)
+  return { mw: Math.max(0, (powerAt(site, m)?.secured ?? 0) - used), planned: false, estimated: known.some((b) => b.kind === 'miner_hall' && standing(b)) }
 }
