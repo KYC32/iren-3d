@@ -33,6 +33,8 @@ const SiteGoneNotice = lazy(() => import('./ui/SiteGoneNotice.jsx'))
 const StatementsCard = lazy(() => import('./ui/StatementsCard.jsx'))
 // 휴대폰 본사 화면: CEO 배지·말풍선을 화면 아래에 (넓은 화면에선 CSS 로 숨김 — 그땐 빌딩 옆 3D 위치에)
 const HqDock = lazy(() => import('./ui/HqDock.jsx'))
+// "지구에서 원자까지" 영상: 단추를 누를 때만 코드와 영상을 받음
+const FilmPlayer = lazy(() => import('./film/FilmPlayer.jsx'))
 export const loadSummary = summaryLoader(useAppStore.getState)
 
 class SceneBoundary extends Component {
@@ -79,8 +81,11 @@ export default function App() {
   const touring = useAppStore((s) => !!s.tour)
   const siteGone = useAppStore((s) => !!s.siteGoneNotice)
   const page = useAppStore((s) => s.page)
+  const film = useAppStore((s) => s.film)
   const campus = !page && data && surface==='3d' && view==='site'
 
+  // 영상을 보다가 뒤로 가기로 캠퍼스를 떠나면, 돌아왔을 때 저절로 다시 틀지 않음
+  useEffect(() => { if (film && !campus) useAppStore.setState({ film: false }) }, [film, campus])
   useEffect(() => {
     const initial=useAppStore.getState()
     if (!initial.page && !RECORD && initial.surface === 'map') loadGeoMap()
@@ -145,6 +150,7 @@ export default function App() {
 
       {/* 날짜 때문에 캠퍼스에서 지도로 나왔을 때 이유 안내 (지도 화면에서만) */}
       {data && !page && surface === 'map' && siteGone && <Suspense fallback={null}><SiteGoneNotice /></Suspense>}
+      {campus && film && <Suspense fallback={null}><FilmPlayer live onClose={() => useAppStore.setState({ film: false })} /></Suspense>}
       {data && touring && <Suspense fallback={null}><TourPlayer /></Suspense>}
       {!page && data && view === 'hq' && hqCard && <Suspense fallback={null}><StatementsCard /></Suspense>}
       {!page && !data && !loadError && <div className="center-msg">{t.loading}</div>}
