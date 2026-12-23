@@ -14,7 +14,7 @@ const forest = {
   type: 'forest', background: '#eaf0ea', ground: '#c4c6b7', soil: '#adb5a0', field: '#9da98b',
   foliage: ['#50755e', '#678369', '#799478'], grass: '#8c9b74', trunk: '#827769',
   trees: 110, shrubs: 65, relief: .55, road: '#8b9690',
-  maples: true, mapleFoliage: ['#bc5540', '#ce7b39', '#d7aa47', '#be673f'],
+  maples: true, mapleFoliage: ['#8f7c5a', '#a08d60', '#a99c68', '#94835e'],
   decoration_ko: '단풍나무는 지역 분위기를 위한 연출입니다.',
   decoration_en: 'Autumn maples are a decorative regional touch.',
 }
@@ -170,11 +170,13 @@ export function outerPlants(side, roadZ, powerZ, profile) {
   let seed = 9176
   const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296)
   const plants = []
+  // 숲 부지는 먼 곳도 나무가 절반, 초지 부지는 아홉 그루에 하나
+  const forest = profile.type === 'forest', every = forest ? 2 : 9
   for (let i = 0; i < 80; i++) {
     const r = side * (1.1 + random() ** 1.6 * 1.7), a = random() * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r
     if (Math.abs(z - roadZ) < 4 || (x < 0 && Math.abs(z - powerZ) < 2.5)) continue // 도로와 송전선 아래는 비움
-    const type = i % 9 === 0 ? 0 : 1, scale = type === 0 ? .7 + random() * .7 : .3 + random() * .5
-    plants.push({ type, species: type !== 0 ? null : profile.mesquite ? 'mesquite' : 'broadleaf', x, z, y: terrainHeight(x, z, side, profile.relief), scale,
+    const type = i % every === 0 ? 0 : 1, scale = type === 0 ? .7 + random() * .7 : .3 + random() * .5
+    plants.push({ type, species: type !== 0 ? null : profile.mesquite ? 'mesquite' : forest && (!profile.mixed || i % 8 !== 0) ? 'conifer' : 'broadleaf', x, z, y: terrainHeight(x, z, side, profile.relief), scale,
       angle: random() * Math.PI * 2, color: profile.foliage[Math.floor(random() * profile.foliage.length)] })
   }
   return plants

@@ -51,5 +51,23 @@ export const CAMPUS_APPEARANCES = {
     dusk: { key: '#ffae7c', keyI: 5.6, amb: '#9ea8c4', ambI: 0.85, sky: '#c8b9c4', ground: '#5f6650', hemiI: 1.35, fill: '#7f8fca', fillI: 0.38, bg: '#eab99f' },
     night: { ...MOONLIT, bg: '#0f1c28', land: '#8fb6d6' },
   },
+  // 프린스조지: 가문비와 사시나무가 섞인 숲, 자갈 부지. 높은 위도의 낮고 옅은 해
+  'prince-george': {
+    ...COMMON, background: '#dde8ea', land: { mobileFloor: 'lit', soil: '#aaa68b', field: '#8fa27a' },
+    dusk: { key: '#ffb784', keyI: 5, amb: '#9fa9c6', ambI: 0.9, sky: '#c6bccb', ground: '#59624f', hemiI: 1.35, fill: '#8094cc', fillI: 0.4, bg: '#e9bfa6' },
+    night: { ...NIGHT, keyI: 1.4, hemiI: 0.5, lights: { ...NIGHT.lights, pending: 0.55 }, plate: 0.5, bg: '#0f1c29', land: '#93b6d6' },
+  },
+  // 매켄지: 더 짙은 침엽수림과 차가운 회녹색 땅. 해 질 녘도 분홍이 도는 회색
+  mackenzie: {
+    ...COMMON, background: '#d7e3e8', land: { mobileFloor: 'lit', soil: '#979b84', field: '#7a9273' },
+    dusk: { key: '#ffb797', keyI: 4.4, amb: '#98a9cb', ambI: 0.95, sky: '#c0bccd', ground: '#4f5c50', hemiI: 1.4, fill: '#7d98d0', fillI: 0.42, bg: '#dcbcb6' },
+    night: { ...MOONLIT, bg: '#0d1b28', land: '#88b0d8' },
+  },
+  // 커낼플랫츠: 산 사이 마른 계곡. 노란 풀과 침엽수, 노을에 물드는 능선
+  'canal-flats': {
+    ...COMMON, background: '#dce7ee', land: { mobileFloor: 'lit', soil: '#b9ab84', field: '#a2ad7a' },
+    dusk: { key: '#ffb070', keyI: 5.4, amb: '#a2a5c8', ambI: 0.88, sky: '#cdbcc9', ground: '#6b6650', hemiI: 1.35, fill: '#7f90cc', fillI: 0.4, bg: '#f0c098' },
+    night: { ...MOONLIT, bg: '#101d2c', land: '#98b4da' },
+  },
 }
 export const campusAppearance = (siteId) => CAMPUS_APPEARANCES[siteId] ?? null

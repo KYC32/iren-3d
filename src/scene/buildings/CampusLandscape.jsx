@@ -191,7 +191,7 @@ function Vegetation({ plants, profile }) {
     </Instances>}
     {maples.length > 0 && <Instances frames={1} limit={maples.length * 5} castShadow receiveShadow>
       <icosahedronGeometry args={[1,1]}/><meshStandardMaterial roughness={1} flatShading/>
-      {maples.flatMap((p,i)=>[0,1,2,3,4].map(t=><Instance key={`${i}-${t}`} color={t===0?'#dda448':p.color}
+      {maples.flatMap((p,i)=>[0,1,2,3,4].map(t=><Instance key={`${i}-${t}`} color={p.color}
         position={[p.x+(t?Math.cos(p.angle+t*Math.PI/2)*.62*p.scale:0),p.y+(t?1.9:2.5)*p.scale,p.z+(t?Math.sin(p.angle+t*Math.PI/2)*.62*p.scale:0)]}
         scale={[p.scale*(t?.78:.7),p.scale*(t?.8:.9),p.scale*(t?.78:.7)]} rotation={[0,p.angle+t*.4,0]}/>))}
     </Instances>}
