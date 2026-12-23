@@ -49,8 +49,8 @@
 .edition.sky-dark .campus-head[data-site=childress] { --caption-sky:#0f1a29e6 }
 @media(min-width:768px) {
   .edition.detail-collapsed .campus-head[data-site=childress]::before {
-    content:""; position:absolute; z-index:-1; pointer-events:none; inset:-22px -340px -110px calc(-1 * var(--gap));
-    background:radial-gradient(100% 100% at 0 0,var(--caption-sky) 54%,transparent);
+    content:""; position:absolute; z-index:-1; pointer-events:none; inset:-22px -400px -130px calc(-1 * var(--gap));
+    background:radial-gradient(100% 100% at 0 0,var(--caption-sky) 60%,transparent);
   }
 }
 .edition .scene-tools { position:absolute; display:flex; flex-direction:column; bottom:calc(var(--nav) + var(--dock) + 20px); left:var(--gap); background:var(--panel); border:var(--line); z-index:1; pointer-events:auto }
@@ -212,6 +212,16 @@
   .edition .picker-list { max-height:calc(100dvh - 158px) }
 }
 
+/* 제목 아래 상태 줄: 상태와 축척을 한 묶음으로. 휴대폰은 폭이 되면 한 줄, 아니면 두 줄 */
+.edition .campus-status { display:grid; gap:2px 14px; font-size:13px; line-height:1.5; margin:0; letter-spacing:-.02em }
+.edition .campus-status>span { white-space:nowrap }
+.edition .campus-status>span>:not(:last-child) { margin-right:10px }
+.edition .campus-status i { font-style:normal; font-weight:650 }
+.edition .campus-status .dot { width:7px; height:7px; margin-right:5px; vertical-align:1px }
+@media(max-width:767px) { .edition .campus-status { display:flex; flex-wrap:wrap; font-size:11px } .edition .campus-status>span>:not(:last-child) { margin-right:7px } }
+/* 4.5 대비: 짙은 안개 끝에 걸리는 가장 작은 글자 */
+.edition .campus-head[data-site=childress] .mobile-diagram { opacity:.92; margin-top:2px }
+@media(max-height:530px) { .edition .campus-status { display:none } }
 .edition .revenue-caption { font-size:13px; display:grid; gap:4px; margin:2px 0; line-height:1.45 }
 .edition .campus-head:has(.picker-list) { z-index:15 }
 .edition.surface-map .canvas-wrap { bottom:var(--nav) }

@@ -9,16 +9,14 @@
 //
 // 좌표계: 캠퍼스 중심이 (0,0). x = 오른쪽, z = 화면 앞쪽(카메라 쪽).
 // =============================================================
-import { grossOf, phaseMonth, effectiveBuildingsAt, powerAt, progressAt, toMonth, firstEnergizedOf } from '../data/timeline.js'
+import { phaseMonth, effectiveBuildingsAt, powerAt, progressAt, toMonth, firstEnergizedOf } from '../data/timeline.js'
+import { blocksFor, campusScale, finalSecured } from './campusScale.js'
+export { BLOCK_MW, MAX_BLOCKS, blocksFor, ghostLotCount, blockMwFor } from './campusScale.js' // 축척은 한 파일에
 
 // ---- 배치 상수 ----
-export const BLOCK_MW = 75        // 기본 블록 1칸 = 75MW gross (= Horizon 1동, 50MW IT)
 export const BLOCK_W = 4          // 블록 가로 (x)
 export const BLOCK_D = 6          // 블록 세로 (z)
 export const GAP = 1.4            // 블록 사이 간격
-export const MAX_BLOCKS = 28      // 캠퍼스 블록 수 상한 (기가와트급은 블록 1칸 MW 를 키움)
-// 블록 1칸 MW 후보: 20 = BC 같은 작은 부지(홀 1동 ≈ 2.5MW × 8 = 20MW), 75 = Horizon 1동, 그 위는 기가와트급
-const BLOCK_STEPS = [20, 75, 150, 300, 600]
 const MARGIN = 2
 const SUBSTATION_COL = 7
 const ROAD_DEPTH = 3
@@ -27,48 +25,6 @@ const HEIGHT = { datahall_liquid: 2.4, datahall_air: 1.9, miner_hall: 1.1, lot: 
 //   'horizon-hall' = 차일드레스 Horizon 1~4 → scripts/blender/horizon-hall.py 가 만든 모형 (buildings/HorizonHall.jsx)
 //   모형 하나가 건물 1동 = 블록 1칸이라, 여러 칸을 차지하는 건물에는 쓰지 않음 (칸마다 건물 전체가 반복돼 보이므로)
 export const MODEL_OF_FIGURE = { 'horizon-hall': 'horizon-hall' }
-
-// -------------------------------------------------------------
-// 아직 용도가 발표되지 않은 전력을 "빈 부지(점선)" 몇 칸으로 그릴지
-// TODO(학습 포인트): 비례 / 상한 / 로그 스케일 중 직접 골라 보세요. 지금은 "비례 + 상한 MAX_BLOCKS(28칸)".
-//   예전 상한 16칸은 카이오와(1,600MW = 75MW × 21칸)를 1,200MW 만큼만 그렸음 → 캠퍼스 전체 상한과 같게 둠
-// -------------------------------------------------------------
-export function ghostLotCount(remainingMw, blockMw = BLOCK_MW) {
-  if (remainingMw < blockMw * 0.5) return 0
-  return Math.min(MAX_BLOCKS, Math.round(remainingMw / blockMw))
-}
-
-// 건물 하나가 몇 블록을 차지하는지 (최소 1칸)
-export function blocksFor(building, blockMw = BLOCK_MW) {
-  return Math.max(1, Math.round(grossOf(building).mw / blockMw))
-}
-
-// 최종 확보 전력 (전력 이력의 마지막 값)
-const finalSecured = (site) => site.power.at(-1).secured_mw
-
-// 확보 전력이 하나도 없고 회사가 계획 규모만 밝힌 부지 (Redbank: 계획 900MW, 계통 미확보)
-export const plannedOnlyOf = (site) => finalSecured(site) === 0 && site.planned?.mw > 0
-
-// 빈 부지 칸을 셀 기준 전력: 확보 전력. 계획만 있는 부지는 계획 규모로 그려 3D 가 비지 않게
-//   (그 대신 이름표에 '계획 · 계통 미확보'를 붙여 확보 전력처럼 읽히지 않게 — SiteView)
-const lotBaseOf = (site) => (plannedOnlyOf(site) ? site.planned.mw : finalSecured(site))
-
-// 발표된 건물로 설명되지 않는 남은 전력 (전환 건물은 기존 전력을 재사용하므로 제외)
-function remainingOf(site) {
-  const announced = site.buildings.filter((b) => !b.replaces).reduce((n, b) => n + grossOf(b).mw, 0)
-  return Math.max(0, lotBaseOf(site) - announced)
-}
-
-// 블록 1칸의 MW: 총 블록이 MAX_BLOCKS 안에 들어오는 가장 작은 값
-//   빈 부지는 상한 없이 비례로 센 칸 수로 비교 — 잘린 칸 수로 비교하면 기가와트급 빈 부지(카이오와 등)가
-//   작은 칸(20MW)으로 내려가 실제보다 훨씬 작은 전력처럼 보이므로
-export function blockMwFor(site) {
-  for (const mw of BLOCK_STEPS) {
-    const n = site.buildings.reduce((k, b) => k + blocksFor(b, mw), 0) + Math.round(remainingOf(site) / mw)
-    if (n <= MAX_BLOCKS) return mw
-  }
-  return BLOCK_STEPS.at(-1)
-}
 
 function plateSideFromAcres(acres) {
   const a = acres ?? 100
@@ -85,7 +41,7 @@ const round2 = (v) => Math.round(v * 100) / 100
  */
 export function layoutCampus(site, { defaultKind = 'datahall_air' } = {}) {
   site = site._layoutSource ?? site
-  const blockMw = blockMwFor(site)
+  const { blockMw, remainingMw, lotCount, plannedOnly } = campusScale(site)
   // 첫 단계 날짜 순(같으면 데이터 순서) — 날짜가 바뀌어도 순서가 변하지 않음
   const ordered = site.buildings.map((b, i) => ({ b, i })).sort((x, y) => firstMonth(x.b) - firstMonth(y.b) || x.i - y.i)
   const items = []
@@ -95,8 +51,6 @@ export function layoutCampus(site, { defaultKind = 'datahall_air' } = {}) {
     const model = n === 1 ? MODEL_OF_FIGURE[b.figure] ?? null : null
     for (let i = 0; i < n; i++) items.push({ key: `${b.id}#${i}`, buildingId: b.id, kind, isAnchor: i === 0, index: i, count: n, model })
   }
-  const remainingMw = remainingOf(site)
-  const lotCount = ghostLotCount(remainingMw, blockMw)
   for (let i = 0; i < lotCount; i++) items.push({ key: `lot#${i}`, buildingId: null, kind: 'lot', isAnchor: i === 0, index: i, count: lotCount })
 
   // 부지 크기: 에이커 기준과 "블록이 다 들어가는 크기" 중 큰 쪽
@@ -135,7 +89,7 @@ export function layoutCampus(site, { defaultKind = 'datahall_air' } = {}) {
     powerLine: { from: [round2(-half - 10), substation.z], to: [substation.x, substation.z] },
     lotCount,
     remainingMw,
-    plannedOnly: plannedOnlyOf(site),   // 빈 부지가 확보 전력이 아니라 회사 계획 규모라는 표시
+    plannedOnly,   // 빈 부지가 확보 전력이 아니라 회사 계획 규모라는 표시
   }
 }
 

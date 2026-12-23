@@ -7,6 +7,8 @@ import { gridStatus } from '../data/gridStatus.js'
 import { monthKey } from '../data/timeline.js'
 import { localClock } from '../scene/sun.js'
 import { SkyControl, useNow } from './TopBar.jsx'
+import { campusStatus } from './campusStatus.js'
+import { styleOf } from '../data/statusStyle.js'
 const TimelineSlider = lazy(()=>import('./TimelineSlider.jsx'))
 
 export function CampusHead(){
@@ -38,6 +40,7 @@ export function CampusHead(){
   const changed=headline.some(r=>scenarios[r.key] && !r.accepted)
   const quarter=quarterOf(data.month)
   const total=quarterEstimate(headline,quarter,scenarios)
+  const status=mode==='site'&&campusStatus(site,data.month,t.status,ko)
   const inspect=()=>{
     const st=useAppStore.getState()
     st.setMode(headline.length?'revenue':'progress')
@@ -59,6 +62,10 @@ export function CampusHead(){
       <strong>{money(sumAnnual(headline))}</strong>
       <span>{ko?'연간 환산 추정':'est. / yr'}</span></>:<><strong>{grid.caption}</strong><span>{ko?'공정 보기':'Progress'}</span></>}<ChevronRight size={14}/>
     </button>
+    {status&&<p className="campus-status">
+      <span>{status.target&&<i>{status.target+' '}</i>}{status.counts.map(c=><span key={c.status+c.text}><b className="dot" aria-hidden="true" style={{background:styleOf(c.status).color}}/>{c.text+' '}</span>)}</span>
+      {status.scale&&<span>{status.scale}</span>}
+    </p>}
     {mode==='revenue'&&headline.length===0&&<p className="revenue-caption">{ko?'공개 계약 미배정 · 매출 산정 보류':'No allocated contract · estimate unavailable'}</p>}
     {mode==='revenue'&&headline.length>0&&<p className="revenue-caption">
       <span>{ko?'인수 확인':'Accepted'} {money(accepted)}　{ko?'인수 전':'Pending'} {money(sumAnnual(headline)-accepted)}</span>
