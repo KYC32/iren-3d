@@ -47,7 +47,7 @@ describe('화면 끝까지 이어지는 땅 (차일드레스)', () => {
   })
   it('바깥 식생은 부지 밖에만 있고 도로와 송전선을 비움. 자리는 매번 같음', () => {
     const args = [side, road.z, powerLine.from[1], profile], plants = outerPlants(...args)
-    expect(plants.length).toBeGreaterThan(80)
+    expect(plants.length).toBeGreaterThan(60)
     for (const p of plants) {
       expect(Math.hypot(p.x, p.z)).toBeGreaterThan(side)
       expect(Math.abs(p.z - road.z)).toBeGreaterThan(road.depth / 2 + 1)

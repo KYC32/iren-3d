@@ -44,10 +44,11 @@ export function landFade(x, z, side) {
 }
 
 // 화면 끝까지 이어지는 땅(campusAppearance 의 land)에 쓰는 값들
-//   가까운 곳은 지금과 같은 간격의 격자, 바깥은 점점 커지는 칸 14개로 부지의 LAND_REACH 배까지 → 점이 거의 늘지 않음
+//   가까운 곳은 지금과 같은 간격의 격자, 바깥은 점점 커지는 칸 몇 개로 부지의 LAND_REACH 배까지 → 점이 거의 늘지 않음
 export const LAND_REACH = 20
+export const LAND_OUTER = 9 // 한쪽에 더하는 바깥 칸 수
 export function landAxis(side, segments) {
-  const inner = side * 1.35, outer = 14, grow = (LAND_REACH * side / inner) ** (1 / outer), out = []
+  const inner = side * 1.35, outer = LAND_OUTER, grow = (LAND_REACH * side / inner) ** (1 / outer), out = []
   for (let i = outer; i > 0; i--) out.push(-inner * grow ** i)
   for (let i = 0; i <= segments; i++) out.push(-inner + (2 * inner * i) / segments)
   for (let i = 1; i <= outer; i++) out.push(inner * grow ** i)
