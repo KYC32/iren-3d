@@ -3,27 +3,33 @@ import { useFrame } from '@react-three/fiber'
 import { nightMaterials } from '../nightLights.js'
 import { useReducedMotion } from '../useReducedMotion.js'
 import { Model } from './Model.jsx'
-import { loader, container, cone, craneMast, craneJib, hook, mastHeight, cranePose } from './equipment.js'
+import { loader, container, cone, craneMast, craneJib, hook, mastHeight, cranePose, compactMast, CRANE_SCALE, muted } from './equipment.js'
+import { shape, worksTop } from './Buildings.jsx'
 
 export const equipment = { loader:loader(), cone:cone(), container:container() }
 const mast = craneMast(), jib = craneJib(), block = hook()
 
-export function Crane({x,z,seed}) {
+// under: the works below ({h, stages}). Given → compact crane sized to clear them; omitted → full-size crane.
+export function Crane({x,z,seed,under}) {
   const upper = useRef(), trolley = useRef(), cable = useRef(), weight = useRef()
   const reduced = useReducedMotion()
   useFrame(({clock})=>{
     const t = reduced ? 0 : clock.elapsedTime
-    const {yaw,reach,drop} = cranePose(t,seed)
+    const {yaw,reach,drop} = cranePose(t,seed,!!under)
     upper.current.rotation.y = yaw
     trolley.current.position.x = reach
     cable.current.scale.y = drop
     weight.current.position.y = -drop
   })
+  const scale = under ? CRANE_SCALE : 1
+  const tall = under ? compactMast(worksTop(under.h,under.stages))/scale : mastHeight
+  const tower = under ? shape('mast-'+tall.toFixed(2),()=>craneMast(tall,muted)) : mast
+  const arm = under ? shape('jib-muted',()=>craneJib(muted)) : jib
   const aviation = nightMaterials().aviation
-  return <group name="tower-crane" position={[x,0,z]}>
-    <Model shape={mast}/>
-    <group ref={upper} position={[0,mastHeight,0]}>
-      <Model shape={jib}/>
+  return <group name="tower-crane" position={[x,0,z]} scale={scale}>
+    <Model shape={tower}/>
+    <group ref={upper} position={[0,tall,0]}>
+      <Model shape={arm}/>
       <group ref={trolley}>
         <mesh position={[0,-.046,0]}>
           <boxGeometry args={[.305,.092,.389]}/>
