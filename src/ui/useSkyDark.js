@@ -1,10 +1,10 @@
-// 지금 3D 캠퍼스 배경이 "밤하늘"(어두움)인지 — 캔버스 위 글자(면책 문구 등) 색을 바꾸는 데 씀
-//   밤 모드는 항상 어둡고, 지금(현지) 모드는 그 부지의 실제 해가 지평선 4° 아래면 어두움 (1분마다 다시 확인)
+// 지금 3D 캠퍼스 배경의 하늘 — 캔버스 위 글자(제목·면책 문구) 색을 바꾸는 데 씀
+//   지금(현지) 모드는 그 부지의 실제 해 높이를 따름 (1분마다 다시 확인): 지평선 4° 아래면 밤, 9° 아래면 노을
 import { useEffect, useState } from 'react'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
-import { sunPosition } from '../scene/sun.js'
+import { sunPosition, toneOf } from '../scene/sun.js'
 
-export function useSkyDark() {
+export function useSkyTone() {
   const mode = useAppStore((s) => s.skyMode)
   const surface = useAppStore((s) => s.surface)
   const site = useAppStore(selectSelectedSite)
@@ -14,8 +14,7 @@ export function useSkyDark() {
     const id = setInterval(() => setTick((t) => t + 1), 60000)
     return () => clearInterval(id)
   }, [mode])
-  if (surface !== '3d' || !site) return false
-  if (mode === 'night') return true
-  if (mode === 'live') return sunPosition(new Date(), site.lat, site.lng).elevation < -4
-  return false
+  if (surface !== '3d' || !site) return ''
+  return toneOf(mode, mode === 'live' ? sunPosition(new Date(), site.lat, site.lng).elevation : 90)
 }
+export const useSkyDark = () => useSkyTone() === 'dark'

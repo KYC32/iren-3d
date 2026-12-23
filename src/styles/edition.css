@@ -43,6 +43,16 @@
 .edition .annual-link strong { font-size:20px; letter-spacing:-.045em }
 .edition .annual-link:hover strong { text-decoration:underline; text-underline-offset:4px }
 .edition.sky-dark .campus-head { color:#fffcf4; text-shadow:0 1px 8px #0009 }
+/* 차일드레스: 땅이 화면 끝까지 이어지므로 제목 뒤에 그 하늘빛 안개를 깔아 읽히게 함 */
+.edition .campus-head[data-site=childress] { --caption-sky:#dce6eaf0; text-shadow:none }
+.edition.sky-dusk .campus-head[data-site=childress] { --caption-sky:#efb491f0; color:#2a1420 }
+.edition.sky-dark .campus-head[data-site=childress] { --caption-sky:#0f1a29e6 }
+@media(min-width:768px) {
+  .edition.detail-collapsed .campus-head[data-site=childress]::before {
+    content:""; position:absolute; z-index:-1; pointer-events:none; inset:-22px -340px -110px calc(-1 * var(--gap));
+    background:radial-gradient(100% 100% at 0 0,var(--caption-sky) 54%,transparent);
+  }
+}
 .edition .scene-tools { position:absolute; display:flex; flex-direction:column; bottom:calc(var(--nav) + var(--dock) + 20px); left:var(--gap); background:var(--panel); border:var(--line); z-index:1; pointer-events:auto }
 .edition .scene-tools button { width:44px; height:44px; display:grid; place-items:center; border-bottom:var(--line) }
 .edition .scene-tools button[aria-pressed=true] { color:#0b6049; background:#e0eee3 }
@@ -146,7 +156,6 @@
     background:linear-gradient(var(--caption-sky,#f0f0eaf2),var(--caption-sky,#f0f0eaf2) calc(100% - 47px),transparent);
   }
   .edition.sky-dark .campus-head { --caption-sky:#1d2d3dd9 }
-  .edition.sky-dark .campus-head[data-site=childress] { --caption-sky:#0f1a29d9 }
   .edition .campus-picker h1 { font-size:28px }
   .edition .campus-picker p { font-size:12px; margin-top:0 }
   .edition .campus-head .annual-link { font-size:11px; gap:6px; margin-top:0 }

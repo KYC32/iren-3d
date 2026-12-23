@@ -19,7 +19,7 @@ const loadGeoMap = () => import('./map/GeoMap.jsx')
 const GeoMap = lazy(loadGeoMap)
 import Footer from './ui/Footer.jsx'
 import { RECORD } from './record/recordMode.js'
-import { useSkyDark } from './ui/useSkyDark.js'
+import { useSkyTone } from './ui/useSkyDark.js'
 // 자동 투어는 버튼을 누를 때만 불러옴 (첫 화면 코드 크기를 한도 안에 유지)
 const TourPlayer = lazy(() => import('./ui/TourPlayer.jsx'))
 // 사업 현황·주가·뉴스 페이지: 상단 네비로 들어갈 때만 불러옴 (첫 화면 번들 밖)
@@ -75,7 +75,7 @@ export default function App() {
   const lang = useAppStore((s) => s.lang)
   const dragMode = useAppStore((s) => s.campusDragMode)
   const panelCollapsed = useAppStore((s) => s.campusPanelCollapsed)
-  const skyDark = useSkyDark() // 3D 배경이 밤하늘이면 캔버스 위 글자를 밝게
+  const skyTone = useSkyTone() // 3D 배경의 하늘(낮·노을·밤)에 맞춰 캔버스 위 글자색을 바꿈
   const touring = useAppStore((s) => !!s.tour)
   const siteGone = useAppStore((s) => !!s.siteGoneNotice)
   const page = useAppStore((s) => s.page)
@@ -118,7 +118,7 @@ export default function App() {
   const loadNotice = <>{loadError}{' '}<button className="lang-btn" onClick={loadSummary}>{lang === 'ko' ? '다시 시도' : 'Retry'}</button></>
 
   return (
-    <div className={`app edition mode-${mode} view-${view} surface-${surface} camera-${dragMode}${panelCollapsed?' detail-collapsed':''}${skyDark?' sky-dark':''}${touring?' touring':''}${page?' has-page':''}`}>
+    <div className={`app edition mode-${mode} view-${view} surface-${surface} camera-${dragMode}${panelCollapsed?' detail-collapsed':''}${skyTone?' sky-'+skyTone:''}${touring?' touring':''}${page?' has-page':''}`}>
       <div className="canvas-wrap">{!page && data && <Suspense fallback={<div className="scene-loading" role="status">{surface==='map'?(lang==='ko'?'실제 지도 불러오는 중…':'Loading geographic map…'):t.sceneLoading}</div>}>{surface==='map'?<GeoMap/>:<SceneBoundary lang={lang}><Scene /></SceneBoundary>}</Suspense>}</div>
 
       {/* 뷰 전환 시 덮는 페이드 막 */}

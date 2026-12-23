@@ -117,7 +117,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
   const Dock = assets?.ReceivingBay ?? ReceivingBay
   const TowerCrane = assets?.Crane ?? Crane
   const appearance = campusAppearance(site.id)
-  const landscape = withRealTerrain(site.id, campusLandscape(site.id), grid)
+  const landscape = withRealTerrain(site.id, campusLandscape(site.id), grid, !!appearance?.land)
   const t = useT()
   const lang = useAppStore((s) => s.lang)
   const hoverId = useAppStore((s) => s.hoverId)
@@ -173,12 +173,14 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
   return (
     <group name={`site-${site.id}`}>
       <CampusLabelLayout />
-      {/* 넓은 바닥 (그림자 받기) */}
+      {/* 넓은 바닥 (그림자 받기). 땅이 화면 끝까지 이어지는 부지는 CampusLandscape 의 땅 하나로 충분 */}
+      {!appearance?.land && <>
       <SkyGround radius={L.side * 3} y={floorY} color={landscape?.background ?? appearance?.background ?? '#eceffa'} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, floorY + 0.01, 0]} receiveShadow>
         <circleGeometry args={[L.side * 3, 48]} />
         <shadowMaterial transparent opacity={0.2} />
       </mesh>
+      </>}
       {/* 부지 판 */}
       <RoundedBox args={[L.side, 0.5, L.side]} radius={0.25} position={[0, -0.25, 0]} receiveShadow>
         <meshStandardMaterial ref={plate} color={landscape?.ground ?? appearance?.ground ?? '#e5e5dd'} roughness={0.95} {...(appearance?.night && yardProps)} />

@@ -14,6 +14,7 @@ import { Color } from 'three'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { skyTarget } from './sun.js'
 import { SKY, updateNightMaterials } from './nightLights.js'
+import { landFog } from './campusTerrain.js'
 import { yard } from './yardLight.js'
 import { useReducedMotion } from './useReducedMotion.js'
 import { shadowMapSize } from './shadowQuality.js'
@@ -28,9 +29,9 @@ const PAL = {
   bg: [null, '#f4cdb4', '#202e3c'],                                  // 배경: 낮은 부지별 색(prop)
 }
 const C = (hex) => new Color(hex)
-// 부지별 밤 값(campusAppearance 의 night)이 있으면 그 칸만 바꾼 팔레트를 만듦
-function palette(night) {
-  const pal = Object.fromEntries(Object.entries(PAL).map(([k, [d, g, n]]) => [k, [d, g, night?.[k] ?? n]]))
+// 부지별 노을·밤 값(campusAppearance 의 dusk·night)이 있으면 그 칸만 바꾼 팔레트를 만듦
+function palette(dusk, night) {
+  const pal = Object.fromEntries(Object.entries(PAL).map(([k, [d, g, n]]) => [k, [d, dusk?.[k] ?? g, night?.[k] ?? n]]))
   return { pal, colors: Object.fromEntries(Object.entries(pal).filter(([k]) => !k.endsWith('I')).map(([k, v]) => [k, v.map((x) => x && C(x))])) }
 }
 const tmp = new Color()
@@ -44,8 +45,9 @@ function mixColor(out, [d, g, n], golden, night) {
 }
 
 // lat·lng: 캠퍼스가 아닌 화면(본사)에서 해 위치를 계산할 좌표 — 없으면 고른 캠퍼스 좌표
-export default function SkyRig({ side, background, shadowSpan, record = false, night, lat: latAt, lng: lngAt }) {
-  const { pal, colors } = useMemo(() => palette(night), [night])
+export default function SkyRig({ side, background, shadowSpan, record = false, look, lat: latAt, lng: lngAt }) {
+  const { dusk, night, land } = look ?? {}
+  const { pal, colors } = useMemo(() => palette(dusk, night), [dusk, night])
   const mode = useAppStore((s) => (record ? 'day' : s.skyMode)) // 영상 녹화는 항상 낮 (결과가 매번 같도록)
   const month = useAppStore((s) => s.month)
   const site = useAppStore(selectSelectedSite)
@@ -65,7 +67,7 @@ export default function SkyRig({ side, background, shadowSpan, record = false, n
   useEffect(() => () => { SKY.night = SKY.golden = SKY.lights = 0; SKY.bg = null; yard.yardGain.value = 0; updateNightMaterials(0, true) }, [])
 
   // priority −1: 다른 useFrame(건물 창문 등)보다 먼저 실행 → 같은 프레임에 같은 하늘 값을 읽음
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock, controls }, dt) => {
     let target = preset
     if (!target) {
       if (clock.elapsedTime - live.current.at > 10) live.current = { at: clock.elapsedTime, target: skyTarget('live', { lat, lng }, month ?? 0, new Date()) }
@@ -102,9 +104,10 @@ export default function SkyRig({ side, background, shadowSpan, record = false, n
     }
     if (fill.current) { mixColor(fill.current.color, colors.fill, g, n); fill.current.intensity = mix3(pal.fillI, g, n) }
     // 배경·안개: 부지별 낮 색 → 노을(살구색, 65%) → 밤(남색)
-    tmp.copy(dayBg).lerp(colors.bg[1], g * 0.65).lerp(colors.bg[2], n)
+    tmp.copy(dayBg).lerp(colors.bg[1], g * (dusk ? 1 : 0.65)).lerp(colors.bg[2], n)
     if (scene.background?.isColor) scene.background.copy(tmp)
     if (scene.fog) scene.fog.color.copy(tmp)
+    if (scene.fog && land && controls) Object.assign(scene.fog, landFog(controls.distance, side))
     SKY.bg = tmp
   }, -1)
 

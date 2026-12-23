@@ -40,7 +40,8 @@ export default function Scene({ record = false }) {
   const isHq = view === 'hq'
   const campusSide = useMemo(() => isHq ? HQ_PLOT : site ? layoutCampus(site._raw).side : 32, [site?._raw, isHq])
   const campus = view === 'site' || isHq // 캠퍼스·본사 화면은 하늘 모드 조명 (지구본은 고정 조명)
-  const background = campusLandscape(site?.id)?.background ?? campusAppearance(site?.id)?.background ?? BG
+  const look = isHq ? null : campusAppearance(site?.id)
+  const background = (look?.land && look.background) ?? campusLandscape(site?.id)?.background ?? campusAppearance(site?.id)?.background ?? BG
   const shadowSpan = campus ? campusSide * 1.15 : 110
   const boardMode = Boolean(SINGLE_COMPANY) && !record
   // Horizon 3D 확대 창(그림 대화상자의 3D 탭)이 떠 있는 동안은 뒤 캠퍼스를 그리지 않음 → WebGL 화면 두 개가 동시에 돌지 않게
@@ -74,7 +75,7 @@ export default function Scene({ record = false }) {
 
       {/* 조명: 캠퍼스는 하늘 모드(낮·노을·밤·지금)를 따르는 SkyRig, 지구본(영상 인트로)은 고정 조명 */}
       {campus ? (
-        <SkyRig side={campusSide} background={background} shadowSpan={shadowSpan} record={record} night={isHq ? undefined : campusAppearance(site?.id)?.night} lat={isHq ? hq?.lat : undefined} lng={isHq ? hq?.lng : undefined} />
+        <SkyRig side={campusSide} background={background} shadowSpan={shadowSpan} record={record} look={look} lat={isHq ? hq?.lat : undefined} lng={isHq ? hq?.lng : undefined} />
       ) : (
         <>
           <ambientLight intensity={1.1} />

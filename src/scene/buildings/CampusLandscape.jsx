@@ -2,8 +2,8 @@ import { useMemo, useEffect, useRef, memo, lazy, Suspense } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Instances, Instance } from '@react-three/drei'
 import { DataTexture, RepeatWrapping, LinearMipmapLinearFilter, BufferGeometry, PlaneGeometry, Float32BufferAttribute, Color } from 'three'
-import { REAL_TERRAIN_MARGIN, contourSegments, landscapePlants, terrainHeight } from '../campusLandscape.js'
-import { landFade, roadStrip } from '../campusTerrain.js'
+import { REAL_TERRAIN_MARGIN, contourSegments, landscapePlants, outerPlants, terrainHeight } from '../campusLandscape.js'
+import { landAxis, landFade, roadStrip } from '../campusTerrain.js'
 import { campusAppearance } from '../campusAppearance.js'
 import { dimAtNight } from '../nightLights.js'
 import { thinPlants, vegetationKeep } from '../vegetationQuality.js'
@@ -28,28 +28,34 @@ function groundGrain(){
   texture.needsUpdate=true
   return texture
 }
-function LandscapeGround({ side, profile }) {
+// land: 땅이 화면 끝까지 이어지는 부지. 가장자리를 배경색으로 지우는 대신 안개가 먼 곳을 물들임
+const FLOOR = new URLSearchParams(window.location.search).get('floor')
+function LandscapeGround({ side, profile, land, dim }) {
+  const material = useNightDim(dim)
   const grain=useMemo(groundGrain,[])
   useEffect(()=>()=>grain.dispose(),[grain])
   const geometry = useMemo(() => {
     // 실측 지형은 도랑·둔덕이 보이도록 격자를 2배로 촘촘하게
-    const segments = profile.realTerrain ? 96 : 48
+    const segments = (profile.realTerrain ? 96 : 48) + (land ? 28 : 0)
     const geo = new PlaneGeometry(side * 2.7, side * 2.7, segments, segments)
     geo.rotateX(-Math.PI / 2)
+    if (land) spreadGrid(geo, landAxis(side, segments - 28), side * 2.7)
     const positions = geo.attributes.position, colors = []
-    const earth = new Color(profile.soil), field = new Color(profile.field), bg = new Color(profile.background)
+    const earth = new Color(land?.soil ?? profile.soil), field = new Color(land?.field ?? profile.field), bg = new Color(profile.background)
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i), z = positions.getZ(i)
-      const noise = .5 + Math.sin(x * .14 + Math.cos(z * .18)) * .25 + Math.cos(z * .19 - x * .08) * .2
       const fade = landFade(x, z, side)
+      let noise = .5 + Math.sin(x * .14 + Math.cos(z * .18)) * .25 + Math.cos(z * .19 - x * .08) * .2
+      if (land) noise += (.55 + Math.sin(x * .043 + Math.cos(z * .031) * 1.4) * .3 + Math.sin(z * .057 - x * .019) * .2 - noise) * fade // 먼 땅은 넓은 얼룩만
       positions.setY(i, terrainHeight(x, z, side, profile.relief))
-      const color = earth.clone().lerp(field, noise).lerp(bg, fade)
+      const color = earth.clone().lerp(field, noise)
+      if (!land) color.lerp(bg, fade)
       if (profile.prairie) {
         const brush = Math.sin(x*.71+Math.cos(z*.8)) * Math.cos(z*.47+x*.13)
         const clay = Math.cos(x*.34-z*.57+Math.sin(x*.33))
         color.multiplyScalar(1+(.102*brush+.065*clay)*(1-fade))
       }
-      colors.push(color.r, color.g, color.b, 1 - fade * fade * (3 - 2 * fade))
+      colors.push(color.r, color.g, color.b, land ? 1 : 1 - fade * fade * (3 - 2 * fade))
     }
     geo.setAttribute('color', new Float32BufferAttribute(colors, 4))
     geo.computeVertexNormals()
@@ -63,12 +69,24 @@ function LandscapeGround({ side, profile }) {
       }
     }
     return geo
-  }, [side, profile])
+  }, [side, profile, land])
   useEffect(() => () => geometry.dispose(), [geometry])
-  return <mesh geometry={geometry} receiveShadow userData={{ aoReceiver: true }}><meshStandardMaterial map={grain} bumpMap={grain} bumpScale={.035} vertexColors transparent depthWrite={false} roughness={1}/></mesh>
+  const simple = land && (FLOOR ?? (window.matchMedia?.('(pointer: coarse)').matches ? land.mobileFloor : 'lit')) === 'simple'
+  if (simple) return <mesh geometry={geometry} receiveShadow userData={{ aoReceiver: true }}><meshLambertMaterial ref={material} vertexColors transparent depthWrite={false}/></mesh>
+  return <mesh geometry={geometry} receiveShadow userData={{ aoReceiver: true }}><meshStandardMaterial ref={material} map={grain} bumpMap={grain} bumpScale={.035} vertexColors transparent depthWrite={false} roughness={1}/></mesh>
 }
 
-// 등고선·차선은 빛을 받지 않는 재질이라 밤에 스스로 빛나 보임 → 어두워질수록 색을 낮춤
+// 격자 줄의 위치를 axis 로 바꿔 바깥쪽을 멀리 펼침. 바닥 무늬 간격은 tile 기준으로 그대로 둠
+function spreadGrid(geo, axis, tile) {
+  const { position, uv } = geo.attributes, n = axis.length
+  for (let i = 0; i < position.count; i++) {
+    const x = axis[i % n], z = axis[Math.floor(i / n)]
+    position.setXYZ(i, x, 0, z)
+    uv.setXY(i, x / tile + .5, .5 - z / tile)
+  }
+}
+
+// 밤에 색을 낮출 재질에 다는 ref. 등고선·차선은 빛을 받지 않는 재질이라 그대로 두면 스스로 빛나 보임
 function useNightDim(level) {
   const material = useRef()
   useFrame(() => dimAtNight(material.current, level))
@@ -113,10 +131,10 @@ function quadGeometry(points, colors) {
 }
 
 // 실측 지형 부지의 도로: 부지 밖으로 이어져 땅을 타고 오르내리다 가장자리에서 사라짐
-function TerrainRoad({ side, road, profile, highway, bay, dim }) {
+function TerrainRoad({ side, road, profile, highway, bay, dim, open }) {
   const material = useNightDim(dim)
   const { surface, dashes } = useMemo(() => {
-    const strip = roadStrip(side, road.z, road.depth, profile.relief)
+    const strip = roadStrip(side, road.z, road.depth, profile.relief, open)
     if (highway) {
       const {surface,markings} = highway(strip,road,bay)
       return {surface:quadGeometry(surface.points,surface.colors),dashes:quadGeometry(markings.points,markings.colors)}
@@ -134,7 +152,7 @@ function TerrainRoad({ side, road, profile, highway, bay, dim }) {
       for (let i = 0; i < 4; i++) dashColors.push(1, 1, 1, d.alpha)
     }
     return { surface: quadGeometry(points, colors), dashes: quadGeometry(dashPoints, dashColors) }
-  }, [side, road, profile, highway, bay])
+  }, [side, road, profile, highway, bay, open])
   useEffect(() => () => { surface.dispose(); dashes.dispose() }, [surface, dashes])
   // 땅·등고선이 깊이를 기록하지 않으므로 그리는 순서만 뒤로 미룸
   // aoReceiver: 틈새 그늘이 도로 밑의 부지 턱을 보고 도로 위에 어두운 띠를 그리지 않게 함
@@ -198,14 +216,14 @@ export default memo(CampusLandscape, sameLandscape)
 
 function CampusLandscape({ siteId, layout, profile, assets, developed }) {
   const {side, road, powerLine} = layout
-  const night = campusAppearance(siteId)?.night, dim = night?.lines
+  const { night, land } = campusAppearance(siteId) ?? {}, dim = night?.lines
   // 터치 기기에서는 MOBILE_VEGETATION 비율만 그림(기본 1 = 모두)
   const keep = vegetationKeep(!!window.matchMedia?.('(pointer: coarse)').matches)
-  const plants = useMemo(() => thinPlants(landscapePlants(siteId, side, road.z, powerLine.from[1], profile), keep), [siteId,side,road.z,powerLine.from[1],profile,keep])
+  const plants = useMemo(() => thinPlants([...landscapePlants(siteId, side, road.z, powerLine.from[1], profile), ...(land ? outerPlants(side, road.z, powerLine.from[1], profile) : [])], keep), [land,siteId,side,road.z,powerLine.from[1],profile,keep])
   return <group name="regional-landscape">
-    <LandscapeGround side={side} profile={profile}/>
+    <LandscapeGround side={side} profile={profile} land={land} dim={night?.land}/>
     {profile.realTerrain && <Contours side={side} profile={profile} dim={dim}/>}
-    <TerrainRoad highway={assets?.highway} bay={developed ? layout.receiving : null} side={side} road={road} profile={profile} dim={dim}/>
+    <TerrainRoad highway={assets?.highway} bay={developed ? layout.receiving : null} side={side} road={road} profile={profile} dim={dim} open={!!land}/>
     {assets ? <assets.Pasture texas={assets.texas} profile={profile} plants={plants} side={side} relief={profile.relief}/> : <Suspense fallback={null}><Vegetation plants={plants} profile={profile}/></Suspense>}
     {assets?.Kangaroos && <assets.Kangaroos side={side} relief={profile.relief}/>}
     {!assets && profile.longhorns && <Suspense fallback={null}><Longhorns side={side} relief={profile.relief}/></Suspense>}
