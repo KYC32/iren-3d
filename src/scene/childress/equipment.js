@@ -103,7 +103,27 @@ export function container() {
 // the trolley and hoist change radius and height independently.
 export const mastHeight = 5.38
 export const maxDrop = 1.87
-export function cranePose(time,seed) {
+// Compact crane: the jib is CRANE_SCALE of the full model and the mast is only as
+// tall as the works below need, so finished halls behind it stay visible.
+export const CRANE_SCALE = .6
+const HOOK = .26                       // hook block below the end of the cable
+const compactDrop = { max:1.12, half:.27 }
+export const compactMast = top => Math.max(2.25, top+.2+CRANE_SCALE*(compactDrop.max+HOOK))
+// World heights of the hook, used by the clearance test.
+export const hookBottom = (mast,drop) => mast-CRANE_SCALE*(drop+HOOK)
+export const muted = { yellow:0xbd9a58, lit:0xd2ba80, rust:0x8f7145 }
+const bright = { yellow, lit, rust }
+
+export function cranePose(time,seed,compact=false) {
+  if (compact) {
+    const cycle = seed*2.33 + time*.11
+    return {
+      // Narrow sweep: the counterweight must stay in the gap before the next plot.
+      yaw:-2.05 + Math.sin(cycle)*.2,
+      reach:3.05 + .5*Math.sin(cycle*1.4),
+      drop:compactDrop.max - compactDrop.half*(1-Math.sin(cycle*2.1)),
+    }
+  }
   const cycle = seed*2.33 + time*.212
   return {
     yaw:-2.348 + Math.sin(cycle)*.423,
@@ -111,14 +131,14 @@ export function cranePose(time,seed) {
     drop:maxDrop - .561*(1-Math.sin(cycle*2.1)),
   }
 }
-export function craneMast() {
-  const k = new Kit()
+export function craneMast(height=mastHeight,{yellow,lit,rust}=bright) {
+  const k = new Kit(), mastHeight = height, panels = Math.max(3,Math.round((height-.3)/.508))
   k.box(steel,[0,.132,0],[.896,.264,.876])
   k.box(zinc,[0,.289,0],[.694,.069,.683])
-  const step=(mastHeight-.3)/10
+  const step=(mastHeight-.3)/panels
   for (const s of [-1,1]) for (const t of [-1,1]) {
     k.box(yellow,[s*.186,mastHeight/2,t*.186],[.062,mastHeight,.062])
-    for (let i=0;i<10;i++) {
+    for (let i=0;i<panels;i++) {
       const y=.302+i*step
       if (t===1) {
         k.beam(i%3===0 ? rust : yellow,[-.186,y,s*.186],[.186,y+step,s*.186],.037)
@@ -134,7 +154,7 @@ export function craneMast() {
   return k.finish()
 }
 
-export function craneJib() {
+export function craneJib({yellow,lit}=bright) {
   const k = new Kit()
   k.box(yellow,[-.865,.044,0],[1.917,.156,.496])
   for (const s of [-1,1]) {

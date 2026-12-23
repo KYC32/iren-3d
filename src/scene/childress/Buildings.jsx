@@ -10,7 +10,7 @@ import { worksPhase, works } from './construction.js'
 
 // One copy per distinct design, shared by repeated power blocks and timeline dates.
 const models = new Map()
-function shape(key, make) {
+export function shape(key, make) {
   if (!models.has(key)) models.set(key, make())
   return models.get(key)
 }
@@ -35,10 +35,18 @@ export function MiningHall({status,nightMaterial}) {
   </group>
 }
 
+const worksShape = (h,phase) => shape(phase+'-'+h,()=>works(h,phase))
+// Highest point of the works, so the crane above can be just tall enough.
+export function worksTop(h,stages) {
+  const model = worksShape(h,worksPhase(stages))
+  if (!model.boundingBox) model.computeBoundingBox()
+  return model.boundingBox.max.y
+}
+
 export function Construction({h,stages}) {
   const phase = worksPhase(stages)
   // 기초 단계는 낮아서 그림자가 보이지 않음(10-02 정지 화면 비교). 골조·반입·냉각은 그대로 그림자를 드리움
-  return <Model pick name={'works-'+phase} shape={shape(phase+'-'+h,()=>works(h,phase))} castShadow={phase !== 'footings'}/>
+  return <Model pick name={'works-'+phase} shape={worksShape(h,phase)} castShadow={phase !== 'footings'}/>
 }
 
 export function Hall({w,d,h,kind,racks,status,nightMaterial,spinning,beacon}) {

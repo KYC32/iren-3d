@@ -320,7 +320,8 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
       {labels&&<CampusLabel position={[-L.side / 2 + 3, 0.5, L.side / 2 - 1]} priority={5}>
         <div className="tag">{lang === 'ko' ? `1칸 = ${L.blockMw}MW` : `1 block = ${L.blockMw}MW`}</div>
       </CampusLabel>}
-      {L.cranes.filter((c) => !zoneKey || customerKey(byId[c.buildingId]?.customer) === zoneKey).map((c, i) => <TowerCrane key={c.key} x={c.x} z={c.z} seed={i} />)}
+      {L.cranes.filter((c) => !zoneKey || customerKey(byId[c.buildingId]?.customer) === zoneKey).map((c, i) => <TowerCrane key={c.key} x={c.x} z={c.z} seed={i}
+        under={appearance?.compactCranes && { h: L.blocks.find((b) => b.buildingId === c.buildingId).h, stages: stages(site.id, c.buildingId, knownMonth(data)) }} />)}
       {developed&&<>
       {L.trucks.some(tr => !tr.targetBuildingId) && <Dock bay={L.receiving} />}
       {mode!=='revenue'&&L.trucks.map((tr, i) => <Truck routeFor={assets?.dockRoute} key={tr.key} truck={tr} index={i} lang={lang} />)}
