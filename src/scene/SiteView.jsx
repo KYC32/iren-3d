@@ -128,7 +128,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
   const zoneKey = useAppStore((s) => s.selectedZoneKey)
   const selectZone = useAppStore((s) => s.selectZone)
   const mode=useAppStore(s=>s.mode)
-  const labels=useAppStore(s=>s.showLabels || !!s.tour || !!RECORD) && mode==='site'
+  const labels=useAppStore(s=>s.showLabels || !!s.tour || (!!RECORD && RECORD.format!=='og')) && mode==='site'
   const hideModeLabels=useAppStore(s=>s.hideModeLabels)
   const scenarios=useAppStore(s=>s.scenarios)
   const data=useAppStore(s=>s.data)

@@ -175,7 +175,7 @@ node scripts/record-server.mjs all              # 16:9 + 9:16 → video/ai-infra
 node scripts/record-server.mjs x --lang=en      # 영어 자막 16:9
 node scripts/record-server.mjs shorts --only=3,13,25   # 그 시점만 미리보기 PNG (video/preview-*.png)
 node scripts/record-server.mjs og --only=13.7         # 링크 미리보기 1200×630 (video/preview-og-13.7.png)
-ffmpeg -y -i video/preview-og-13.7.png -q:v 6 -pix_fmt yuvj420p -map_metadata -1 public/og.jpg   # 위 그림을 공유 그림으로 저장
+ffmpeg -y -i video/preview-og-13.7.png -q:v 7 -pix_fmt yuvj420p -map_metadata -1 public/og.jpg   # 위 그림을 공유 그림으로 저장
 ```
 
 - 장면 순서·카메라 동선·자막은 `src/record/storyboard.js` 의 시간표만 고치면 됩니다.
@@ -276,6 +276,6 @@ docs/research-brief.md      참고 사례·코드·데이터 출처 리서치
 - `npm run validate`, `npm test`, `npm run build`로 확인합니다. 단위 테스트는 정보의 사실성을 보장하지 않으므로 문서 원문 검토도 필요합니다.
 - 지도 배경은 현재 제공 데이터입니다. 타임라인이 과거여도 과거 지형 영상이 아닙니다. 지도 배경에는 위성영상이 없습니다(위성 사진은 캠퍼스 패널 '위성으로 본 변화' 칸에만 있음). 타일 실패 시에도 목록·상세는 독립적으로 동작합니다.
 
-OpenFreeMap / OpenMapTiles / OpenStreetMap 출처 표시는 지도에 유지합니다. 유료 가입·API 키·자동 자료 게시 기능은 없습니다. 녹화 모드는 기존 자료의 시나리오 연출을 유지하며 투자자용 확인 현황과 구별됩니다.
+OpenFreeMap / OpenMapTiles / OpenStreetMap 출처 표시는 지도에 유지합니다. 유료 가입·API 키·자동 자료 게시 기능은 없습니다. 영상(`record=x`·`shorts`)은 회사 목표가 이뤄진 상태로 그리며 투자자용 확인 현황과 구별됩니다. 공유 그림(`record=og`)은 사이트 첫 화면과 같은 확인 기록 상태로 그립니다(`recordState.test.js` 가 대조).
 
 **자동 투어 음성**: 사이트의 자동 투어(상단 바 '투어')도 같은 목소리로 단계마다 한 문장을 읽습니다(한국어만, 기본은 꺼짐 — 투어 카드의 스피커 단추로 켜고 이 기기에서 기억). 문장은 `src/tour/tourNarration.js`(숫자 없음 · 이름은 한글 · 영어는 AI 만 — 자막 숫자는 자료와 함께 바뀌지만 소리는 미리 만든 것이라)이고, `PYTHON=<TTS 가상환경>/bin/python node scripts/narrate/tour.mjs` 가 `public/audio/tour/<단계 id>.m4a`(모노 24kHz 40kbps)와 `manifest.json`(문장 지문·길이)을 씁니다. 문장을 고치고 다시 만들지 않으면 `tourNarration.test.js` 가 지문이 다르다고 실패하고, 소리가 단계 시간보다 길어도 실패합니다.
