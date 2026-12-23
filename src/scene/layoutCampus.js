@@ -30,11 +30,12 @@ export const MODEL_OF_FIGURE = { 'horizon-hall': 'horizon-hall' }
 
 // -------------------------------------------------------------
 // 아직 용도가 발표되지 않은 전력을 "빈 부지(점선)" 몇 칸으로 그릴지
-// TODO(학습 포인트): 비례 / 상한 / 로그 스케일 중 직접 골라 보세요. 지금은 "비례 + 상한 16칸".
+// TODO(학습 포인트): 비례 / 상한 / 로그 스케일 중 직접 골라 보세요. 지금은 "비례 + 상한 MAX_BLOCKS(28칸)".
+//   예전 상한 16칸은 카이오와(1,600MW = 75MW × 21칸)를 1,200MW 만큼만 그렸음 → 캠퍼스 전체 상한과 같게 둠
 // -------------------------------------------------------------
 export function ghostLotCount(remainingMw, blockMw = BLOCK_MW) {
   if (remainingMw < blockMw * 0.5) return 0
-  return Math.min(16, Math.round(remainingMw / blockMw))
+  return Math.min(MAX_BLOCKS, Math.round(remainingMw / blockMw))
 }
 
 // 건물 하나가 몇 블록을 차지하는지 (최소 1칸)
@@ -59,8 +60,8 @@ function remainingOf(site) {
 }
 
 // 블록 1칸의 MW: 총 블록이 MAX_BLOCKS 안에 들어오는 가장 작은 값
-//   빈 부지는 상한(16칸) 없이 비례로 센 칸 수로 비교 — 상한 때문에 기가와트급 빈 부지(카이오와 등)가
-//   작은 칸(20MW)으로 내려가 1.6GW 를 16칸 × 20MW = 320MW 처럼 보이게 하지 않으려고
+//   빈 부지는 상한 없이 비례로 센 칸 수로 비교 — 잘린 칸 수로 비교하면 기가와트급 빈 부지(카이오와 등)가
+//   작은 칸(20MW)으로 내려가 실제보다 훨씬 작은 전력처럼 보이므로
 export function blockMwFor(site) {
   for (const mw of BLOCK_STEPS) {
     const n = site.buildings.reduce((k, b) => k + blocksFor(b, mw), 0) + Math.round(remainingOf(site) / mw)
