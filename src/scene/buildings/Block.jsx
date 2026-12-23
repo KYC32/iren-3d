@@ -3,7 +3,9 @@
 //   operating        : 완성 건물 + 지붕 상태색 + 회전하는 냉각팬 + 창문 점등
 //   commissioning    : 완성 건물 + 노란 점멸 경광등
 //   under_construction: 콘크리트 슬래브 + 기둥 골조 + 진행률만큼 올라온 반투명 벽
-//   planned / lot    : 점선 풋프린트 + 옅은 유령 박스
+//   lot              : 점선 = 용도가 발표되지 않은 전력. 점선은 이 뜻으로만 씀
+//   planned          : 실선 테두리 + 옅은 유령 박스 (발표된 계획 건물)
+//   cleared / none   : 비워진 건물 자리 = 맨땅 자국 / 아직 발표되지 않은 건물 자리 = 그리지 않음
 //   decommissioning  : 낮은 회색 채굴동 (반투명) — 밤에는 희미한 주황 불 (아직 채굴 중)
 // 같은 건물(buildingId)의 블록들은 함께 하이라이트됩니다.
 // 타임라인에서 상태가 바뀌면(계획 → 건설 → 가동) 바닥에서 솟아오르는 짧은 애니메이션을 보여 줍니다.
@@ -42,7 +44,7 @@ const easeOutBack = (t) => 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 
 // racks: 선택된 데이터홀이면 이 블록에 그릴 추정 랙 수 (아니면 0)
 export default function Block({ block, assets, stages, appearance, hovered, selected, dimmed, racks = 0, onHover, onLeave, onSelect }) {
   const { x, z, w, d, h, kind, status } = block
-  const handlers = block.buildingId
+  const handlers = block.buildingId && !block.asLot
     ? {
         onPointerOver: (e) => { e.stopPropagation(); onHover(block.buildingId); document.body.style.cursor = 'pointer' },
         onPointerOut: () => { onLeave(block.buildingId); document.body.style.cursor = '' },
@@ -52,7 +54,7 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
     : {}
 
   // 필터에서 빠진 상태는 바닥 풋프린트만 남겨 "흐리게" 보이게 합니다
-  const mode = dimmed ? 'dimmed' : kind === 'lot' ? 'planned' : status
+  const mode = block.asLot ? kind : dimmed ? 'dimmed' : kind === 'lot' ? 'lot' : status
   const Works = assets?.Construction ?? ConstructionHall
   const Mining = assets?.MiningHall ?? PhotoMiningHall
   const photoSheds = (assets || appearance) && kind === 'miner_hall' && ['operating','delivered','decommissioning'].includes(mode)
@@ -74,7 +76,7 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
   const growRef = useRef()
   const reducedMotion = useReducedMotion()
   const anim = useRef({ first: true, pending: false, start: 0 })
-  const shape = kind === 'lot' ? 'lot' : status
+  const shape = block.asLot || kind === 'lot' ? kind : status
   useLayoutEffect(() => {
     if (anim.current.first) { anim.current.first = false; return } // 처음 화면에 나타날 땐 재생 안 함
     if (reducedMotion) return
@@ -93,14 +95,14 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
   return (
     <group position={[x, 0, z]} {...handlers}>
       {/* 선택 하이라이트: 진한 파란 바닥 판 (호버보다 크고 진하게, 마우스를 떼도 유지) */}
-      {selected && (
+      {selected && !block.asLot && (
         <mesh position={[0, 0.025, 0]} receiveShadow>
           <boxGeometry args={[w + 1.1, 0.04, d + 1.1]} />
           <meshBasicMaterial color="#118766" transparent opacity={0.7} />
         </mesh>
       )}
       {/* 호버 하이라이트: 바닥의 파란 테두리 판 */}
-      {hovered && !selected && (
+      {hovered && !selected && !block.asLot && (
         <mesh position={[0, 0.03, 0]} receiveShadow>
           <boxGeometry args={[w + 0.7, 0.04, d + 0.7]} />
           <meshBasicMaterial color="#118766" transparent opacity={0.45} />
@@ -117,10 +119,11 @@ export default function Block({ block, assets, stages, appearance, hovered, sele
       {!photoSheds && live && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} spinning nightMaterial={windowMat} racks={open ? racks : 0} />}
       {mode === 'commissioning' && <Hall assets={assets} model={block.model} w={w} d={d} h={h} kind={kind} status={status} appearance={appearance} beacon nightMaterial={windowMat} racks={open ? racks : 0} />}
       {mode === 'under_construction' && <Works w={w} d={d} h={h} stages={stages} model={block.model} />}
-      {assets && mode === 'planned' && <assets.Survey/>}
-      {mode === 'planned' && <GhostFootprint w={w} d={d} h={kind === 'lot' ? 0.05 : h} solidish={kind !== 'lot'} quiet={appearance?.quietLots} />}
+      {assets && (mode === 'planned' || mode === 'lot') && <assets.Survey/>}
+      {(mode === 'planned' || mode === 'lot') && <GhostFootprint w={w} d={d} h={h} lot={mode === 'lot'} quiet={appearance?.quietLots} />}
+      {mode === 'cleared' && <ClearedGround w={w} d={d} />}
       {!photoSheds && mode === 'decommissioning' && <MinerHall w={w} d={d} h={h} nightMaterial={windowMat} />}
-      {mode === 'dimmed' && <GhostFootprint w={w} d={d} h={0.05} quiet={appearance?.quietLots} />}
+      {mode === 'dimmed' && <GhostFootprint w={w} d={d} bare quiet={appearance?.quietLots} />}
       </group>
     </group>
   )
@@ -336,8 +339,9 @@ function ConstructionHall({ w, d, h, stages }) {
   return <MergedParts parts={parts}/>
 }
 
-// quiet: 바닥 판을 옅게 하고 어두워질수록 지움 → 밤에는 점선만 남아 가동 건물보다 밝지 않음
-function GhostFootprint({ w, d, h, solidish, quiet }) {
+// lot: 점선 테두리(용도 미발표 전력) · 아니면 실선 테두리 + 옅은 상자(발표된 계획 건물) · bare: 바닥 판만(필터로 흐리게 한 칸)
+// quiet: 바닥 판을 옅게 하고 어두워질수록 지움 → 밤에는 테두리만 남아 가동 건물보다 밝지 않음
+function GhostFootprint({ w, d, h, lot, bare, quiet }) {
   const st = styleOf('planned')
   const y = 0.06
   const floor = useRef()
@@ -352,21 +356,32 @@ function GhostFootprint({ w, d, h, solidish, quiet }) {
         <boxGeometry args={[w, 0.04, d]} />
         <meshStandardMaterial color="#e1e5ef" transparent opacity={0.7} />
       </mesh>
-      <Line
+      {!bare && <Line
         points={[[-w / 2, y, -d / 2], [w / 2, y, -d / 2], [w / 2, y, d / 2], [-w / 2, y, d / 2], [-w / 2, y, -d / 2]]}
         color={st.color}
         lineWidth={1.4}
-        dashed
+        dashed={lot}
         dashSize={0.4}
         gapSize={0.3}
-      />
-      {solidish && (
+      />}
+      {!bare && !lot && (
         <mesh position={[0, h / 2, 0]}>
           <boxGeometry args={[w * 0.96, h, d * 0.96]} />
           <meshStandardMaterial color={st.color} transparent opacity={0.16} depthWrite={false} />
         </mesh>
       )}
     </group>
+  )
+}
+
+// ---------- 비워진 건물 자리 ----------
+// 테두리도 말뚝도 없이 흙색만 조금 다름 → 전력 칸(점선)과 헷갈리지 않음. 빛을 받는 재질이라 밤에는 땅과 함께 어두워짐
+function ClearedGround({ w, d }) {
+  return (
+    <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow raycast={noHit}>
+      <planeGeometry args={[w, d]} />
+      <meshStandardMaterial color="#8d7a60" transparent opacity={0.3} depthWrite={false} roughness={1} />
+    </mesh>
   )
 }
 

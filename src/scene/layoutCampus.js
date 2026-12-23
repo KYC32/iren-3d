@@ -9,8 +9,8 @@
 //
 // 좌표계: 캠퍼스 중심이 (0,0). x = 오른쪽, z = 화면 앞쪽(카메라 쪽).
 // =============================================================
-import { phaseMonth, effectiveBuildingsAt, powerAt, progressAt, toMonth, firstEnergizedOf } from '../data/timeline.js'
-import { blocksFor, campusScale, finalSecured, unallocatedAt } from './campusScale.js'
+import { phaseMonth, effectiveBuildingsAt, powerAt, progressAt, statusAt, toMonth, firstEnergizedOf } from '../data/timeline.js'
+import { blocksFor, campusScale, finalSecured, ghostLotCount, unallocatedAt } from './campusScale.js'
 export { BLOCK_MW, MAX_BLOCKS, blocksFor, ghostLotCount, blockMwFor } from './campusScale.js' // 축척은 한 파일에
 
 // ---- 배치 상수 ----
@@ -97,20 +97,25 @@ export function layoutCampus(site, { defaultKind = 'datahall_air' } = {}) {
 
 /**
  * 2) 날짜 m 의 상태
- * 블록마다 status / progress / asLot(아직 없거나 사라진 건물 자리 → 빈 부지로 그림)
+ * 블록마다 status / progress / asLot(그 날짜에 건물이 없는 자리. kind 가 'cleared' 면 맨땅, 'none' 이면 비워 둠)
  */
 export function campusStateAt(layout, site, m) {
   const asOfM = toMonth(String(site.as_of ?? '2026-01').slice(0, 7))
   const eff = new Map(effectiveBuildingsAt(site, m).map((e) => [e.building.id, e]))
   const byId = new Map(site.buildings.map((b) => [b.id, b]))
-  // 빈 칸은 그 날짜에 용도가 발표되지 않은 전력이 있을 때만 그림 (자리는 비워 둬서 다른 칸이 움직이지 않음)
+  // 빈 칸(점선)은 그 날짜에 용도가 발표되지 않은 전력만큼만 그림
+  //   아직 발표되지 않은 건물의 자리와 고정 배치의 빈 칸을 앞에서부터 채움 (그 전력에서 나중에 건물이 나옴)
   const left = unallocatedAt(site, m)
-  const blocks = layout.blocks.filter((blk) => blk.buildingId || left.mw > 0).map((blk) => {
-    if (!blk.buildingId) return { ...blk, status: 'planned', progress: 0, asLot: false }
+  const unborn = (blk) => !byId.has(blk.buildingId) || !statusAt(byId.get(blk.buildingId), m)
+  const need = left.mw > 0 ? Math.max(1, ghostLotCount(left.mw, layout.blockMw)) : 0
+  const lots = layout.blocks.filter(unborn).slice(0, need).map((b) => b.key)
+  const blocks = layout.blocks.filter((blk) => blk.buildingId || lots.includes(blk.key)).map((blk) => {
+    if (lots.includes(blk.key)) return { ...blk, buildingId: null, kind: 'lot', model: null, h: HEIGHT.lot, isAnchor: blk.key === lots[0], status: 'planned', progress: 0, asLot: false }
     const e = eff.get(blk.buildingId)
-    // 아직 생기기 전 / 철거·완전 전환 / 부분 전환으로 줄어든 칸 → 빈 부지 모습
+    // 부분 전환으로 줄어든 건물은 남은 칸만 그림
     const liveBlocks = e ? Math.max(1, Math.round(e.mw / layout.blockMw)) : 0
-    if (!e || blk.index >= liveBlocks) return { ...blk, kind: 'lot', h: 0.05, status: 'planned', progress: 0, asLot: true }
+    // 'cleared' = 철거·전환으로 비워진 자리(맨땅), 'none' = 아직 발표되지 않은 건물의 자리(아무것도 그리지 않음)
+    if (!e || blk.index >= liveBlocks) return { ...blk, kind: unborn(blk) ? 'none' : 'cleared', model: null, h: HEIGHT.lot, status: 'planned', progress: 0, asLot: true }
     // 확인 기록(observed) 화면은 공정률을 모름 → 0 (바닥판·기둥·펜스만 = "건설중, 진척 미상").
     // 예전엔 0.4 로 고정해 근거 없이 벽이 40% 올라간 것처럼 보였음
     const progress = e.status === 'under_construction' ? (site._observed ? 0 : progressAt(byId.get(blk.buildingId), m, asOfM)) : e.status === 'planned' ? 0 : 1
