@@ -12,6 +12,8 @@ describe('밤 마당 조명', () => {
     expect(yardLevel(at('delivered'))).toBe(1)
     expect(yardLevel(at('commissioning'))).toBeLessThan(0.5)
     expect(yardLevel(at('commissioning'))).toBeGreaterThan(0)
+    expect(yardLevel(at('decommissioning'))).toBeGreaterThan(0)
+    expect(yardLevel(at('decommissioning'))).toBeLessThan(yardLevel(at('commissioning')) / 2)
     for (const status of ['under_construction', 'planned', 'announced']) expect(yardLevel(at(status))).toBe(0)
     expect(yardLevel(at('operating', 0, { asLot: true }))).toBe(0)
     expect(yardLevel({ ...at('planned'), buildingId: null })).toBe(0)

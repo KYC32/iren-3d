@@ -1,6 +1,7 @@
 import { memo, useEffect, useMemo } from 'react'
-import { Model } from './Model.jsx'
-import { nightMaterials } from '../nightLights.js'
+import { useFrame } from '@react-three/fiber'
+import { Model, newPaint } from './Model.jsx'
+import { dimAtNight, nightMaterials } from '../nightLights.js'
 import { areaLamp, parking, perimeter, receiving, roads } from './grounds.js'
 
 const dock = receiving(), lamp = areaLamp()
@@ -38,12 +39,20 @@ export function ParkingLot({lot}) {
   </group>
 }
 
-export const Grounds = memo(function Grounds({layout}) {
+// 구내도로를 부지 판과 같은 비율로 어둡게: 판만 어두워지면 밝은 도로가 빈 땅을 네모로 둘러 빈 칸처럼 읽힘
+function DimLanes({shape,dim}) {
+  const material=useMemo(newPaint,[])
+  useEffect(()=>()=>material.dispose(),[material])
+  useFrame(()=>dimAtNight(material,dim))
+  return <Model name="service-roads" shape={shape} material={material} castShadow={false}/>
+}
+
+export const Grounds = memo(function Grounds({layout,dim}) {
   const fence=useMemo(()=>perimeter(layout),[layout])
   const lanes=useMemo(()=>roads(layout),[layout])
   useEffect(()=>()=>{fence.dispose();lanes.dispose()},[fence,lanes])
   return <>
     <Model name="childress-perimeter" shape={fence}/>
-    <Model name="service-roads" shape={lanes} castShadow={false}/>
+    {dim ? <DimLanes shape={lanes} dim={dim}/> : <Model name="service-roads" shape={lanes} castShadow={false}/>}
   </>
 })

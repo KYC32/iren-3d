@@ -326,7 +326,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
       {L.trucks.some(tr => !tr.targetBuildingId) && <Dock bay={L.receiving} />}
       {mode!=='revenue'&&L.trucks.map((tr, i) => <Truck routeFor={assets?.dockRoute} key={tr.key} truck={tr} index={i} lang={lang} />)}
       <Suspense fallback={null}><CampusProps assets={assets} layout={layout} state={S} keep={keepZone} /></Suspense>
-      {assets ? <assets.Grounds layout={layout}/> : appearance && <DryCampusGround layout={L} appearance={appearance}/>}
+      {assets ? <assets.Grounds layout={layout} dim={appearance?.night?.plate}/> : appearance && <DryCampusGround layout={L} appearance={appearance}/>}
       </>}
       {!developed && assets && landscape && <assets.Field layout={layout} profile={landscape}/>}
       {landscape ? <CampusLandscape assets={assets} siteId={site.id} developed={developed} layout={layout} profile={landscape}/> : <Trees side={L.side} seed={site.id.length * 7} roadZ={L.road.z} />}
