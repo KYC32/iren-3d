@@ -340,7 +340,7 @@ function ConstructionHall({ w, d, h, stages }) {
   return <MergedParts parts={parts}/>
 }
 
-const ON_SOIL = new Color('#6b7463'), ON_DARK = new Color('#b4baad')
+const ON_SOIL = new Color('#6b7463'), ON_DARK = new Color('#b4baad'), PLANNED = new Color(styleOf('planned').color)
 // lot: 점선 테두리(용도 미발표 전력) · 아니면 실선 테두리 + 옅은 상자(발표된 계획 건물) · bare: 바닥 판만(필터로 흐리게 한 칸)
 // quiet: 바닥 판을 옅게 하고 어두워질수록 지움 → 밤에는 테두리만 남아 가동 건물보다 밝지 않음
 // tentative: 확보 전력이 아닌 계획 칸. 바닥 판 없이 더 성긴 점선만
@@ -349,8 +349,8 @@ function GhostFootprint({ w, d, h, lot, bare, quiet, tentative }) {
   const y = 0.06
   const floor = useRef(), line = useRef()
   useFrame(() => {
-    // 계획 칸은 바닥 판이 없어 흙 위에 바로 놓임: 낮에는 짙게, 어두워지면 옅게 바꿔 늘 읽히게 함
-    if (tentative && line.current) line.current.material.color.lerpColors(ON_SOIL, ON_DARK, Math.min(1, SKY.lights * 2.2))
+    // 테두리는 낮에는 밝은 땅 위라 짙게, 어두워지면 옅게 바꿔 늘 읽히게 함
+    if (line.current) line.current.material.color.lerpColors(ON_SOIL, tentative ? ON_DARK : PLANNED, Math.min(1, SKY.lights * 2.2))
     if (!quiet || !floor.current) return
     floor.current.material.opacity = 0.42 * (1 - SKY.night)
     floor.current.visible = SKY.night < 0.98
