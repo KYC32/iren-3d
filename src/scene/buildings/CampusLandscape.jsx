@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import { Instances, Instance } from '@react-three/drei'
 import { DataTexture, RepeatWrapping, LinearMipmapLinearFilter, BufferGeometry, PlaneGeometry, Float32BufferAttribute, Color } from 'three'
 import { REAL_TERRAIN_MARGIN, contourSegments, landscapePlants, outerPlants, terrainHeight } from '../campusLandscape.js'
-import { landAxis, landFade, roadStrip } from '../campusTerrain.js'
+import { LAND_OUTER, landAxis, landFade, roadStrip } from '../campusTerrain.js'
 import { campusAppearance } from '../campusAppearance.js'
 import { dimAtNight } from '../nightLights.js'
 import { thinPlants, vegetationKeep } from '../vegetationQuality.js'
@@ -36,10 +36,10 @@ function LandscapeGround({ side, profile, land, dim }) {
   useEffect(()=>()=>grain.dispose(),[grain])
   const geometry = useMemo(() => {
     // 실측 지형은 도랑·둔덕이 보이도록 격자를 2배로 촘촘하게
-    const segments = (profile.realTerrain ? 96 : 48) + (land ? 28 : 0)
+    const segments = (profile.realTerrain ? 96 : 48) + (land ? 2 * LAND_OUTER : 0)
     const geo = new PlaneGeometry(side * 2.7, side * 2.7, segments, segments)
     geo.rotateX(-Math.PI / 2)
-    if (land) spreadGrid(geo, landAxis(side, segments - 28), side * 2.7)
+    if (land) spreadGrid(geo, landAxis(side, segments - 2 * LAND_OUTER), side * 2.7)
     const positions = geo.attributes.position, colors = []
     const earth = new Color(land?.soil ?? profile.soil), field = new Color(land?.field ?? profile.field), bg = new Color(profile.background)
     for (let i = 0; i < positions.count; i++) {
