@@ -22,8 +22,11 @@ describe('작은 부지의 블록 1칸 크기', () => {
     expect(L.blockMw).toBe(20)
     expect(L.blocks.filter((b) => b.buildingId === 'mk-air')).toHaveLength(4)
   })
-  it('빈 부지만 있는 기가와트급(카이오와 1.6GW)은 그대로 75MW 칸 — 빈 칸 상한(16) 때문에 작은 칸으로 내려가지 않음', () => {
-    expect(layoutCampus(site('kiowa')).blockMw).toBe(75)
+  it('빈 부지만 있는 기가와트급(카이오와 1.6GW)은 75MW 칸 21개 — 작은 칸으로 내려가지도, 칸을 잘라 줄이지도 않음', () => {
+    const L = layoutCampus(site('kiowa'))
+    expect(L.remainingMw).toBe(site('kiowa').power.at(-1).secured_mw) // 자료의 확보 전력 그대로
+    expect(L.blockMw).toBe(75)
+    expect(L.lotCount).toBe(21)
   })
   it('차일드레스·스위트워터 1 은 그대로 75MW 칸', () => {
     expect(layoutCampus(site('childress')).blockMw).toBe(75)
@@ -79,7 +82,7 @@ describe('blocksFor / ghostLotCount / blockMwFor', () => {
   it('아주 작은 건물도 최소 1블록', () => expect(blocksFor({ gross_mw: 30 })).toBe(1))
   it('IT 만 있으면 ×1.3 으로 블록 계산', () => expect(blocksFor({ it_mw: 115 })).toBe(2))
   it('남은 전력이 반 블록 미만이면 빈 부지 없음', () => expect(ghostLotCount(BLOCK_MW * 0.4)).toBe(0))
-  it('빈 부지는 상한을 넘지 않음', () => expect(ghostLotCount(100000)).toBeLessThanOrEqual(16))
+  it('빈 부지만으로도 캠퍼스 칸 수 상한을 넘지 않음', () => expect(ghostLotCount(100000)).toBe(MAX_BLOCKS))
   it('기가와트급 가짜 사이트는 블록 1칸 MW 를 키워 28칸 안에', () => {
     const giga = { power: [{ secured_mw: 5000 }], buildings: [{ gross_mw: 2000, phases: [] }, { gross_mw: 1500, phases: [] }] }
     const mw = blockMwFor(giga)
@@ -128,6 +131,9 @@ describe('layoutCampus — 실제 사이트 데이터', () => {
         const S = campusStateAt(L, s, m)
         expect(S.blocks.map((b) => `${b.key}@${b.x},${b.z}`)).toEqual(ref)
       }
+    })
+    it(`${s.id}: 빈 칸 수 × 칸 MW 와 남은 전력의 차이는 반 칸 이하`, () => {
+      expect(Math.abs(L.lotCount * L.blockMw - L.remainingMw)).toBeLessThanOrEqual(L.blockMw / 2)
     })
     it(`${s.id}: 건물이 없으면 빈 부지가 1칸 이상`, () => {
       if (s.buildings.length === 0) expect(L.lotCount).toBeGreaterThanOrEqual(1)
