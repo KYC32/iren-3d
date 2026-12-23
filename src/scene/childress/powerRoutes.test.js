@@ -6,16 +6,17 @@ import { viewInfra } from '../../data/view.js'
 import { campusStateAt, layoutCampus } from '../layoutCampus.js'
 import { transmissionPath } from '../powerFlow.js'
 import { campusOffset } from '../campusCamera.js'
+import { HALL, HALLS } from './horizonDesign.js'
 import { conductors, gridFrame, powerRoutes } from './powerRoutes.js'
 
 const data = buildInfra()
 function grid(date,id='childress') {
   const month=toMonth(date)
   const site=viewInfra(data,month).sites.find(s=>s.id===id)._raw
-  const {blocks,substation:sub,powerLine,flowTargets:targets}=campusStateAt(layoutCampus(site),site,month)
+  const {blocks,cranes,substation:sub,powerLine,flowTargets:targets}=campusStateAt(layoutCampus(site),site,month)
   const path=transmissionPath(powerLine.from,powerLine.to,x=>x < -20 ? .24 : 0)
   const wires=conductors(path)
-  return {blocks,sub,targets,path,wires,runs:powerRoutes(wires,sub,targets)}
+  return {blocks,cranes,sub,targets,path,wires,runs:powerRoutes(wires,sub,targets)}
 }
 
 describe('차일드레스 전력 연결',()=>{
@@ -60,6 +61,33 @@ describe('차일드레스 전력 연결',()=>{
           Math.min(a[0],b[0])<other.x+other.w/2+.14 && Math.max(a[0],b[0])>other.x-other.w/2-.14 &&
           Math.min(a[2],b[2])<other.z+other.d/2+.14 && Math.max(a[2],b[2])>other.z-other.d/2-.14)
         expect(hits).toEqual([])
+      }
+    }
+  })
+
+  it('Horizon 의 선은 높은 냉각팬 뒤가 아니라 왼쪽 빈 땅과 앞길로 와서 세 홀의 앞벽에 닿는다',()=>{
+    for (const date of ['2025-12','2026-08','2026-12','2027-06','2028-12']) {
+      const {sub,targets,wires,runs,cranes}=grid(date)
+      const halls=targets.filter(b=>b.model)
+      if (date>='2026-08') expect(halls.length).toBeGreaterThan(1)
+      for (const b of halls) {
+        const end=run=>run.points.at(-1)
+        const tap=runs.find(r=>r.buildingId===b.buildingId)
+        expect(end(tap)[0]).toBeCloseTo(b.x+HALLS.at(-1))
+        expect(end(tap)[1]).toBeGreaterThan(1)
+        expect(end(tap)[2]).toBeGreaterThan(b.z+HALL.z+HALL.d/2)
+        // 앞벽이 걷힌 건물에서는 바닥에서 끝남
+        const opened=powerRoutes(wires,sub,targets.map(t=>t===b ? {...t,open:true} : t)).find(r=>r.buildingId===b.buildingId)
+        expect(Math.max(...opened.points.map(p=>p[1]))).toBeLessThan(.3)
+        // 자기 건물의 뒤쪽 절반(냉각팬 구역)에는 어떤 선도 들어가지 않음
+        for (const p of runs.slice(3).flatMap(r=>r.points))
+          expect(Math.abs(p[0]-b.x)<b.w/2+.14 && p[2]>b.z-b.d/2-.14 && p[2]<b.z).toBe(false)
+      }
+      // 크레인 받침(반지름 약 .45)을 지나지 않음
+      for (const c of cranes) for (const r of runs.slice(4)) for (let i=1;i<r.points.length;i++) {
+        const [a,b]=[r.points[i-1],r.points[i]]
+        const near=(v,lo,hi)=>Math.max(Math.min(lo,hi)-v,v-Math.max(lo,hi),0)
+        expect(Math.hypot(near(c.x,a[0],b[0]),near(c.z,a[2],b[2]))).toBeGreaterThan(.45)
       }
     }
   })

@@ -55,11 +55,11 @@ describe('계통 미확보 계획 부지', () => {
 })
 
 describe('실제 모양 3D 모형 (GLB)', () => {
-  it('차일드레스 Horizon 1~4 는 horizon-hall 모형, 그림이 없는 Horizon 5 는 모형 없음', () => {
+  it('차일드레스 Horizon 1~6 은 같은 모형(같은 종류·같은 용량), 공랭 홀과 채굴동은 모형 없음', () => {
     const L = layoutCampus(site('childress'))
     const modelOf = (id) => L.blocks.find((b) => b.buildingId === id)?.model
-    for (const id of ['horizon-1', 'horizon-2', 'horizon-3', 'horizon-4']) expect(modelOf(id)).toBe('horizon-hall')
-    expect(modelOf('horizon-5')).toBe(null)
+    for (const id of ['horizon-1', 'horizon-2', 'horizon-3', 'horizon-4', 'horizon-5', 'horizon-6']) expect(modelOf(id)).toBe('horizon-hall')
+    for (const id of ['air-cooled-nvidia', 'air-cooled-2027', 'miners']) expect(modelOf(id)).toBe(null)
   })
   it('여러 칸을 차지하는 건물에는 모형을 쓰지 않음 (칸마다 건물 전체가 반복돼 보이므로)', () => {
     const big = { power: [{ secured_mw: 300 }], buildings: [{ id: 'big', figure: 'horizon-hall', gross_mw: 300, phases: [{ status: 'planned', from: '2026-01' }] }] }

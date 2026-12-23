@@ -1,262 +1,220 @@
-// Geometry in local metres. Keep the public GLB's part IDs, counts, slot
-// transforms and flow paths so the campus and part inspector describe one hall.
-import { Kit } from './mesh.js'
+// 내부 3D 보기의 모형: Horizon 1동을 이루는 홀 3동 가운데 앞쪽 1동 (단위 m, 바닥 y = 0).
+// 홀은 x 방향으로 길고 +x 끝에 냉각 설비, +z 쪽에 발전기와 전기실이 있다. 캠퍼스 화면(horizonDesign.js)의
+// 앞쪽 홀을 90° 돌린 것과 같은 짜임이다. 뒤의 두 홀은 윤곽만 세워 3동 중 1동임을 보여 준다.
+// 부품 이름과 설명 글은 public/models/horizon-hall.glb.gz 의 것을 쓰고, 달라진 대수와 근거는 아래 notes 로 덮어쓴다.
 import { steel, zinc, ink, pale, fan, hazard } from './industrial.js'
 import { cold, hot, cable } from './racks.js'
+import { piece, place, gableHall, genset, tank, span, sides, facade, roofing, glass, HALL_COUNT, ROWS, PER_ROW, SETS } from './horizonPieces.js'
 
-const sand = 0xc6c6b9, cladding = 0xe1e6e2, blue = 0x345b68, charcoal = 0x435359
-const sides = [-1,1], chillers = [-21,-7,7,21]
-const coolerRows = [-9.5,-5,-.5,4,8.5]
+export { PER_ROW }
+export const HALL = { x0:-33, x1:13, zc:-5, w:11, h:6.4, rise:1.9 }
+const RACKS = PER_ROW*ROWS, TOTAL = RACKS*HALL_COUNT
+const z0 = HALL.zc-HALL.w/2, z1 = HALL.zc+HALL.w/2, cx = (HALL.x0+HALL.x1)/2, len = HALL.x1-HALL.x0
+const ROW = 1.75, FIRST = 3.9, PITCH = .6, LAST = FIRST-(PER_ROW-1)*PITCH, CDUS = 6
+const floor = .3, sand = 0xc6c6b9
+const pairs = span(SETS,-29.5,7.5)                  // 발전기와 전기실이 한 조로 서는 자리
+const others = [-27,-49]                            // 윤곽만 세우는 뒤쪽 두 홀
+const deck = { x:32, w:17, h:7.5, z0:-55, z1:3 }
+
+// 두 줄이 더운 통로를 사이에 두고 등을 맞댄다. 랙의 앞(로컬 +x)은 바깥 통로를 본다
+export const slots = [1,-1].flatMap(f=>Array.from({length:PER_ROW},(_,i)=>[FIRST-i*PITCH,floor,HALL.zc+f*ROW,-f*Math.PI/2]))
 
 function pad(k) {
-  k.box(sand,[0,-.03,0],[60,.06,90])
-  for (let i=1;i<12;i++) k.box(0xa8b0a8,[-30+i*5,.009,0],[.065,.017,89.98])
-  for (let i=1;i<18;i++) k.box(0xa8b0a8,[0,.009,-45+i*5],[59.98,.017,.065])
-  k.box(0x939d99,[0,.023,27.4],[59.8,.031,7.36])
-  for (const s of sides) {
-    k.box(pale,[0,.051,27.4+s*3.54],[59.8,.025,.135])
-    k.box(hazard,[s*22.9,.04,-.2],[.15,.024,22.55])
-  }
-  for (let i=0;i<12;i++) k.box(0xf4de9e,[-27.5+i*5,.051,27.4],[2.43,.026,.13])
+  k.box(sand,[2,-.03,-23.5],[80,.06,76])
+  k.box(0x939d99,[2,.02,12.6],[80,.03,3.4])
+  for (const x of span(16,-38,42)) k.box(0xa8b0a8,[x,.009,-23.5],[.065,.017,76])
+  for (const z of span(15,-61,14)) k.box(0xa8b0a8,[2,.009,z],[80,.017,.065])
+  for (const x of span(16,-36,40)) k.box(0xf4de9e,[x,.04,12.6],[2.4,.02,.13])
+  // 같은 Horizon 의 나머지 두 홀 (윤곽만)
+  const ghost = gableHall({w:HALL.w,d:len,h:HALL.h,rise:HALL.rise,tone:0xc9d3d6,roof:0xe9ece8})
+  for (const z of others) place(k,ghost,[cx,0,z],[0,Math.PI/2,0])
+  tank(k,18,1.4,2.3,9.5)
 }
 
-function shell(k,rows) {
-  k.box(0xb8c4c0,[0,.15,-32],[56,.3,24])
-  k.box(0xdfe4df,[0,.304,-32],[55.5,.012,23.5])
-  k.box(cladding,[0,4.3,-43.85],[56,8,.3])
-  k.box(cladding,[-27.85,4.3,-32],[.3,8,24])
-  k.box(zinc,[0,1.05,-20.15],[56,1.5,.3])
-  k.box(zinc,[27.85,1.05,-32],[.3,1.5,24])
-  k.box(pale,[-12,1.8,-32],[.23,3,23.44])
-  k.box(hazard,[0,.333,-20.63],[55.36,.028,.111])
-  for (let i=0;i<11;i++) {
-    const x = -25+i*5
-    k.box(zinc,[x,4.29,-43.643],[.196,7.95,.135])
-    k.box(blue,[x,5.6,-43.64],[4.74,1.37,.118])
-    for (let j=0;j<3;j++) k.box(0x8aa1a5,[x,5.17+j*.405,-43.558],[4.534,.103,.064])
-    k.box(pale,[x,6.894,-43.483],[2.79,.223,.523])
+function shell(k) {
+  k.box(0xb8c4c0,[cx,.15,HALL.zc],[len,.3,HALL.w])
+  k.box(0xdfe4df,[cx,.304,HALL.zc],[len-.5,.012,HALL.w-.5])
+  k.box(roofing,[cx,HALL.h/2,z0],[len,HALL.h,.25])
+  k.box(roofing,[HALL.x0,HALL.h/2,HALL.zc],[.25,HALL.h,HALL.w])
+  k.box(facade,[cx,.75,z1],[len,1.5,.25])
+  k.box(facade,[HALL.x1,.75,HALL.zc],[.25,1.5,HALL.w])
+  k.box(facade,[cx,HALL.h/2,z0-.15],[len,HALL.h,.06])
+  k.box(facade,[HALL.x0-.15,HALL.h/2,HALL.zc],[.06,HALL.h,HALL.w])
+  for (const x of span(12,HALL.x0+1.5,HALL.x1-1.5)) {
+    k.box(zinc,[x,HALL.h/2,z0+.2],[.2,HALL.h,.14])
+    k.box(0x8aa1a5,[x+2,4.9,z0+.16],[2.6,.9,.08])
   }
-  for (const x of [-26.51,-23.5,-20.1,-16.7,-13.64,-10.655,-8.062,-2.67,2.73,8.13,13.53,18.93,24.33]) {
-    k.box(0xb2c4c1,[x,.319,-32],[.692,.013,21.173])
-    for (const s of sides) k.box(0x879f9d,[x+s*.331,.33,-32],[.059,.01,21.173])
+  for (const f of sides) {
+    const aisle = HALL.zc+f*(ROW+.75)
+    k.box(hazard,[(FIRST+LAST)/2,.32,aisle],[FIRST-LAST+1.2,.014,.06])
+    for (let i=0;i<20;i++) k.box(0x8ea09c,[FIRST-.9-i*1.72,.32,aisle+f*.5],[.36,.013,.36])
   }
-  for (const {x,face} of rows) {
-    const line = x-face*.795
-    k.box(hazard,[line,.347,-32],[.042,.014,17.6])
-    for (let i=0;i<11;i++) k.box(0x8ea09c,[x-face*1.01,.347,-24.06-i*1.563],[.324,.013,.031])
-  }
-  for (let i=0;i<6;i++) k.box(zinc,[-27.664,4.19,-42+i*4],[.121,7.608,.194])
+  k.box(0xe6c9b8,[(FIRST+LAST)/2,.315,HALL.zc],[FIRST-LAST+1.2,.01,1.7])
 }
 
 function roof(k) {
-  k.box(cladding,[0,5.05,-20.15],[56,6.5,.3])
-  k.box(cladding,[27.85,5.05,-32],[.3,6.5,24])
-  k.box(cladding,[-12,5.8,-32],[.21,5,23.5])
-  k.box(0xe4e7df,[0,8.425,-32],[56,.25,24])
-  for (const s of sides) {
-    k.box(zinc,[0,8.85,-32+s*11.85],[56,.6,.3])
-    k.box(zinc,[s*27.85,8.85,-32],[.3,.6,24])
-    k.box(blue,[0,7.36,-32+s*12.043],[56,.703,.168])
-    k.box(blue,[s*28.061,7.36,-32],[.175,.703,24.1])
-    for (let i=0;i<20;i++) k.box(zinc,[s*28,4.372,-43.4+1.2*i],[.09,5.067,.074])
-  }
-  for (let i=0;i<46;i++) {
-    const x=-27+i*1.2
-    k.box(zinc,[x,4.392,-19.98],[.081,5.098,.079])
-    k.box(0xb6c0ba,[x,8.59,-32],[.079,.095,23.37])
-  }
-  // Separate service bays, rain hoods, door hardware, low intake grilles.
-  for (let i=0;i<7;i++) {
-    const x = -24+i*8
-    k.box(blue,[x,5.916,-19.926],[6.11,1.394,.155])
-    for (let j=0;j<4;j++) k.box(zinc,[x,5.422+j*.303,-19.813],[5.945,.082,.095])
-    k.box(pale,[x,6.692,-19.754],[6.396,.131,.488])
-    k.box(steel,[x-3.65,3.53,-19.867],[.111,7.06,.236])
-  }
-  for (const z of [-36.9,-27.4]) {
-    k.box(ink,[28.152,2.65,z],[.181,4.703,5.311])
-    for (let i=0;i<9;i++) k.box(steel,[28.26,.648+i*.478,z],[.091,.421,4.846])
-    k.box(blue,[28.82,5.282,z],[1.864,.186,6.07])
-    for (const s of sides) k.tube(hazard,[29.412,0,z+s*2.706],[29.412,1.052,z+s*2.706],.124)
-  }
-  for (const x of [-18,-6,6,18]) {
-    k.box(steel,[x,8.756,-32],[5.665,.377,3.669])
-    k.box(zinc,[x,9.468,-32],[5.194,1.257,3.313])
-    k.box(pale,[x,10.108,-32],[5.31,.168,3.482])
-    for (const s of sides) fan(k,x+s*1.22,10.19,-32,1.074)
-    for (let j=0;j<4;j++) k.box(steel,[x,9.136+j*.222,-30.313],[4.618,.112,.136])
-    for (const s of sides) k.box(zinc,[x+s*2,8.71,-27.249],[.346,.29,6.4])
-  }
-  k.box(pale,[0,8.708,-23.89],[41.52,.31,.459])
+  place(k,gableHall({w:HALL.w,d:len,h:HALL.h,rise:HALL.rise,ridge:glass}),[cx,0,HALL.zc],[0,Math.PI/2,0],[1.02,1.01,1.006])
+  for (const x of pairs) k.box(roofing,[x+2.3,3.78,5.4],[2.3,.16,6.2])
 }
 
 function coolers(k) {
-  for (const x of [-14,0,14]) for (const z of coolerRows) {
-    for (const s of sides) {
-      for (const t of sides) k.box(steel,[x+s*5.641,.5,z+t*.933],[.195,1,.196])
-      k.box(0x5d7576,[x,1.904,z+s*.782],[11.92,1.692,.244],[s*.313,0,0])
-      for (let j=0;j<7;j++) k.beam(zinc,[x-5.92+j*1.974,1.048,z+s*.534],[x-5.92+j*1.974,2.71,z+s*1.107],.116)
-    }
-    k.box(steel,[x,1.035,z],[12,.169,2.216])
-    k.box(cladding,[x,2.716,z],[12,.229,2.4])
-    for (let i=0;i<6;i++) fan(k,x-5+i*2,2.83,z,.904)
-    k.box(steel,[x+6.216,1.929,z],[.5,1.36,1.783])
-    k.tube(zinc,[x-6.022,2.20,z],[x+6.474,2.20,z],.202)
+  const {x,w,h} = deck, d = deck.z1-deck.z0, z = (deck.z0+deck.z1)/2, lift = 3
+  for (const v of span(8,deck.z0+.5,deck.z1-.5)) for (const s of sides) k.box(steel,[x+s*(w/2-.5),lift/2,v],[.5,lift,.5])
+  k.box(steel,[x,lift,z],[w,.4,d])
+  k.box(0x2b4552,[x,(lift+h)/2,z],[w-.8,h-lift-.4,d-.8])
+  for (const s of sides) {
+    for (const v of span(15,deck.z0+.3,deck.z1-.3)) k.box(roofing,[x+s*(w/2-.25),(lift+h)/2,v],[.3,h-lift,.4])
+    for (const t of span(5,lift+.8,h-.8)) k.box(0x6d8690,[x+s*(w/2-.36),t,z],[.12,.16,d-1])
   }
+  for (const v of span(5,x-w/2+.3,x+w/2-.3)) for (const s of sides) k.box(roofing,[v,(lift+h)/2,z+s*(d/2-.25)],[.4,h-lift,.3])
+  k.box(roofing,[x,h,z],[w+.3,.45,d+.3])
+  for (const a of span(4,x-w/2+2.3,x+w/2-2.3)) for (const b of span(14,deck.z0+2.1,deck.z1-2.1)) fan(k,a,h+.2,b,1.75)
 }
 
+const chillers = span(4,-49,-9)
 function chill(k) {
-  for (const x of chillers) {
-    k.box(steel,[x,.15,17],[10.34,.30,3.356])
-    k.box(pale,[x,.95,17],[9.98,1.3,3])
-    k.box(ink,[x,2.228,17],[9.86,1.26,2.935])
-    k.box(cladding,[x,2.93,17],[10.157,.154,3.114])
-    for (let i=0;i<4;i++) {
-      const cx = x-3.75+i*2.5
-      fan(k,cx,3.005,17,1.098)
-      k.box(steel,[cx,.967,18.506],[2.06,1.051,.092])
-      k.box(zinc,[cx,.967,18.569],[1.848,.898,.051])
-      k.box(ink,[cx+.612,1.074,18.619],[.279,.202,.066])
-      for (const s of sides) k.beam(zinc,[cx,1.6,18.5],[cx+s*1.198,2.87,18.5],.11)
-    }
+  k.box(facade,[18,2.4,-29],[5,4.8,46])
+  k.box(roofing,[18,4.9,-29],[5.5,.3,46.5])
+  for (const s of sides) for (const z of span(24,-51.5,-6.5)) k.box(0x2f7596,[18+s*2.53,2.4,z],[.06,4.6,.12])
+  for (const z of chillers) {
+    k.box(steel,[18,5.3,z],[4,.6,7])
+    k.box(pale,[18,6,z],[3.6,.9,6.6])
+    for (const v of span(3,z-2.1,z+2.1)) fan(k,18,6.45,v,.95)
   }
 }
 
+const pumpsAt = span(3,-4.2,-.4)
 function pumps(k) {
-  for (const x of chillers) {
-    k.box(steel,[x,.139,21.5],[4.341,.278,2.12])
-    for (const s of sides) {
-      const cx=x+s*1.052
-      k.tube(0x336982,[cx-.529,.73,21.5],[cx+.317,.73,21.5],.407,.407,10)
-      k.box(blue,[cx+.559,.714,21.5],[.656,.766,.615])
-      k.tube(zinc,[cx+.62,.932,21.5],[cx+.62,1.36,21.5],.163)
-      k.tube(steel,[cx-.546,.73,21.5],[cx-.546,.73,18.58],.128)
-      k.tube(hazard,[cx-.546,.73,20.116],[cx-.546,.73,20.28],.236)
-    }
+  for (const z of pumpsAt) {
+    k.box(steel,[18,.14,z],[3.2,.28,1.4])
+    k.tube(0x336982,[17,.8,z],[18.2,.8,z],.42,.42,10)
+    k.box(facade,[18.8,.78,z],[1,.8,.7])
+    k.tube(zinc,[16.4,.8,z],[17,.8,z],.2)
   }
 }
 
 function generators(k) {
-  for (let i=0;i<12;i++) {
-    const x = -27.5+i*5
-    k.box(charcoal,[x,.45,38],[3.346,.9,10.333])
-    k.box(0xd3d4c6,[x,2.4,38],[3,3,10])
-    k.box(pale,[x,3.954,38],[3.21,.122,10.267])
-    for (const s of sides) {
-      k.box(steel,[x,2.451,38+s*5.02],[2.638,2.43,.093])
-      for (let l=0;l<7;l++) k.box(zinc,[x,1.49+l*.316,38+s*5.099],[2.417,.092,.118])
-      for (let j=0;j<4;j++) {
-        const z = 34.329+j*2.442
-        k.box(zinc,[x+s*1.51,2.36,z],[.087,2.3,2.018])
-        k.box(steel,[x+s*1.562,2.211,z+.753],[.046,.414,.102])
-      }
-      k.box(steel,[x,4.176,38+s],[.766,.393,.248])
-    }
-    k.tube(steel,[x,4.446,36.5],[x,4.446,40.037],.43)
-    k.tube(steel,[x,4.44,36.5],[x,5.622,36.5],.2)
-    k.tube(ink,[x,5.5,36.5],[x,5.66,36.5],.236)
-  }
+  const g = genset(2.1,6.2,2.9)
+  for (const x of pairs) place(k,g,[x,0,5.4])
 }
-
-export const outdoor = { pad, shell, roof, dry_cooler:coolers, chiller:chill, pump:pumps, generator:generators }
 
 function transformers(k) {
-  for (const x of [-24,-17]) {
-    k.box(sand,[x,.125,-14.4],[5,.25,4.4])
-    k.box(0x6e8584,[x,1.75,-14.4],[3.2,3,2.6])
-    k.box(zinc,[x,3.265,-14.4],[3.441,.105,2.805])
-    for (const s of sides) {
-      for (let i=0;i<8;i++) k.box(steel,[x+s*1.831,1.829,-15.45+i*.3],[.547,2.343,.119])
-      for (const t of sides) k.tube(hazard,[x+s*2.55,0,-14.4+t*2.285],[x+s*2.55,1.14,-14.4+t*2.285],.11)
-    }
+  for (const z of [-8,-2]) {
+    k.box(sand,[-36.4,.125,z],[3.6,.25,4.4])
+    k.box(0x6e8584,[-36.4,1.75,z],[2.6,3,3.2])
+    k.box(zinc,[-36.4,3.27,z],[2.8,.1,3.4])
+    for (let i=0;i<8;i++) for (const s of sides) k.box(steel,[-36.4-1.05+i*.3,1.83,z+s*1.85],[.12,2.3,.5])
     for (let i=-1;i<=1;i++) {
-      k.tube(ink,[x+i*.891,3.312,-13.7],[x+i*.891,4.268,-13.7],.116)
-      for (let j=0;j<3;j++) k.tube(0xb8ceba,[x+i*.891,3.47+j*.228,-13.7],[x+i*.891,3.626+j*.228,-13.7],.236,.13)
+      k.tube(ink,[-36.9,3.3,z+i*.9],[-36.9,4.3,z+i*.9],.12)
+      for (let j=0;j<3;j++) k.tube(0xb8ceba,[-36.9,3.47+j*.23,z+i*.9],[-36.9,3.63+j*.23,z+i*.9],.24,.13)
     }
-    k.box(steel,[x,3.5,-15.2],[2,.5,.8])
-    k.box(0x627788,[x,3.5,-17.8],[.65,.5,4.4])
-    k.box(zinc,[x,1.625,-17.8],[.166,3.25,.183])
+    k.box(facade,[-34.4,3.5,z],[2.6,.5,.65])
   }
 }
 
-function electrical(k,rows) {
-  for (const x of [-25.2,-21.8,-18.4,-15]) {
-    const swgr = x===-25.2 || x===-15
-    for (let i=0;i<22;i++) {
-      const z = -23.4-i*.82
-      const paint = swgr ? zinc : i%3===2 ? steel : blue
-      k.box(ink,[x,.432,z],[1.024,.264,.814])
-      k.box(paint,[x,1.561,z],[1,2.087,.785])
-      k.box(ink,[x+.517,1.848,z],[.054,.317,.406])
-      k.box(swgr ? 0xa1d1d2 : 0x88edb9,[x+.55,1.862,z],[.021,.172,.245])
-      k.box(pale,[x,2.618,z],[.916,.051,.704])
-      k.box(ink,[x+.511,.883,z],[.042,.342,.528])
+// 전기실: 발전기 옆 상자마다 배전반, UPS, 배터리 칸이 선다. 뚜껑은 지붕 부품에 있다
+function electrical(k) {
+  for (const x of pairs) {
+    const c = x+2.3
+    k.box(0xd3d8d3,[c,.12,5.4],[2.2,.24,6])
+    k.box(roofing,[c+1.05,1.9,5.4],[.1,3.6,6])
+    k.box(roofing,[c,1.9,2.45],[2.2,3.6,.1])
+    for (let i=0;i<6;i++) {
+      const z = 3.1+i*.86, paint = i<2 ? zinc : i%2 ? steel : facade
+      k.box(ink,[c+.35,.38,z],[1.1,.28,.8])
+      k.box(paint,[c+.35,1.5,z],[1.05,2.1,.78])
+      k.box(ink,[c-.2,1.85,z],[.05,.32,.42])
+      k.box(i<2 ? 0xa1d1d2 : 0x88edb9,[c-.23,1.86,z],[.02,.17,.24])
     }
-    k.box(steel,[x,3.55,-41.8],[.4,1.9,.4])
+    k.box(steel,[c+.35,3.2,1.2],[.35,.3,2.6])
   }
-  const end = rows.at(-1).x+.4
-  k.box(blue,[(end-25.4)/2,4.5,-42],[end+25.4,.3,.4])
-  for (const {x} of rows) k.box(blue,[x,3.75,-41.72],[.31,1.5,.667])
+  k.box(facade,[(HALL.x0+FIRST)/2,4.7,HALL.zc],[FIRST-HALL.x0-1,.3,.45])
 }
 
-// The water and power lines connect to the GLB rack slots, even if the
-// exported order of the rows changes.
-function distribution(k,rows) {
-  for (const {x,face} of rows) for (let i=0;i<3;i++) {
-    const z = -21.4-i*.8
-    k.box(0x508987,[x,1.45,z],[1.2,2.294,.769])
-    k.box(0x83bcb2,[x,2.588,z],[1.196,.056,.764])
-    k.box(ink,[x+face*.611,1.823,z],[.026,.393,.529])
-    k.box(i===2 ? zinc : 0x8aebc1,[x+face*.634,1.823,z],[.025,.179,.259])
-    k.box(blue,[x+face*.608,.938,z],[.026,.493,.601])
+const cdus = Array.from({length:CDUS},(_,i)=>FIRST+1.05+i*.8)
+function distribution(k) {
+  for (const f of sides) for (const [i,x] of cdus.entries()) {
+    const z = HALL.zc+f*ROW
+    k.box(0x508987,[x,1.45,z],[.769,2.294,1.2])
+    k.box(0x83bcb2,[x,2.588,z],[.764,.056,1.196])
+    k.box(ink,[x,1.823,z+f*.611],[.529,.393,.026])
+    k.box(i%3===2 ? zinc : 0x8aebc1,[x,1.823,z+f*.634],[.259,.179,.025])
+    k.box(facade,[x,.938,z+f*.608],[.601,.493,.026])
+    for (const s of sides) k.tube(s>0 ? cold : hot,[x+s*.15,2.6,z-f*(s>0 ? .35 : .75)],[x+s*.15,s>0 ? 3.3 : 3.6,z-f*(s>0 ? .35 : .75)],.07)
+  }
+}
+
+function overhead(k) {
+  const end = cdus.at(-1)+.4
+  for (const f of sides) {
+    const z = HALL.zc+f*ROW
     for (const s of sides) {
-      const px=x-face*(s===1 ? .35 : .75), pz=z+s*.15
-      k.tube(s===1?cold:hot,[px,2.595,pz],[px,s===1?3.3:3.6,pz],.069)
-      k.tube(steel,[px,2.737,pz],[px,2.812,pz],.097)
+      const at = z-f*(s>0 ? .35 : .75), y = s>0 ? 3.3 : 3.6
+      k.tube(s>0 ? cold : hot,[end,y,at],[LAST-.4,y,at],.11)
+      k.box(0x788993,[(FIRST+LAST)/2-.5,3,z+s*.2],[FIRST-LAST+2,.13,.14])
+      for (const x of span(6,LAST,FIRST)) k.tube(zinc,[x,y,at],[x+.16,y,at],.14)
     }
+    k.box(cable,[(FIRST+LAST)/2,2.8,z+f*.45],[FIRST-LAST+.6,.09,.22])
+    for (const x of span(4,LAST+2,FIRST-2)) k.box(facade,[x,3.85,(z+HALL.zc)/2+f*.2],[.3,1.5,ROW])
   }
 }
 
-function overhead(k,rows) {
-  for (const {x,face} of rows) {
-    for (const s of sides) {
-      const px=x-face*(s===1 ? .35 : .75), y=s===1?3.3:3.6
-      k.tube(s===1 ? cold : hot,[px,y,-21],[px,y,-40.8],.105)
-      k.box(0x788993,[x+s*.2,3,-31.3],[.141,.132,20.6])
-      for (const z of [-23.2,-31.3,-40.55]) k.tube(zinc,[px,y,z],[px,y,z+.16],.136)
-    }
-    k.box(cable,[x+face*.45,2.8,-32.1],[.225,.091,17.4])
-  }
-}
-
-function primary(k,rows) {
+function primary(k) {
   for (const s of sides) {
-    const y = s===1 ? 1.2 : 2.2, z = s===1 ? -17.6 : -16.2
-    const right = s===1 ? 28.4 : 29.2, left = rows[0].x-1
-    k.tube(zinc,[left,y,z],[right,y,z],.297,.297,12)
-    k.tube(zinc,[right,y,z-.28],[right,y,s===1 ? 21.5 : 8.5],.297,.297,12)
-    for (const {x,face} of rows) {
-      const branch=x-face*(s===1 ? .35 : .75)
-      k.tube(zinc,[branch,y,z],[branch,y,-21],.132)
-      k.tube(s===1 ? cold : hot,[branch,y,-18.69],[branch,y,-18.304],.153)
-    }
-    for (let x=left+.5;x<28;x+=4) {
-      k.box(steel,[x,(y-.25)/2,z],[.161,y-.25,.42])
-      k.tube(pale,[x,y,z],[x+.21,y,z],.337)
-    }
+    const z = s>0 ? -3.2 : -6.8, y = s>0 ? 1.2 : 2.2
+    k.tube(zinc,[cdus[0],y,z],[16,y,z],.3,.3,12)
+    k.tube(zinc,[16,y,z],[16,y,-50],.3,.3,12)
+    for (const x of [14,15]) k.tube(s>0 ? cold : hot,[x,y,z],[x+.3,y,z],.34)
+    for (const x of cdus) k.tube(zinc,[x,y,z],[x,y,HALL.zc+(s>0 ? ROW : -ROW)],.13)
+    for (const v of span(4,-48,-12)) { k.tube(zinc,[16,y,v+s],[24,y,v+s],.2); k.tube(s>0 ? cold : hot,[21.6,y,v+s],[22,y,v+s],.24) }
   }
-  for (const z of coolerRows) k.tube(zinc,[29.2,2.2,z],[20.36,2.2,z],.163)
-  k.tube(zinc,[-23,1.2,21.5],[28.4,1.2,21.5],.209)
 }
 
-export function horizonParts(slots) {
-  const rows = [...new Map(slots.map(([x,,,rotation])=>[x,{x,face:Math.cos(rotation)}])).values()].sort((a,b)=>a.x-b.x)
-  const builders = { ...outdoor, transformer:transformers, electrical, cdu:distribution, overhead, pipes_primary:primary }
-  const geometries = {}
-  for (const [id,build] of Object.entries(builders)) {
-    const k = new Kit()
-    build(k,rows)
-    geometries[id] = k.finish()
-  }
-  return geometries
+export function horizonParts() {
+  const builders = { pad, shell, roof, dry_cooler:coolers, chiller:chill, pump:pumps, generator:generators,
+    transformer:transformers, electrical, cdu:distribution, overhead, pipes_primary:primary }
+  return Object.fromEntries(Object.entries(builders).map(([id,build])=>[id,piece(build)]))
 }
+// 상태 띠: 지붕을 덮었을 때 앞 처마, 걷었을 때 뒤쪽 두 벽 위
+export const statusBands = {
+  closed: piece(k=>k.box(0xffffff,[cx,HALL.h-.1,z1+.4],[len,.35,.12])),
+  open: piece(k=>{ k.box(0xffffff,[cx,HALL.h+.05,z0],[len+.3,.12,.3]); k.box(0xffffff,[HALL.x0,HALL.h+.05,HALL.zc],[.3,.12,HALL.w]) }),
+}
+
+const rowZ = (f,back) => HALL.zc+f*(ROW-back)
+export const flows = {
+  power:[
+    [[-36.4,3.5,-5],[-33.5,4.7,-5],[FIRST,4.7,HALL.zc]],
+    ...sides.map(f=>[[LAST-.4,4.7,HALL.zc],[LAST-.4,3.05,rowZ(f,0)],[FIRST+.4,3.05,rowZ(f,0)]]),
+    ...pairs.map(x=>[[x+2.65,3.3,3],[x+2.65,3.3,-.2],[x+2.65,4.6,-1.5],[x+2.65,4.7,HALL.zc]]),
+  ],
+  supply:[
+    [[24,1.2,-11],[16,1.2,-11],[16,1.2,-3.2],[cdus[0],1.2,-3.2]],
+    ...sides.map(f=>[[cdus.at(-1),3.3,rowZ(f,.35)],[LAST-.4,3.3,rowZ(f,.35)]]),
+  ],
+  return:[
+    ...sides.map(f=>[[LAST-.4,3.6,rowZ(f,.75)],[cdus.at(-1),3.6,rowZ(f,.75)]]),
+    [[cdus[0],2.2,-6.8],[16,2.2,-6.8],[16,2.2,-13],[24,2.2,-13]],
+  ],
+}
+
+const photo = { ko:'공개 위성 사진(2026-06)', en:'Public satellite photos (June 2026)' }
+const drawn = (ko,en) => ({ basis_ko:`회사 확인: 설비 종류 (6-K 2025-01) · ${photo.ko}: ${ko}`, basis_en:`Company: equipment type (6-K, Jan 2025) · ${photo.en}: ${en}` })
+const building = {
+  label_ko:'홀 1동 (3동 중 앞쪽)', label_en:'One hall (front one of three)',
+  basis_ko:`${photo.ko}: Horizon 1동은 나란한 긴 홀 3동 · 그림 표현: 크기·내부`,
+  basis_en:`${photo.en}: each Horizon is three long parallel halls · Illustrative: size and interior`,
+}
+export const notes = {
+  shell:building, roof:building,
+  dry_cooler:{ count:null, ...drawn('다리 위 큰 냉각팬 구역 · 그림 표현: 팬 수. 세 홀이 함께 씀','large raised fan block · Illustrative: fan count. Shared by the three halls') },
+  chiller:{ count:chillers.length, basis_ko:'회사 확인: 설비 종류 (6-K 2025-01) · 그림 표현: 대수·배치. 세 홀이 함께 씀', basis_en:'Company: equipment type (6-K, Jan 2025) · Illustrative: count and layout. Shared by the three halls' },
+  pump:{ count:pumpsAt.length },
+  generator:{ count:SETS, ...drawn('홀마다 8대 · 그림 표현: 크기','eight per hall · Illustrative: size') },
+  electrical:{ count:SETS, basis_ko:`회사 확인: UPS (6-K 2025-01)·동시 유지보수 (2025-11 자료) · ${photo.ko}: 홀마다 8실 · 그림 표현: 속`, basis_en:`Company: UPS (6-K, Jan 2025) and concurrent maintainability (Nov 2025) · ${photo.en}: eight per hall · Illustrative: contents` },
+  cdu:{ count:CDUS*ROWS, role_ko:'랙을 도는 깨끗한 2차 냉각수와 시설 1차 냉각수 사이에서 열을 넘겨주는 열교환기·펌프. 3대마다 1대는 대기', role_en:'Heat exchangers and pumps between the clean rack loop and the facility water. One in three is on standby',
+    basis_ko:`회사 확인: CDU (6-K 2025-01) · 그림 표현: 줄마다 ${CDUS}대`, basis_en:`Company: CDUs (6-K, Jan 2025) · Illustrative: ${CDUS} per row` },
+  racks:{ count:RACKS, basis_ko:`회사 확인: GB300 NVL72 (Dell 공급)·랙 130-200 kW · 그림 표현: 줄 배치 · 사이트 가정: Horizon 1동 ${TOTAL}대를 홀 3동에 똑같이 나눔`,
+    basis_en:`Company: GB300 NVL72 (supplied by Dell), 130–200 kW racks · Illustrative: row layout · Site assumption: ${TOTAL} racks per Horizon, split evenly across three halls` },
+}
+export const counts = { racks:RACKS, total:TOTAL }

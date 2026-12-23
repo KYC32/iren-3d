@@ -18,7 +18,7 @@
 | 04 | 식생 | 건초, 잎과 이삭 | 적용 |
 | 05 | 동물 | 텍사스 롱혼 두 마리, 몸통·얼굴·뿔·귀·다리·발굽·꼬리 | 적용 |
 | 06 | 건물 | 기존 채굴동 세 동 묶음, 골강판과 환기 설비 | 적용 |
-| 07 | 건물 | Horizon 수랭식 홀 외벽, 지붕, 출입구 | 적용 |
+| 07 | 건물 | Horizon 홀 3동, 냉각 설비 건물, 냉각팬 구역, 흰 탱크 | 적용 |
 | 08 | 건물 | 공랭식 홀과 열교환 설비 | 적용 |
 | 09 | 내부 | 랙 열, 바닥과 서비스 통로, 서버 전면 | 적용 |
 | 10 | 내부 | 배전반, 냉각수 분배 장치와 배관 | 적용 |
@@ -49,7 +49,7 @@
 
 ## 해석과 검수 기준
 
-- 2026-12-13 자료 기준의 초기 화면에는 채굴동 5개 블록, Horizon 1~6, 공랭식 5개 블록이 보인다. 발표된 건물이 확보 전력 750 MW 를 모두 쓰므로 2026-05 부터는 미배정 부지를 그리지 않는다. 화면의 블록은 전력 단위이며 건물 실측 동수를 뜻하지 않는다.
+- 2026-12-13 자료 기준의 초기 화면에는 채굴동 5개 블록, Horizon 1-6, 공랭식 5개 블록이 보인다. 발표된 건물이 확보 전력 750 MW 를 모두 쓰므로 2026-05 부터는 미배정 부지를 그리지 않는다. 화면의 블록은 전력 단위이며 건물 실측 동수를 뜻하지 않는다.
 - 지형 높이·송전선 경로, 건물 상태·날짜, 단계 판정과 매출 계산은 기존 데이터에 따른다. 식생, 동물, 설비 모양·수·배치와 시공 장면은 공간을 이해하기 위한 모형이다.
 - 공정 근거가 없는 경우 특정 설비의 반입이나 운영을 암시하지 않는다. 설비가 보인다는 이유로 매출을 추가하지 않는다.
 - 주간·야간, 근접·전경, 건물 선택 및 내부 열기, 공정·매출 전환, 모바일과 동작 줄이기를 확인한다.
@@ -69,14 +69,16 @@
 | 번호 | 모형 파일 | 화면 연결 |
 | --- | --- | --- |
 | 01–05 | `plants.js`, `cattle.js` | `Pasture.jsx`, `Model.jsx`, `vegetationLod.js` |
-| 06–10 | `halls.js`, `horizon.js`, `racks.js`, `industrial.js` | `Buildings.jsx`, `../buildings/horizonModel.js`, `../viewer/HorizonViewer.jsx` |
+| 06–10 | `halls.js`, `horizonDesign.js`, `horizonPieces.js`, `horizon.js`, `racks.js`, `industrial.js` | `Buildings.jsx`, `../buildings/horizonModel.js`, `../viewer/HorizonViewer.jsx` |
 | 11–14 | `construction.js` | `Buildings.jsx`, `../buildings/Block.jsx` |
 | 15–18 | `equipment.js` | `Machinery.jsx`, `../buildings/CampusProps.jsx` |
 | 19–20 | `electric.js`, `powerRoutes.js` | `Utility.jsx`, `Current.jsx`, `../buildings/GridConnection.jsx` |
 | 21–25 | `grounds.js` | `Grounds.jsx`, `../buildings/CampusLandscape.jsx` |
 | 26 | `../vehicles.js`, `dockRoute.js` | `../buildings/Infrastructure.jsx` |
 
-Horizon의 설비 설명·상태 띠·랙 자리·흐름 경로는 기존 `public/models/horizon-hall.glb.gz`에서 읽는다. 캠퍼스와 내부 확대 화면이 같은 외형을 공유한다. 공식 사진은 저장소의 `public/media/iren/childress-*.avif`를 참고했다.
+Horizon 1동은 홀 3동으로 그린다. 공개 위성 사진([Aterio, 2026-06·07](https://www.aterio.io/blog/aterio-identifies-potential-horizon-4-delivery-risk))에서 확인한 것은 나란한 긴 홀 3동, 홀마다 발전기와 전기실 8조, 냉각 설비 건물, 흰 탱크, 다리 위 냉각팬 구역이다. 높이, 폭, 내부 배치와 랙 줄은 공개 자료에서 찾지 못해 그림으로 표현했다. Horizon 5·6은 설계가 공개되지 않았고, 용량이 같은 1-4의 모양을 빌려 쓴다.
+
+캠퍼스 외형과 공사 단계는 `horizonDesign.js`, 내부 3D 보기는 `horizon.js`가 만든다. 내부 3D 보기는 홀 3동 중 앞쪽 1동이다. 랙은 추정 348대를 세 홀에 116대씩 똑같이 나눴다. 이름표의 `랙 350`은 같은 추정을 반올림한 값이다. 부품 설명 글은 `public/models/horizon-hall.glb.gz`에서 읽고, 달라진 대수와 근거는 `horizon.js`의 `notes`가 덮어쓴다. 공식 사진은 저장소의 `public/media/iren/childress-*.avif`를 참고했다.
 
 ## 2026-12-13 검수
 

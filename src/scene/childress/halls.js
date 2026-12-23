@@ -5,12 +5,13 @@ import { steel, pale, zinc, ink, hazard, concrete, fan, shutter } from './indust
 // repeating rooftop exhaust stacks and a full-length bank of intake louvers.
 export function miningSheds(retiring) {
   const k = new Kit()
-  const blue = retiring ? 0x668b98 : 0x247f98
+  // 폐쇄 중인 채굴동은 벽과 지붕을 가라앉혀 새 데이터홀보다 먼저 보이지 않게 한다
+  const blue = retiring ? 0x668b98 : 0x247f98, roof = retiring ? 0xc2c8c2 : 0xe0e6df
   k.box(concrete,[0,.064,0],[4.16,.128,6.11])
   for (const x of [-4/3,0,4/3]) {
     k.box(blue,[x,.53,0],[1.025,.826,5.71])
     for (const s of [-1,1]) {
-      k.box(0xe0e6df,[x+s*.269,.995,0],[.575,.056,5.88],[0,0,-s*.22])
+      k.box(roof,[x+s*.269,.995,0],[.575,.056,5.88],[0,0,-s*.22])
       k.box(pale,[x+s*.522,.884,0],[.036,.085,5.78])
       k.box(0x304b52,[x+s*.518,.537,0],[.04,.536,5.54])
       for (let i=0;i<5;i++) k.box(steel,[x+s*.54,.338+i*.094,0],[.032,.032,5.56],[s*.12,0,0])

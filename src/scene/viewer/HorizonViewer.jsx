@@ -1,7 +1,7 @@
 // =============================================================
-// HorizonViewer — Horizon 홀 3D 모형 확대 보기 (그림 창의 "3D 모형" 탭)
+// HorizonViewer — Horizon 의 홀 3동 중 1동을 실제 크기(m)로 보는 확대 창 (그림 창의 "3D 모형" 탭)
 // -------------------------------------------------------------
-// 캠퍼스 화면은 카메라가 멀어 랙 하나가 몇 픽셀뿐 → 여기서는 같은 모형을 실제 크기(m)로 띄워 랙 사이까지 들어감
+// 캠퍼스 화면은 카메라가 멀어 랙 하나가 몇 픽셀뿐 → 여기서는 앞쪽 홀 하나를 미터 단위로 띄워 랙 사이까지 들어감
 //   · 카메라에서 가까운 랙(RACK_NEAR m 안, 최대 MAX_HI 대)은 확대용 틀(매니폴드·호스·버스바·광케이블), 나머지는 멀리용 틀
 //   · 미리 정한 시점 5개(전체·홀 속·랙 사이·냉각 설비·전기) + 마우스/손가락으로 돌리기·확대
 //   · 부품(이름표)을 누르면 이름·하는 일·근거(회사 확인 / 그림 표현) 카드 — 글은 모형 안 extras (Blender 스크립트의 TEXT)
@@ -20,27 +20,30 @@ import { styleOf } from '../../data/statusStyle.js'
 import { splitByDistance, rackPlace } from '../horizonHall.js'
 import { loadHorizonModel, cloneParts, makeInstanced, slotMatrix } from '../buildings/horizonModel.js'
 import HallFlows, { FLOW_COLORS } from '../buildings/HallFlows.jsx'
+import { counts, HALL, PER_ROW } from '../childress/horizon.js'
 import { horizonCamera } from './horizonCamera.js'
 import './horizonViewer.css'
 
 const RACK_NEAR = 16   // 이 거리(m) 안의 랙은 확대용 틀
 const MAX_HI = 72      // 확대용 틀은 최대 72대까지 (랙 1대 ≈ 2천 삼각형 → 휴대폰도 버틸 만큼)
-const PER_ROW = 29     // 모형의 줄마다 랙 수 (자리 번호 → 줄·순서 이름에 씀)
 
-// 미리 정한 시점 (모형 좌표, m): 카메라 위치 → 보는 곳. 마당이 +z, 건물이 -z (북쪽)
+// 미리 정한 시점 (모형 좌표, m): 카메라 위치 → 보는 곳. 홀은 x 로 길고 +x 끝이 냉각 설비, +z 가 발전기 쪽
 const VIEWS = [
-  { id: 'all', pos: [70, 62, 96], target: [0, 0, 0], ko: '전체', en: 'Overview', Icon: LandPlot },
-  { id: 'hall', pos: [30, 30, -2], target: [0, 0, -32], ko: '홀 속', en: 'Hall', Icon: Server },
-  { id: 'aisle', pos: [-5.5, 2.5, -22.4], target: [-5.5, 1.4, -34], ko: '랙 사이', en: 'Rack aisle', Icon: Columns3 },   // 더운 통로에 서서 (양쪽이 랙 뒷면)
-  { id: 'cooling', pos: [46, 24, 34], target: [4, 0, 2], ko: '냉각 설비', en: 'Cooling', Icon: Fan },
-  { id: 'power', pos: [-2, 19, 5], target: [-20, 1, -23], ko: '전기', en: 'Power', Icon: Zap },
+  { id: 'all', pos: [-30, 62, 84], target: [0, 0, -20], ko: '전체', en: 'Overview', Icon: LandPlot },
+  { id: 'hall', pos: [-34, 34, 30], target: [-10, 0, -5], ko: '홀 속', en: 'Hall', Icon: Server },
+  { id: 'aisle', pos: [4.6, 2.3, -5], target: [-8, 1.3, -5], ko: '랙 사이', en: 'Rack aisle', Icon: Columns3 },   // 더운 통로에 서서 (양쪽이 랙 뒷면)
+  { id: 'cooling', pos: [-2, 34, 34], target: [26, 0, -26], ko: '냉각 설비', en: 'Cooling', Icon: Fan },
+  { id: 'power', pos: [-46, 17, 28], target: [-20, 0, 0], ko: '전기', en: 'Power', Icon: Zap },
 ]
 // 이름표를 달 부품 (모형 안 part 이름) — 지붕을 덮으면 속(open) 부품 이름표는 숨김
 const LABELED = ['dry_cooler', 'chiller', 'pump', 'generator', 'transformer', 'pipes_primary', 'electrical', 'cdu', 'racks']
 // 묶음 가운데가 엉뚱한 곳에 잡히는 부품은 이름표 자리를 직접 줌 (모형 좌표 m)
 const ANCHORS = {
-  electrical: [-20, 4.6, -32],      // 전기실 — 버스웨이 본선이 홀을 가로질러 묶음 가운데가 홀 한복판으로 감
-  pipes_primary: [10, 3.4, -16.9],  // 1차 배관 — 건물 남쪽 벽을 따라가는 본관 위 (세로관 때문에 가운데가 냉각기 사이로 감)
+  electrical: [-15.5, 4.6, 5.4],   // 전기실 — 버스웨이 본선이 홀을 가로질러 묶음 가운데가 홀 한복판으로 감
+  generator: [-24.2, 4.4, 7],       // 발전기와 전기실이 번갈아 서서 이름표가 겹치지 않게 왼쪽으로
+  pipes_primary: [16, 3, -13],      // 1차 배관 — 홀과 냉각 설비 건물 사이의 본관 위
+  dry_cooler: [32, 9, -16],         // 세 홀이 함께 쓰는 긴 냉각팬 구역 — 앞쪽 홀 가까이
+  chiller: [18, 8, -16],
 }
 
 export default function HorizonViewer({ lang, paused, onRack }) {
@@ -60,7 +63,7 @@ export default function HorizonViewer({ lang, paused, onRack }) {
   }, [])
 
   return (
-    <div className="hz-viewer" aria-label={en ? 'Horizon hall 3D model' : 'Horizon 홀 3D 모형'}>
+    <div className="hz-viewer" aria-label={en ? '3D model of one of Horizon’s three halls' : 'Horizon 홀 3동 중 1동의 3D 모형'}>
       <ViewerBoundary message={en ? 'Could not load the 3D model.' : '3D 모형을 불러오지 못했습니다.'}>
         <Canvas shadows frameloop={paused ? 'never' : 'always'} dpr={[1, 2]} camera={{ fov: 40, near: 0.1, far: 1500, position: VIEWS[1].pos }} gl={{ antialias: true }}>
           <color attach="background" args={['#e7edf3']} />
@@ -92,7 +95,7 @@ export default function HorizonViewer({ lang, paused, onRack }) {
           <span><i style={{ background: FLOW_COLORS.power }} />{en ? 'Power' : '전기'}</span>
           <span><i style={{ background: FLOW_COLORS.supply }} />{en ? 'Cold water' : '찬물'}</span>
           <span><i style={{ background: FLOW_COLORS.return }} />{en ? 'Warm water' : '데워진 물'}</span>
-          <small>{en ? 'IT 50 MW · ~348 racks (estimate) · layout and counts are illustrative' : 'IT 50 MW · 랙 약 348대(추정) · 배치·대수는 그림 표현'}</small>
+          <small>{en ? `One of three halls · ${counts.racks} of ~${counts.total} racks (estimate) · layout is illustrative` : `홀 3동 중 1동 · 랙 약 ${counts.total}대 중 ${counts.racks}대(추정) · 배치는 그림 표현`}</small>
         </div>
       )}
 
@@ -142,7 +145,7 @@ function Lights() {
 // ---------- 모형 + 카메라 ----------
 function ViewerScene({ view, roof, labels, reduced, en, onPick, onReady }) {
   const model = use(loadHorizonModel())
-  const parts = useMemo(() => cloneParts(model, { pickable: true }), [model])
+  const parts = useMemo(() => cloneParts(model), [model])
   const controls = useRef()
   const first = useRef(true)
   const aspect = useThree(s=>s.size.width / s.size.height)
@@ -259,8 +262,7 @@ function PartLabels({ model, roof, en, onPick }) {
     const all = [...model.parts.always, ...model.parts.open]
     for (const key of LABELED) {
       if (key === 'racks') {   // 랙은 홀 가운데 위
-        const B = model.building
-        out.push({ key, open: true, data: model.racks, pos: [B.cx + 6, 4.2, B.cz + 1] })
+        out.push({ key, open: true, data: model.racks, pos: [-14, 4.6, HALL.zc] })
         continue
       }
       const node = all.find((o) => o.userData.part === key)

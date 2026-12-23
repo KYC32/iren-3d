@@ -116,6 +116,7 @@ export default function SiteView({ site }) {
 function Campus({ site, grid, assets, layout, state: S, developed, companies, month }) {
   const Dock = assets?.ReceivingBay ?? ReceivingBay
   const TowerCrane = assets?.Crane ?? Crane
+  const workOf = (id) => { const { h, model } = L.blocks.find((b) => b.buildingId === id); return { h, model } }
   const appearance = campusAppearance(site.id)
   const landscape = withRealTerrain(site.id, campusLandscape(site.id), grid, !!appearance?.land)
   const t = useT()
@@ -161,7 +162,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
 
   const flowTargets = useMemo(() => S.flowTargets.filter((b) =>
     isStatusActive(activeStatuses, b.status) && keepZone(b.buildingId)
-  ), [S.flowTargets, activeStatuses, keepZone])
+  ).map((b) => b.buildingId === selectedId ? { ...b, open: true } : b), [S.flowTargets, activeStatuses, keepZone, selectedId])
 
   // 부지 바닥은 넓어서 달빛만 받아도 건물보다 눈에 띔 → 밤에만 색을 낮춤
   const plate = useRef()
@@ -271,7 +272,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
           // zIndexRange 는 호버와 상관없이 고정: 호버할 때 라벨을 맨 위로 올리면 겹친 두 라벨이
           // 서로 위로 올라오며 마우스 아래 요소가 계속 바뀌는 진동(깜빡임)이 생김
           return (
-            <CampusLabel key={`lbl-${b.key}`} position={opened ? [b.x, b.h + 0.5, b.z - b.d / 2] : [b.x, b.h + 1.3, b.z]} priority={selected ? 100 : hovered ? 90 : bld ? 60 : 10}>
+            <CampusLabel key={`lbl-${b.key}`} position={opened ? [b.x, b.h + (b.model ? 1.3 : 0.5), b.z - b.d / 2] : [b.x, b.h + 1.3, b.z]} priority={selected ? 100 : hovered ? 90 : bld ? 60 : 10}>
               <div
                 className={`bld-label${hovered ? ' is-hover' : ''}${selected ? ' is-selected' : ''}${bld ? '' : ' is-lot'}`}
                 onPointerEnter={() => bld && setHover(bld.id)}
@@ -323,7 +324,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
         <div className="tag">{lang === 'ko' ? `1칸 = ${L.blockMw}MW` : `1 block = ${L.blockMw}MW`}</div>
       </CampusLabel>}
       {L.cranes.filter((c) => !zoneKey || customerKey(byId[c.buildingId]?.customer) === zoneKey).map((c, i) => <TowerCrane key={c.key} x={c.x} z={c.z} seed={i}
-        under={appearance?.compactCranes && { h: L.blocks.find((b) => b.buildingId === c.buildingId).h, stages: stages(site.id, c.buildingId, knownMonth(data)) }} />)}
+        under={appearance?.compactCranes && { ...workOf(c.buildingId), stages: stages(site.id, c.buildingId, knownMonth(data)) }} />)}
       {developed&&<>
       {L.trucks.some(tr => !tr.targetBuildingId) && <Dock bay={L.receiving} />}
       {mode!=='revenue'&&L.trucks.map((tr, i) => <Truck routeFor={assets?.dockRoute} key={tr.key} truck={tr} index={i} lang={lang} />)}

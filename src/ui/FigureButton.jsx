@@ -31,8 +31,8 @@ export default function FigureButton({ name, lang, label, view, building }) {
         <Icon size={16} aria-hidden="true" />{drawing}
       </button>
       {hall && <small>{construction
-        ? (ko ? '공사 중인 홀입니다. 3D는 완공 후의 배치 예시입니다.' : 'Under construction. The model shows an example finished layout.')
-        : (ko ? '모형의 설비 배치와 랙 수는 예시입니다.' : 'Equipment layout and rack counts are illustrative.')}</small>}
+        ? (ko ? '공사 중인 건물입니다. 3D는 완공 후 홀 3동 중 1동의 예시입니다.' : 'Under construction. The model shows an example of one of its three finished halls.')
+        : (ko ? '3D와 도해는 홀 3동 중 1동을 보여 줍니다. 설비 배치와 랙 수는 예시입니다.' : 'The model and drawing show one of its three halls. Equipment layout and rack counts are illustrative.')}</small>}
     </div> : <button className="facts-figure-btn" type="button" onClick={() => setMode('figure')} aria-haspopup="dialog">
       <Icon size={14} aria-hidden="true" />{label}
     </button>}

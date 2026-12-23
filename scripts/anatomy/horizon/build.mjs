@@ -964,8 +964,8 @@ const PHASE_TEXT = {
   restore: ["CDU B 복귀 · 밸브를 열고 C는 다시 대기", "CDU B back · valves open, C returns to standby"],
   rack: [`규모 ① 랙 1대 · GB300 NVL72 = GPU ${HORIZON.gpusPerRack}개 (NVIDIA) · 랙 밀도 ${HORIZON.rackKw.join("–")} kW (회사 설계 범위) · 이 그림은 1대 약 ${EST.rackKw} kW로 가정`,
     `Scale ① one rack · GB300 NVL72 = ${HORIZON.gpusPerRack} GPUs (NVIDIA) · ${HORIZON.rackKw.join("–")} kW per rack (company design range) · this drawing assumes about ${EST.rackKw} kW`],
-  hall: [`규모 ② Horizon 1 · IT ${HORIZON.itMw} MW (회사) ÷ GPU 1개당 약 ${EST.kwPerGpu.toFixed(1)} kW (추정) ≈ GPU ${fmt(LADDER.hall.nums[1].value)}개 · 랙 약 ${fmt(LADDER.hall.racks)}대 · 그림의 홀은 그중 한 토막`,
-    `Scale ② Horizon 1 · ${HORIZON.itMw} MW of IT (company) ÷ about ${EST.kwPerGpu.toFixed(1)} kW per GPU (estimate) ≈ ${fmt(LADDER.hall.nums[1].value)} GPUs in about ${fmt(LADDER.hall.racks)} racks · the hall drawn here is one slice`],
+  hall: [`규모 ② Horizon 1 · IT ${HORIZON.itMw} MW (회사) ÷ GPU 1개당 약 ${EST.kwPerGpu.toFixed(1)} kW (추정) ≈ GPU ${fmt(LADDER.hall.nums[1].value)}개 · 랙 약 ${fmt(LADDER.hall.racks)}대 · 그림은 홀 3동 중 1동의 한 토막`,
+    `Scale ② Horizon 1 · ${HORIZON.itMw} MW of IT (company) ÷ about ${EST.kwPerGpu.toFixed(1)} kW per GPU (estimate) ≈ ${fmt(LADDER.hall.nums[1].value)} GPUs in about ${fmt(LADDER.hall.racks)} racks · the drawing shows a slice of one of its three halls`],
   site: [`규모 ③ 차일드레스 캠퍼스 · 전력 ${fmt(CAMPUS.mw)} MW · 부지 ${fmt(CAMPUS.acres)} 에이커 (회사) · Horizon 1 전체 ${HORIZON.grossMw} MW는 그중 ${PCT}% · Horizon 1–${MSFT.halls} = IT ${MSFT.halls * HORIZON.itMw} MW · Microsoft ${MSFT.years}년 $${MSFT.usdBn}bn 계약`,
     `Scale ③ Childress campus · ${fmt(CAMPUS.mw)} MW of power · ${fmt(CAMPUS.acres)} acres (company) · Horizon 1's ${HORIZON.grossMw} MW gross is ${PCT}% of it · Horizon 1–${MSFT.halls} = ${MSFT.halls * HORIZON.itMw} MW of IT · Microsoft ${MSFT.years}-year $${MSFT.usdBn}bn contract`],
 };
@@ -1008,7 +1008,7 @@ function plates(ko) {
 function page(ko) {
   const svg = k.figureSvg({ width: WIDTH, height: HEIGHT, label: ko ? "차일드레스 Horizon 액체냉각 홀 한 토막의 모형" : "Model of a slice of a Childress Horizon liquid-cooled hall", body: `<defs>${CLIPS.join("")}</defs>${BASE_SVG}${body}<g class="hz-puffs" aria-hidden="true"></g>`, className: "pw-svg" });
   const title = ko ? "Horizon 액체냉각 홀 · 차일드레스" : "Horizon liquid-cooled hall · Childress";
-  const sub = ko ? `Horizon 1칸 = ${HORIZON.grossMw} MW (IT ${HORIZON.itMw} MW) · 랙 약 ${EST.racks}대 · GPU 약 ${fmt(EST.gpus)}개 (추정) · 그림은 홀 한 토막` : `one Horizon = ${HORIZON.grossMw} MW (${HORIZON.itMw} MW IT) · about ${EST.racks} racks · ${fmt(EST.gpus)} GPUs (estimate) · drawing shows a slice of one hall`;
+  const sub = ko ? `Horizon 1칸 = ${HORIZON.grossMw} MW (IT ${HORIZON.itMw} MW) · 랙 약 ${EST.racks}대 · GPU 약 ${fmt(EST.gpus)}개 (추정) · 그림은 홀 3동 중 1동의 한 토막` : `one Horizon = ${HORIZON.grossMw} MW (${HORIZON.itMw} MW IT) · about ${EST.racks} racks · ${fmt(EST.gpus)} GPUs (estimate) · drawing shows a slice of one of its three halls`;
   const zt = zoomText(ko);
   const keys = ko
     ? [["hz-k-cold", "찬물"], ["hz-k-warm", "데워진 물"], ["pw-k-flow", "전류"], ["hz-k-lever", "밸브 손잡이 (움직이는 부분)"], ["pw-k-cut", "잘라 보여 준 면"]]

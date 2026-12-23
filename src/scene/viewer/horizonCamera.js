@@ -3,10 +3,10 @@ import { Vector3 } from 'three'
 // Bounds in the model's local metres. In portrait, look along the long axis
 // to fit the selected area without shrinking it to the width of the whole yard.
 export const sections = {
-  all: { center:[0,4,0], half:[30,6.2,45], portrait:[.19,1,1] },
-  hall: { center:[0,4.5,-32], half:[28.3,5.9,12.3], portrait:[1,.99,.198] },
-  cooling: { center:[0,1.8,4.5], half:[26.2,2,18], portrait:[1,1.23,.17] },
-  power: { center:[-20,2.4,-27.5], half:[8,2.5,15.3], portrait:[.23,1.16,1] },
+  all: { center:[2,3.5,-22], half:[41,5,35], portrait:[-1,1.5,.12] },
+  hall: { center:[-10,2.6,-1.6], half:[25,3.9,10.2], portrait:[-1,1.5,.18] },
+  cooling: { center:[27,3.5,-26], half:[15,5,30], portrait:[-.35,1.1,1] },
+  power: { center:[-14,2,1], half:[25,2.6,9], portrait:[-.8,1,.8] },
 }
 
 export function horizonCamera(view, aspect, fov=40) {
