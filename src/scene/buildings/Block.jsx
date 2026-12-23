@@ -133,7 +133,8 @@ function Hall({ assets, model, ...props }) {
   if (model !== 'horizon-hall') return box
   return (
     <ModelBoundary fallback={box}>
-      <Suspense fallback={box}>
+      {/* 이름: 영상 녹화기가 이 임시 상자가 사라질 때까지 기다림 (RecordDirector) */}
+      <Suspense fallback={<group name="hall-loading">{box}</group>}>
         <HorizonHall {...props} />
       </Suspense>
     </ModelBoundary>

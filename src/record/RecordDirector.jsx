@@ -84,6 +84,9 @@ export default function RecordDirector() {
         // React 가 캠퍼스를 실제로 만들 때까지 기다림
         await waitFor(() => scene.getObjectByName(`site-${shot.site}`))
         await settleFrames()
+        // 건물 모형을 받는 동안의 임시 상자가 찍히지 않게, 모형으로 바뀐 뒤에 찍음
+        await waitFor(() => !scene.getObjectByName('hall-loading'))
+        await settleFrames()
       } else {
         if (st.view === 'globe') return
         useAppStore.setState({ view: 'globe', selectedSiteId: null, hoverId: null })
