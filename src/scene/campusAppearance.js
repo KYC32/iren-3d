@@ -10,7 +10,7 @@ export const CAMPUS_APPEARANCES = {
     night: {
       key: '#a3bcf2', keyI: 1.15, amb: '#5a6da8', ambI: 0.28, sky: '#4a6296', ground: '#141b2b', hemiI: 0.42,
       fill: '#6f86cf', fillI: 0.22, bg: '#0f1a29',
-      lights: { yard: 1.6, pending: 0.42 }, lines: 0.3, plate: 0.6,
+      lights: { yard: 1.6, pending: 0.42, fading: 0.24 }, lines: 0.3, plate: 0.6,
     },
     quietLots: true, // 빈 칸은 낮에 옅은 바닥, 밤에는 점선만
     roof: '#d8dfdc', wall: '#8fa6ae', endWall: '#597f91', steel: '#929e99',
