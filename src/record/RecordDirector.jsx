@@ -20,7 +20,7 @@ import { RECORD } from './recordMode.js'
 import { DURATION, buildCards, ogCard, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
 import { drawPill, drawCards, drawFade, drawRanking } from './overlay.js'
 import { toMonth, monthLabel, companyRanking } from '../data/timeline.js'
-import { energizeLabel } from '../data/format.js'
+import { energizeLabel, unallocatedText } from '../data/format.js'
 
 // 숨겨진 브라우저 탭에서는 setTimeout 이 크게 늦춰지므로(탭 절전),
 // MessageChannel 로 "한 차례 양보"하며 조건을 기다립니다. (탭 상태와 무관하게 동작)
@@ -175,8 +175,8 @@ export default function RecordDirector() {
           const xy = project(new Vector3(b.x, b.h + 1.6, b.z))
           if (!xy) continue
           const bld = b.buildingId ? bById[b.buildingId] : null
-          const text = bld ? name(bld) : fmtMw(L.remainingMw)
-          const sub = bld ? (bld.customer ?? t.status[b.status]) : lang === 'ko' ? '용도 미발표' : 'unallocated'
+          const text = bld ? name(bld) : unallocatedText(L.unallocated, lang === 'ko')
+          const sub = bld ? (bld.customer ?? t.status[b.status]) : L.unallocated.estimated ? null : lang === 'ko' ? '용도 미발표' : 'unallocated'
           drawPill(o, xy[0], xy[1], u * 1.05, { color: styleOf(b.status).color, text, sub })
         }
         // 변전소

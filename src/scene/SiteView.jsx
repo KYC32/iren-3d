@@ -17,7 +17,7 @@ import { useAppStore, isStatusActive, EMPTY } from '../store/useAppStore.js'
 import { useT, pickName } from '../i18n/useT.js'
 import { styleOf } from '../data/statusStyle.js'
 import { layoutCampus, campusStateAt } from './layoutCampus.js'
-import { fmtMw } from './geo.js'
+import { unallocatedText } from '../data/format.js'
 import Block from './buildings/Block.jsx'
 import { Crane, Truck, ReceivingBay, FlowDots, Trees } from './buildings/Infrastructure.jsx'
 import GridConnection from './buildings/GridConnection.jsx'
@@ -222,7 +222,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
       ))}
 
       {/* 고객 계약 구역: 건물마다 고객 칩을 반복하는 대신, 바닥 테두리 + 고객 배지 한 번 */}
-      {labels&&<CustomerZones blocks={L.blocks} byId={byId} contracts={contracts} box={contentBox(L)} selectedKey={zoneKey} onSelect={selectZone} lang={lang} />}
+      {labels&&<CustomerZones blocks={L.blocks} byId={byId} contracts={contracts} box={contentBox(layout)} selectedKey={zoneKey} onSelect={selectZone} lang={lang} />}
       {labels && !detail && !zoneKey && <AreaLabels blocks={L.blocks} byId={byId} allById={allById} t={t} />}
 
       {/* 개요 화면의 건물 상태 칩: "Horizon 2 · 시운전" 처럼 이름과 상태를 함께 (전엔 상태만 있어 어느 건물인지 몰랐음)
@@ -257,7 +257,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
       })}
       {/* 건물 라벨 (첫 블록 위) */}
       {mode==='site' && L.blocks
-        .filter((b) => (!zoneKey || customerKey(byId[b.buildingId]?.customer) === zoneKey) && b.isAnchor && !b.asLot && (b.buildingId ? byId[b.buildingId] && ((labels && detail) || selectedId === b.buildingId || hoverId === b.buildingId) : labels && L.lotCount > 0))
+        .filter((b) => (!zoneKey || customerKey(byId[b.buildingId]?.customer) === zoneKey) && b.isAnchor && !b.asLot && (b.buildingId ? byId[b.buildingId] && ((labels && detail) || selectedId === b.buildingId || hoverId === b.buildingId) : labels))
         .map((b) => {
           const bld = b.buildingId ? byId[b.buildingId] : null
           const g = bld ? gpuLabel(bld, lang) : null   // 이름표에 쓸 이름과 GPU 표 (이름에 든 모델 글자는 표로 옮김)
@@ -281,8 +281,8 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
               >
                 <div className="row">
                   {b.status==='delivered'?<Check size={13} color={st.color}/>:<span className={`dot${b.status==='operating'?' operating-dot':''}`} style={{ background: st.color }} />}
-                  {/* 빈 부지 이름표: 남은 MW. 계획만 있는 부지(Redbank)는 확보 전력이 아니라는 걸 함께 적음 */}
-                  <span className="name">{bld ? g.name : `${fmtMw(L.remainingMw)}${L.plannedOnly ? (lang === 'ko' ? ' · 계획 · 계통 미확보' : ' · planned · grid not secured') : ''}`}</span>
+                  {/* 빈 부지 이름표: 그 날짜에 남은 MW (규칙은 format.js 의 unallocatedText) */}
+                  <span className="name">{bld ? g.name : unallocatedText(L.unallocated, lang === 'ko')}</span>
                   {/* GPU 표 (Horizon = GB300, 스위트워터 1단계 = Vera Rubin, 공랭 홀 = B300 등) — 규칙은 buildingLabel.js 의 gpuLabel */}
                   {g?.tag && <span className="gpu-tag"><Cpu size={11} aria-hidden="true" />{g.tag}</span>}
                   {/* 건설중이면 진행률 막대 (마우스를 올리지 않아도 보이게) */}
@@ -293,7 +293,7 @@ function Campus({ site, grid, assets, layout, state: S, developed, companies, mo
                   )}
                 </div>
                 {/* 남는 전력 칸의 설명 줄 — 두 줄을 흰 상자 하나로 감쌈(.is-lot, 예전엔 아랫줄이 배경 없이 건물 선과 섞여 흐려 보였음) */}
-                {!bld && <div className="sub">{lang === 'ko' ? '용도 미발표 전력' : 'Unallocated power'}</div>}
+                {!bld && !L.unallocated.estimated && <div className="sub">{lang === 'ko' ? '용도 미발표 전력' : 'Unallocated power'}</div>}
                 {opened && (
                   <div className="selected-detail compact">
                     <div>{t.status[b.status]}{bld.it_mw ? ` · ${bld.it_mw} MW IT` : bld.disclosedMw ? ` · ~${bld.disclosedMw} MW*` : ''}</div>
