@@ -65,6 +65,12 @@ export function contentBox(L, pad = 1.5) {
   }
 }
 
+// 캠퍼스 처음 시점 (휴대폰을 세우면 더 위에서). 영상의 끝도 이 시점이라 값을 바꾸면 src/film/campusState.test.js 가 알려 줌
+export function campusHomeFrame(L, w, h, rect) {
+  const portrait = w < 768 && h > w
+  return campusFrameBox(contentBox(L, portrait ? 0.5 : 1.5), w, h, rect, 30, portrait ? 1.04 : 0.97, portrait ? [1, 1.4, 1] : [1, 1.05, 1])
+}
+
 export function campusOffset(distance, width, height, rect, fov = 30) {
   const worldH = 2 * Math.tan(fov * Math.PI / 360) * distance
   return [

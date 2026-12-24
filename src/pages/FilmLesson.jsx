@@ -48,6 +48,9 @@ export const sources = [
   ['NIST CODATA', 'https://physics.nist.gov/cgi-bin/cuu/Value?asil', ['실리콘 결정의 간격', 'Silicon lattice spacing']],
 ]
 
+// NASA GIBS 가 써 달라고 한 문장이라 원문 그대로 둠
+export const gibs = "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS)."
+
 export default function FilmLesson({ lang }) {
   const ko = lang === 'ko', l = ko ? 0 : 1
   const [open, setOpen] = useState(false)
@@ -67,6 +70,7 @@ export default function FilmLesson({ lang }) {
       </section>)}
       <h3>{ko ? '출처' : 'Sources'}</h3>
       <ul>{sources.map(([name, url, what]) => <li key={url}><a href={url} target="_blank" rel="noreferrer">{name} ↗</a> {what[l]}</li>)}</ul>
+      <p lang="en"><small>{gibs}</small></p>
       <button className="study-visit" onClick={() => enterSite3D('childress')}>{ko ? '차일드레스 3D 화면 열기' : 'Open Childress in 3D'} <ArrowRight size={16} /></button>
     </article>
     {open && createPortal(<Suspense fallback={null}><FilmPlayer onClose={() => setOpen(false)} /></Suspense>, document.body)}

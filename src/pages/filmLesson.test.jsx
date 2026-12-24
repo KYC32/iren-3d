@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 const noop = () => {}
 vi.stubGlobal('window', { location: { hash: '', search: '', pathname: '/' }, history: { state: null, replaceState: noop, pushState: noop }, addEventListener: noop, removeEventListener: noop, matchMedia: () => ({ matches: false }) })
-const { default: FilmLesson, facts, sources } = await import('./FilmLesson.jsx')
+const { default: FilmLesson, facts, gibs, sources } = await import('./FilmLesson.jsx')
 const render = (lang) => renderToStaticMarkup(createElement(FilmLesson, { lang })).replaceAll('&amp;', '&')
 
 describe('Study 영상 항목', () => {
@@ -14,6 +14,7 @@ describe('Study 영상 항목', () => {
     expect(facts).toHaveLength(3)
     for (const f of facts) for (const x of [f.title, ...f.items]) { expect(x).toHaveLength(2); expect(html).toContain(x[l]) }
     for (const [name, url] of sources) { expect(url).toMatch(/^https:/); expect(html).toContain(name) }
+    expect(html.replaceAll('&#x27;', "'")).toContain(gibs)
     expect(html).toContain(lang === 'ko' ? 'Copernicus Sentinel 데이터를 가공함' : 'Contains modified Copernicus Sentinel data (2026)')
   })
   it('재생을 누르기 전에는 영상을 넣지 않음', () => {

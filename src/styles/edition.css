@@ -266,6 +266,8 @@
   .edition .region-controls button { min-height:44px; padding:0 9px }
   .edition .scene-tools { bottom:calc(var(--dock) + 12px) }
   .edition .film-key { left:50%; transform:translateX(-50%); bottom:calc(var(--dock) + 66px); white-space:nowrap }
+  /* 눕힌 휴대폰과 태블릿: 화면이 낮아 가운데는 캠퍼스와 건물 이름표 자리. 비어 있는 왼쪽 아래로 (도구는 가운데나 오른쪽에 있음) */
+  @media(orientation:landscape) and (min-width:600px),(orientation:landscape) and (max-height:530px) { .edition .film-key { left:12px; transform:none; bottom:calc(var(--dock) + 12px) } }
   .edition:not(.detail-collapsed) .film-key,.edition:has(.campus-dock .timeline) .film-key { display:none }
   .edition .stock-stats .stat:first-child { grid-column:1/-1 }
   .edition .stock-stats .stat:first-child b { font-size:32px }
