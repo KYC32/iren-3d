@@ -190,6 +190,11 @@ export function drawCards(o, t, W, H, format, cards, og) {
         o.textBaseline = 'middle'
         o.font = `700 ${28 * u * scale}px ${FONT}`
         o.fillText(s, cx + 44 * u * scale, y + 150 * u + ph / 2 + u)
+        // 그 값의 날짜는 알약 바로 아래 작게
+        o.fillStyle = MUTED
+        o.textAlign = 'center'
+        o.font = `500 ${20 * u}px ${FONT}`
+        o.fillText(c.statDates[i], cx + pw / 2, y + 228 * u)
         cx += pw + gap * scale
       })
       o.textAlign = 'center'
@@ -212,14 +217,19 @@ export function drawStamp(o, text, W, H, format) {
   const shorts = format === 'shorts', h = 44 * u
   o.save()
   o.font = `600 ${24 * u}px ${FONT}`
-  const w = o.measureText(text).width + 36 * u
+  // 숫자를 한 자씩 같은 너비의 칸에 놓음 → 달이 흘러도 글자와 판이 좌우로 떨리지 않음
+  const digit = Math.max(...[...'0123456789'].map((ch) => o.measureText(ch).width))
+  const cells = text.split(/(\d)/).filter(Boolean).map((s) => ({ s, w: /^\d$/.test(s) ? digit : o.measureText(s).width }))
+  const w = cells.reduce((n, c) => n + c.w, 0) + 36 * u
   const x = shorts ? (W - w) / 2 : 80 * u, y = shorts ? H * 0.62 + 146 * u : H - 214 * u
   o.fillStyle = 'rgba(255,255,255,0.92)'
   rr(o, x, y, w, h, 10 * u)
   o.fill()
   o.fillStyle = MUTED
+  o.textAlign = 'center'
   o.textBaseline = 'middle'
-  o.fillText(text, x + 18 * u, y + h / 2 + u)
+  let cx = x + 18 * u
+  for (const c of cells) { o.fillText(c.s, cx + c.w / 2, y + h / 2 + u); cx += c.w }
   o.restore()
 }
 

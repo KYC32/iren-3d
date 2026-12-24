@@ -8,6 +8,7 @@ import { totalsAt, monthLabel, toMonth } from '../data/timeline.js'
 import { asOfMonth } from '../data/view.js'
 import { fmtMw, fmtMetric } from '../data/format.js'
 import { latestMetric } from '../data/reportedMetrics.js'
+import { statusNames } from '../ui/campusStatus.js'
 
 export const DURATION = 34 // 전체 길이(초)
 
@@ -60,6 +61,18 @@ function horizons(buildings, word, dash) {
   return 'Horizon ' + runs.map((r) => `${r.from === r.to ? r.from : r.from + dash + r.to} ${word(r.status)}`).join(' · ')
 }
 
+// 자막들이 t0-t1 을 글 길이에 비례해 나눠 가짐 → 읽는 빠르기가 고르고, 글이 길어진 자막이 시간을 더 받음
+//   빠르기의 한도(1초에 한국어 12자, 영어 17자)는 storyboard.test.js 가 검사
+function captions(t0, t1, list) {
+  const total = list.reduce((n, [, text]) => n + text.length, 0)
+  let at = t0
+  return list.map(([tone, text]) => {
+    const from = at
+    at += (t1 - t0) * text.length / total
+    return { t0: from, t1: at, kind: 'caption', tone, text }
+  })
+}
+
 function cardFacts(data) {
   const { raw } = data
   const total = totalsAt(data.observedRaw, asOfMonth(raw.as_of))
@@ -75,11 +88,12 @@ function cardFacts(data) {
   }
 }
 
-// labels: 상태 이름표 (i18n 의 status) — 사이트와 같은 말을 쓰도록 부르는 쪽이 넘김
+// labels: 상태 이름표 (i18n 의 status) — 사이트의 상태 줄과 같은 말을 쓰도록 부르는 쪽이 넘김
 export function buildCards(data, lang, labels) {
   const f = cardFacts(data)
   const ko = lang === 'ko'
-  const word = (status) => ko ? labels[status] : labels[status].toLowerCase()
+  const names = statusNames(labels, ko)
+  const word = (status) => ko ? names[status] : names[status].toLowerCase()
   const when = (x) => whenText(x, lang)
   // 뒤에 붙는 목표: ' — 2027년 1월 납품 목표' / ' — Jan 2027 delivery target' (발표된 목표가 없으면 아무것도 안 붙임)
   const target = (date, koWord, enWord) => date ? ` — ${when(date)} ${ko ? koWord + ' 목표' : enWord + ' target'}` : ''
@@ -94,9 +108,14 @@ export function buildCards(data, lang, labels) {
   const h1On = h1.phases.findLast((p) => p.status === h1.status).from
   const swOn = sw.substation.dates.energized, hub = gw(sw.grid_mw + sw2.grid_mw)
   const h24Text = horizons(h24, word, ko ? '-' : '–') + target(sharedTarget(h24, 'operating'), '납품', 'delivery')
-  const minersOff = target(sharedTarget([miners], 'retired'), '폐쇄', 'shutdown')
+  // 채굴동의 목표는 '회사 전체가 2026-12-31 까지 전환을 대체로 마침'이고 차일드레스의 날짜는 발표되지 않음
+  //   (research.json miners-status-target) → 이 부지의 폐쇄 날짜처럼 읽히지 않게 회사 목표·연말로만 적음
+  const minersOff = sharedTarget([miners], 'retired'), offText = !minersOff ? '' : !minersOff.endsWith('-12') ? when(minersOff)
+    : ko ? `${minersOff.slice(0, 4)}년 말` : `end-${minersOff.slice(0, 4)}`
   const sw2Target = sw2.substation.dates.target
-  const caption = (t0, t1, tone, text) => ({ t0, t1, kind: 'caption', tone, text })
+  // 마무리 카드의 지표: 값마다 발표된 때가 달라 날짜를 따로 적음 (카드의 기준일은 자료 전체의 기준일)
+  const stats = [[f.arr, stat(f.arr, ko ? '계약 ARR' : 'contracted ARR')], [f.backlog, stat(f.backlog, ko ? '계약 잔액' : 'contracted backlog')], [f.gpus, gpuText]].filter(([x]) => x)
+  const statDate = ([x]) => ko ? `${/^\d{4}-\d{2}/.test(x.as_of) ? dotMonth(x.as_of) : when(x.as_of)} 기준` : `as of ${when(x.as_of)}`
   return [
     { t0: 0.6, t1: 6.3, kind: 'title', ...(ko
       ? { title: 'IREN 데이터센터 현황', sub: `비트코인 채굴에서 AI 클라우드로 · ${f.sites}개 사이트 ${f.secured} (${dotMonth(f.asOf)} 기준)` }
@@ -104,24 +123,28 @@ export function buildCards(data, lang, labels) {
     { t0: 9.4, t1: 19.2, kind: 'header', title: place(f.ch), sub: ko
       ? `계통 ${gw(f.ch.grid_mw)} · 자사 변전소 ${f.ch.substation.voltage}`
       : `${gw(f.ch.grid_mw)} grid · own ${f.ch.substation.voltage} substation` },
-    caption(10.6, 13.6, h1.status, `Horizon 1 ${word(h1.status)} — ${h1.customer} (${ko ? dotMonth(h1On) : when(h1On.slice(0, 7))})`),
-    caption(13.6, 16.6, h24[0].status, h24Text),
-    // 채굴동 전력은 근사치라 '약'
-    caption(16.6, 19.3, miners.status, ko
-      ? `채굴동 약 ${gw(miners.gross_mw)} ${word(miners.status)}${minersOff}, AI로 전환중`
-      : `Mining halls ~${gw(miners.gross_mw)} ${word(miners.status)}${minersOff}, converting to AI`),
+    ...captions(9.6, 19.3, [
+      [h1.status, `Horizon 1 ${word(h1.status)} — ${h1.customer} (${ko ? dotMonth(h1On) : when(h1On.slice(0, 7))})`],
+      [h24[0].status, h24Text],
+      // 채굴동 전력은 근사치라 '약'
+      [miners.status, ko
+        ? `채굴동 약 ${gw(miners.gross_mw)} ${word(miners.status)}${offText && ` — 회사 목표 ${offText}`}`
+        : `Mining halls ~${gw(miners.gross_mw)} ${word(miners.status)}${offText && ` — company target ${offText}`}`],
+    ]),
     { t0: 19.9, t1: 27.8, kind: 'header', title: place(sw), sub: ko
       ? `${gw(sw.grid_mw)} 변전소 통전 완료 (${dotMonth(swOn)})`
       : `${gw(sw.grid_mw)} substation energized (${when(swOn.slice(0, 7))})` },
-    caption(21.0, 24.4, phase1.status, (ko
-      ? `1단계 ${gw(phase1.gross_mw)} ${word(phase1.status)}`
-      : `Phase 1, ${gw(phase1.gross_mw)} ${word(phase1.status)}`) + target(sharedTarget([phase1], 'operating'), '납품', 'delivery')),
-    caption(24.4, 27.8, sw2.status, ko
-      ? `Sweetwater 2와 합쳐 확보 ${hub} — 2는 ${word(sw2.status)}${sw2Target ? `, ${when(sw2Target)} 통전 목표` : ''}`
-      : `${hub} secured with Sweetwater 2 — 2 is ${word(sw2.status)}${sw2Target ? `, ${when(sw2Target)} energization target` : ''}`),
-    { t0: 29.0, t1: DURATION, kind: 'outro', url: 'iren-3d.vercel.app', ...(ko
-      ? { title: `확보 전력 ${f.secured}`, stats: [stat(f.arr, '계약 ARR'), stat(f.backlog, '계약 잔액'), gpuText].filter(Boolean), note: `비공식 · 공개자료 기반 · 투자 조언 아님 · ${f.asOf.replaceAll('-', '.')} 기준` }
-      : { title: `${f.secured} secured power`, stats: [stat(f.arr, 'contracted ARR'), stat(f.backlog, 'contracted backlog'), gpuText].filter(Boolean), note: `Unofficial · public sources · not investment advice · as of ${f.asOf}` }) },
+    ...captions(20.2, 27.8, [
+      [phase1.status, (ko
+        ? `1단계 ${gw(phase1.gross_mw)} ${word(phase1.status)}`
+        : `Phase 1, ${gw(phase1.gross_mw)} ${word(phase1.status)}`) + target(sharedTarget([phase1], 'operating'), '납품', 'delivery')],
+      [sw2.status, ko
+        ? `Sweetwater 2와 합쳐 확보 ${hub} — 2는 ${word(sw2.status)}${sw2Target ? `, ${when(sw2Target)} 통전 목표` : ''}`
+        : `${hub} secured with Sweetwater 2 — 2 is ${word(sw2.status)}${sw2Target ? `, ${when(sw2Target)} energization target` : ''}`],
+    ]),
+    { t0: 29.0, t1: DURATION, kind: 'outro', url: 'iren-3d.vercel.app', stats: stats.map(([, text]) => text), statDates: stats.map(statDate), ...(ko
+      ? { title: `확보 전력 ${f.secured}`, note: `비공식 · 공개자료 기반 · 투자 조언 아님 · ${f.asOf.replaceAll('-', '.')} 기준` }
+      : { title: `${f.secured} secured power`, note: `Unofficial · public sources · not investment advice · as of ${f.asOf}` }) },
   ]
 }
 
@@ -143,7 +166,7 @@ export const NARRATION = {
   ko: [
     { t0: 0.7, t1: 6.4, say: '아이렌 데이터센터 현황입니다. 비트코인 채굴에서 AI 클라우드로 바뀌고 있습니다.' },
     { t0: 9.4, t1: 14.4, say: '차일드레스의 호라이즌 1은 마이크로소프트에 인도됐습니다.' },
-    { t0: 14.4, t1: 19.5, say: '호라이즌 2에서 4의 납품 목표는 내년 1월, 채굴동 폐쇄 목표는 연말입니다.' },   // '2027년 1월'은 5.1초 칸에 1.15배로도 빠듯해 '내년'으로 줄임
+    { t0: 14.4, t1: 19.5, say: '호라이즌 2에서 4는 내년 1월 납품 목표, 채굴동은 폐쇄 중입니다.' },   // '2027년 1월'은 5.1초 칸에 1.15배로도 빠듯해 '내년'으로 줄임
     { t0: 19.9, t1: 27.9, say: '스위트워터 1은 1.4기가와트 변전소가 통전됐고, 1단계 300메가와트를 짓고 있습니다.' },
     { t0: 28.4, t1: DURATION, say: '확보 전력은 5.6기가와트입니다. 비공식 자료이며, 투자 조언이 아닙니다.' },
   ],

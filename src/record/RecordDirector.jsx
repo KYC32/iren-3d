@@ -21,6 +21,7 @@ import { DURATION, buildCards, OG_CARD, OG_VIEW, shotAt, fadeAt, clamp01, easeIn
 import { drawPill, drawCards, drawFade, drawRanking, drawStamp } from './overlay.js'
 import { toMonth, monthKey, monthLabel, companyRanking } from '../data/timeline.js'
 import { energizeLabel, unallocatedText } from '../data/format.js'
+import { statusNames } from '../ui/campusStatus.js'
 
 // 숨겨진 브라우저 탭에서는 setTimeout 이 크게 늦춰지므로(탭 절전),
 // MessageChannel 로 "한 차례 양보"하며 조건을 기다립니다. (탭 상태와 무관하게 동작)
@@ -52,6 +53,7 @@ export default function RecordDirector() {
     const baseAlt = globeBaseAlt(aspect)
     // 자막 숫자는 자료에서 한 번 계산 (원본·기준일 기준이라 녹화 중 날짜가 흘러도 같음)
     const cards = buildCards(useAppStore.getState().data, lang, t.status)
+    const names = statusNames(t.status, lang === 'ko') // 이름표의 상태도 자막·사이트 상태 줄과 같은 말
     // 사이트 목록은 날짜에 따라 달라지므로 매 프레임 스토어에서 지금 값을 읽음
     const cur = () => {
       const sites = useAppStore.getState().data.sites
@@ -181,7 +183,7 @@ export default function RecordDirector() {
           if (!xy) continue
           const bld = b.buildingId ? bById[b.buildingId] : null
           const text = bld ? name(bld) : unallocatedText(L.unallocated, lang === 'ko')
-          const sub = bld ? (bld.customer ?? t.status[b.status]) : L.unallocated.estimated ? null : lang === 'ko' ? '용도 미발표' : 'unallocated'
+          const sub = bld ? (bld.customer ?? names[b.status]) : L.unallocated.estimated ? null : lang === 'ko' ? '용도 미발표' : 'unallocated'
           drawPill(o, xy[0], xy[1], u * 1.05, { color: styleOf(b.status).color, text, sub })
         }
         // 변전소
