@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, useEffect } from 'react'
-import { ChevronDown, ChevronRight, List, Plus, Minus, Scan, Tags, Move, Rotate3D, CalendarDays, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, List, Plus, Minus, Scan, Tags, Move, Rotate3D, CalendarDays, X, Play } from 'lucide-react'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { useT, pickName } from '../i18n/useT.js'
 import { schedule, sumAnnual, money, quarterEstimate, quarterOf, quarterLabel } from '../data/revenue.js'
@@ -96,6 +96,7 @@ export function CampusDock(){
       <SkyControl t={t} site={site}/>
       {actions.map(([Icon,label,act,pressed])=><button key={label} aria-label={label} title={label} aria-pressed={pressed} onClick={act}><Icon size={17}/></button>)}
     </div>
+    {site.id==='childress'&&<button className="film-key" onClick={()=>useAppStore.setState({film:true})}><Play size={14}/>{ko?'지구에서 원자까지':'Earth to atom'}</button>}
     <div className="campus-dock">
       {st.timelineOpen&&<Suspense fallback={null}><TimelineSlider/></Suspense>}
       <div className="dock-line">

@@ -13,7 +13,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { CameraControls, CameraControlsImpl } from '@react-three/drei'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
 import { latLngToVec3 } from './geo.js'
-import { campusFrame, campusFrameBox, contentBox, campusOffset, campusViewport } from './campusCamera.js'
+import { campusFrame, campusFrameBox, campusHomeFrame, campusOffset, campusViewport } from './campusCamera.js'
 import { customerKey, zoneBounds } from '../data/customerZones.js'
 import { layoutCampus } from './layoutCampus.js'
 import { Box3, Vector3 } from 'three'
@@ -46,8 +46,7 @@ function globeAlt() {
 //   예전엔 부지 판 전체에 맞춰 건물이 작게 보였음 → 건물 영역이 쓸 수 있는 화면을 70% 이상 채움
 function campusHome(L) {
   const w = window.innerWidth, h = window.innerHeight
-  const portrait=w<768 && h>w
-  const frame = campusFrameBox(contentBox(L, portrait ? 0.5 : 1.5), w, h, campusViewport(w, h),30,portrait?1.04:.97,portrait?[1,1.4,1]:[1,1.05,1])
+  const frame = campusHomeFrame(L, w, h, campusViewport(w, h))
   return [...frame.position, ...frame.target]
 }
 

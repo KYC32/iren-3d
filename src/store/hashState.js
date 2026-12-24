@@ -13,7 +13,7 @@
 // 옛 링크(#site=childress)도 그대로 동작합니다.
 // =============================================================
 
-export const lessons = ['gpu', 'horizon', 'cooling', 'air', 'power', 'revenue']
+export const lessons = ['film', 'gpu', 'horizon', 'cooling', 'air', 'power', 'revenue']
 
 export function parseHash(hash) {
   const q = new URLSearchParams(String(hash ?? '').replace(/^#/, ''))

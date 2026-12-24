@@ -16,6 +16,7 @@
 | 현장 | `/` |
 | 지도 | `/#surface=map` |
 | Study 목록 | `/#page=study` |
+| 지구에서 원자까지(영상) | `/#page=study&lesson=film` |
 | 데이터홀 내부 | `/#page=study&lesson=horizon` |
 | GPU 분해도 | `/#page=study&lesson=gpu` |
 | 공정과 매출 | `/#page=study&lesson=revenue` |
