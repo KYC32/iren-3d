@@ -48,3 +48,28 @@ describe('3D 가 없을 때의 제목 글자색', () => {
     })
   }
 })
+
+// 제목 바탕은 상자 크기(inset)와 옅어지는 마스크가 한 벌. 서로 다른 규칙에서 하나씩 이기면 글자가 옅어지는 구간에 들어가 안 읽힘
+//   (예: 휴대폰용 작은 상자가 태블릿의 터치 조건에도 걸려, 데스크톱의 640px 마스크와 섞임)
+describe('제목 바탕의 모양', () => {
+  const css = readFileSync(new URL('../styles/edition.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rules = [] // [미디어 조건, 선택자, 선언]
+  for (const [, media, inside, head, body] of css.matchAll(/@media([^{]+)\{((?:[^{}]*\{[^{}]*\})*)[^{}]*\}|([^{}]+)\{([^{}]*)\}/g))
+    for (const [, sel, decl] of media ? inside.matchAll(/([^{}]+)\{([^{}]*)\}/g) : [[0, head, body]]) if (sel.includes('.campus-head') && sel.includes('::before')) rules.push([media?.trim() ?? '', sel.trim(), decl])
+  const fits = (media, { w, h, touch }) => !media || media.split(',').some((one) => one.split(' and ').every((part) => {
+    const [, key, value] = part.match(/\(([\w-]+):\s*([\w-]+)\)/), n = parseFloat(value)
+    if (key === 'pointer') return value === (touch ? 'coarse' : 'fine')
+    if (key === 'orientation') return value === (w > h ? 'landscape' : 'portrait')
+    return { 'min-width': w >= n, 'max-width': w <= n, 'min-height': h >= n, 'max-height': h <= n }[key]
+  }))
+  // 이 화면에서 속성마다 이기는 규칙 (선택자가 센 것, 같으면 나중 것)
+  const winner = (screen, name) => rules.filter(([media, , decl]) => fits(media, screen) && new RegExp(`(^|[;\\s])${name}\\s*:`).test(decl))
+    .reduce((a, b) => (a && a[1].match(/[.[]/g).length > b[1].match(/[.[]/g).length ? a : b), null)
+  for (const [w, h] of [[390, 844], [844, 390], [768, 1024], [820, 1180], [1024, 768], [1100, 800], [1440, 900]]) for (const touch of [true, false])
+    it(`${w}x${h} ${touch ? '터치' : '마우스'}: 상자와 마스크가 같은 규칙에서 나옴`, () => {
+      const box = winner({ w, h, touch }, 'inset'), mask = winner({ w, h, touch }, 'mask(?:-image)?')
+      expect(box).toBeTruthy()
+      if (w < 768) expect(mask).toBeNull()
+      else expect(mask).toBe(box)
+    })
+})
