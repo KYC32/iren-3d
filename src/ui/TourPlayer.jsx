@@ -14,6 +14,7 @@ import { ChevronLeft, ChevronRight, Pause, Play, Volume2, VolumeX, X } from 'luc
 import { useAppStore } from '../store/useAppStore.js'
 import { useT } from '../i18n/useT.js'
 import { buildTourSteps } from '../tour/tourSteps.js'
+import { useStepClock } from '../tour/useStepClock.js'
 
 // 음성 안내 설정 (이 기기에서 기억 — 저장소를 못 쓰는 창이면 늘 꺼짐으로 시작)
 const VOICE_KEY = 'iren-tour-voice'
@@ -71,34 +72,23 @@ export default function TourPlayer() {
   const [paused, setPaused] = useState(false)
   const [voice, setVoice] = useState(readVoice)   // 음성 안내 켜짐
   const [clips, setClips] = useState(null)       // 단계 id → { src, sec }
+  const said = useRef(null)                      // 문장을 읽기 시작한 단계 — 같은 단계를 멈췄다 이으면 그 자리부터
   const audio = useRef(null)                     // 소리 재생기 하나를 계속 씀 (브라우저가 한 번 허락한 재생기)
-  const [elapsed, setElapsed] = useState(0) // 이 단계에서 지난 시간(ms) — 일시정지 후 이어서 재생하려고 기억
   const index = Math.min(tour?.step ?? 0, steps.length - 1)
   const step = steps[index]
   const stepRef = useRef(null)
 
-  // 단계가 바뀌면 화면 적용 + 진행 시간 초기화
-  useEffect(() => {
-    if (!step || stepRef.current === `${tour.seq}:${index}`) return
-    stepRef.current = `${tour.seq}:${index}`
-    setElapsed(0)
-    applyStep(step)
-  }, [step, index, tour?.seq])
+  const stepKey = `${tour?.seq}:${index}` // 투어를 다시 시작하면 같은 단계라도 새 단계로 봄
 
-  // 자동 진행 타이머 (일시정지면 멈춤)
+  // 단계가 바뀌면 화면 적용
   useEffect(() => {
-    if (!step || paused) return
-    const start = performance.now() - elapsed
-    const id = setInterval(() => {
-      const e = performance.now() - start
-      if (e >= step.dur) {
-        clearInterval(id)
-        if (index + 1 < steps.length) setTourStep(index + 1)
-        else stopTour()
-      } else setElapsed(e)
-    }, 100)
-    return () => clearInterval(id)
-  }, [step, index, paused, steps.length]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!step || stepRef.current === stepKey) return
+    stepRef.current = stepKey
+    applyStep(step)
+  }, [step, stepKey])
+
+  // 자동 진행 (일시정지면 멈춤)
+  const elapsed = useStepClock({ stepKey, dur: step?.dur, paused, onEnd: () => (index + 1 < steps.length ? setTourStep(index + 1) : stopTour()) })
 
   // 음성 안내: 한국어면 소리 파일 목록을 받아 둠 (단추를 누르는 순간 바로 재생해야 브라우저가 소리를 허락함)
   useEffect(() => { if (lang === 'ko') loadVoiceList().then((m) => setClips(m?.clips ?? null)) }, [lang])
@@ -106,15 +96,17 @@ export default function TourPlayer() {
     const a = (audio.current ??= new Audio())
     const clip = clips?.[id]
     if (!clip) { a.pause(); return }
+    said.current = stepKey
     if (!a.src.endsWith(clip.src)) a.src = clip.src
     a.currentTime = 0
     a.play().catch(() => {})   // 브라우저가 막으면(사용자 동작 전) 조용히 넘어감 — 다음 단계나 단추를 누르면 다시 시도
   }
-  // 단계가 바뀌면 그 단계 문장을 처음부터 (일시정지 중이면 기다림)
+  // 단계가 바뀌면 그 단계 문장을 처음부터 (일시정지 중이면 기다림). 같은 단계를 이으면 멈춘 데서 이어 읽음 — 처음부터 다시 읽으면 단계가 먼저 끝나 문장이 잘림
   useEffect(() => {
-    if (voice && lang === 'ko' && clips && step && !paused) speak(step.id)
-    else audio.current?.pause()
-  }, [voice, lang, clips, step?.id, tour?.seq, paused]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!(voice && lang === 'ko' && clips && step && !paused)) audio.current?.pause()
+    else if (said.current !== stepKey) speak(step.id)
+    else if (!audio.current.ended) audio.current.play().catch(() => {})
+  }, [voice, lang, clips, step?.id, stepKey, paused]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => audio.current?.pause(), [])   // 투어가 끝나면 소리도 멈춤
   const toggleVoice = () => {
     const on = !voice
