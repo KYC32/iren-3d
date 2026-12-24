@@ -90,7 +90,7 @@ describe('본사 화면 주소', () => {
 })
 
 describe('Study 공유 링크', () => {
-  it.each(['gpu','horizon','cooling','air','power','revenue'])('%s 자료와 보던 캠퍼스 복원', lesson => {
+  it.each(['film','gpu','horizon','cooling','air','power','revenue'])('%s 자료와 보던 캠퍼스 복원', lesson => {
     const state = { page:'study', lesson, site:'childress', surface:'3d', building:'horizon-2', mode:'revenue' }
     expect(parseHash(buildHash(state))).toEqual(state)
   })

@@ -7,6 +7,7 @@ const HorizonViewer = lazy(() => import('../scene/viewer/HorizonViewer.jsx'))
 const rackEn = new URL('../../scripts/anatomy/rack/rack-light.html', import.meta.url).href
 
 const titles = {
+  film: ['지구에서 원자까지', 'From Earth to the atom'],
   rack: ['GPU와 서버 랙', 'GPU and server rack'],
   'power-block': ['매켄지 · 공랭식 데이터홀', 'Mackenzie · Air-cooled hall'],
   'horizon-hall': ['Horizon · 액체냉각 데이터홀', 'Horizon · Liquid-cooled hall'],

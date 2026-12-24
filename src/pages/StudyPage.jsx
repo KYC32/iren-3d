@@ -6,9 +6,15 @@ import { money, schedule } from '../data/revenue.js'
 import { monthLabel } from '../data/timeline.js'
 import FigureDialog from '../ui/FigureDialog.jsx'
 import PageShell from './PageShell.jsx'
+import FilmLesson from './FilmLesson.jsx'
 import './study.css'
 
 const topics = {
+  film: {
+    figure: 'film', image: '/study/film.jpg', type: ['영상', 'Film'],
+    title: ['지구에서 원자까지', 'From Earth to the atom'],
+    question: ['데이터센터로 들어가 원자까지 다가가면 무엇이 보일까?', 'What do you see on the way into a data center, down to the atoms?'],
+  },
   gpu: {
     figure: 'rack', image: '/boot/gpu-open.avif', type: ['분해도', 'Exploded view'],
     title: ['GPU와 서버 랙', 'GPU and server rack'],
@@ -131,6 +137,7 @@ export default function StudyPage() {
         <span>{index+1} / {lessons.length}</span>
         {next && <button onClick={() => setLesson(next)}>{ko ? '다음' : 'Next'} · {topics[next].title[l]}<ChevronRight size={16}/></button>}
       </div>}>
+      {lesson === 'film' && <FilmLesson lang={lang}/>}
       {lesson === 'revenue' && <RevenueLesson lang={lang}/>}
     </FigureDialog>
   </PageShell>

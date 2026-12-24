@@ -1,0 +1,45 @@
+.film { position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none; margin:0; padding:0; border:0; overflow:hidden; z-index:200; background:#04060a; color:#fff; animation:film-in .45s ease backwards; outline:0; word-break:keep-all }
+/* 바탕은 .film 이 직접 덮음. 걷어 낼 때 뒤의 3D 가 바로 보여야 함 */
+.film::backdrop { background:none }
+@keyframes film-in { from { opacity:0 } }
+.film video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+.film button { min-height:44px; padding:0 16px; border:1px solid #ffffff59; border-radius:0; background:#0a0f14a6; color:#fff; font-size:14px }
+.film button:focus-visible { outline:2px solid #fff; outline-offset:2px }
+.film button:disabled { opacity:.4 }
+.film-keys { position:absolute; display:flex; gap:8px; top:max(16px,env(safe-area-inset-top)); right:max(16px,env(safe-area-inset-right)) }
+.film-note { position:absolute; inset:auto 24px 46%; margin:0; text-align:center; font-size:15px; text-shadow:0 1px 8px #000 }
+.film-steps { position:absolute; display:flex; align-items:center; gap:14px; left:50%; top:76px; transform:translateX(-50%); font-size:14px; white-space:nowrap; text-shadow:0 1px 6px #000 }
+.film-bar { position:absolute; inset:auto 0 0; height:2px; background:#ffffffb3; transform:scaleX(0); transform-origin:0 0 }
+.film-fade { opacity:0; transition:opacity .55s linear; animation:none; pointer-events:none; background:none }
+.film-fade :is(.film-bar,.film-note) { display:none }
+/* 자막: 화면 크기를 따라가는 글자. 가로 화면은 왼쪽 아래 축척·오른쪽 아래 이름, 세로 화면은 이름 아래에 축척 */
+.film-cap { position:absolute; inset:0; overflow:hidden; pointer-events:none; text-shadow:0 1px 8px #000000a6; --side:max(clamp(16px,5vw,96px),env(safe-area-inset-left),env(safe-area-inset-right)) }
+.film-cap :is(p,strong) { margin:0 }
+.film-foot { isolation:isolate; position:absolute; inset:auto 0 0; display:flex; flex-direction:row-reverse; align-items:flex-end; justify-content:space-between; gap:24px; padding:120px var(--side) calc(max(18px,env(safe-area-inset-bottom)) + 14px) }
+.film-foot::before { content:''; position:absolute; inset:0; z-index:-1; background:linear-gradient(#0000,#00000080); opacity:var(--all,1) }
+.film-lines,.film-srcs { display:grid }
+.film-lines { align-items:end; text-align:right; flex:0 1 48% }
+:is(.film-line,.film-src) { grid-area:1/1; opacity:0; visibility:hidden }
+.film-line strong { display:block; font-size:clamp(23px,1.9vmin + 15px,42px); line-height:1.25; font-weight:700 }
+.film-line p { text-wrap:balance; font-size:clamp(15px,.8vmin + 12px,24px); line-height:1.45; font-weight:500 }
+.film-cap span+span::before { content:' · ' }
+.film-left { flex:0 1 50%; min-width:0 }
+.film-scale { position:relative; height:calc(1.5em + 14px); font-size:clamp(15px,.8vmin + 12px,24px) }
+.film-scale i { position:absolute; left:0; top:0; height:9px; box-sizing:border-box; border:solid #fff; border-width:0 2px; filter:drop-shadow(0 1px 3px #0009); background:linear-gradient(#fff,#fff) center/100% 2px no-repeat }
+.film-scale b { position:absolute; left:0; top:13px; font-weight:600; white-space:nowrap }
+.film-src { text-wrap:balance; font-size:clamp(12px,.45vmin + 10.5px,17px); line-height:1.45; opacity:0 }
+.film-tag { position:absolute; inset:0; opacity:0; visibility:hidden; font-size:clamp(14px,.8vmin + 11px,23px); font-weight:600; text-shadow:0 1px 6px #000,0 0 2px #000 }
+.film-tag svg { position:absolute; inset:0; width:100%; height:100%; fill:none; stroke:#fff; stroke-width:1.5; filter:drop-shadow(0 1px 2px #000a) }
+.film-tag i { position:absolute; left:-4px; top:-4px; width:8px; height:8px; border-radius:50%; background:#fff }
+.film-tag span { position:absolute; left:0; top:0; max-width:44vw; width:max-content }
+.film-say { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media(orientation:portrait) {
+  .film-foot { flex-direction:column; align-items:stretch; gap:16px }
+  .film-lines { text-align:left }
+  .film-cap :is(.film-line,.film-src) span { display:block }
+  .film-cap :is(.film-line,.film-src) span+span::before { content:none }
+}
+/* 영상이 도는 동안 화면 단추와 3D 이름표를 숨김. 자리는 그대로 둬야 캠퍼스 구도가 바뀌지 않음 */
+.overlay,.canvas-wrap>div>div+div { transition:opacity .8s ease }
+.film-on :is(.overlay,.canvas-wrap>div>div+div) { opacity:0!important; pointer-events:none }
+@media(prefers-reduced-motion:reduce) { .film,.film-fade,.overlay,.canvas-wrap>div>div+div { animation:none; transition:none } }

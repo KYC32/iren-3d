@@ -78,6 +78,7 @@ export const useAppStore = create((set, get) => ({
   cameraHomeSeq: 0,
   campusDragMode: 'rotate',
   skyMode: initial.sky ?? 'live',
+  film: false,                             // "지구에서 원자까지" 영상을 보는 중인지
   lesson: initial.lesson ?? null,
   page: initial.page ?? null,              // 지도 대신 보여 줄 페이지: null(지도) | 'stock'(주가) | 'news'(뉴스)
   stockAt: initial.at ?? null,             // 주가 차트에서 강조할 날짜 (뉴스에서 "차트에서 보기")

@@ -27,6 +27,7 @@ import { campusAppearance } from './campusAppearance.js'
 import { campusLandscape } from './campusLandscape.js'
 const RecordDirector = lazy(() => import('../record/RecordDirector.jsx'))
 const AoLayer = lazy(() => import('./AoLayer.jsx')) // 틈새 그늘: 켤 때만 불러옴 (첫 화면 번들에 들어가지 않음)
+const FilmSync = lazy(() => import('../film/FilmSync.jsx')) // 영상 마지막 장면과 3D 를 맞춤 (영상을 볼 때만)
 const AO_FORCED = new URLSearchParams(window.location.search).get('fx') === 'ao' // 확인용 주소 ?fx=ao
 
 const BG = '#eceffa' // 배경 = 안개 색 (지평선이 자연스럽게 사라짐)
@@ -34,6 +35,7 @@ const BG = '#eceffa' // 배경 = 안개 색 (지평선이 자연스럽게 사라
 export default function Scene({ record = false }) {
   const view = useAppStore((s) => s.view)
   const site = useAppStore(selectSelectedSite)
+  const film = useAppStore((s) => s.film)
   const hq = useAppStore((s) => s.data?.companies?.[0]?.hq) // 본사 화면의 하늘(해 위치)은 시드니 좌표로
   // 화질은 사용자가 조작하는 동안만 낮춥니다 (그림자·DPR·AO, PART 09). 유휴 중에는 FPS 를 보고 일괄로 낮추지 않습니다
   const dpr = window.matchMedia?.('(pointer: coarse)').matches ? 1.25 : 1.5
@@ -111,6 +113,7 @@ export default function Scene({ record = false }) {
       ) : (
         <>
           <CameraRig />
+          {film && <Suspense fallback={null}><FilmSync /></Suspense>}
           <InteractionShadows />
           {IDLE_SHADOW.mode !== 'every' && <IdleShadows />}
           <InteractionResolution dpr={[1, dpr]} />

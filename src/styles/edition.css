@@ -75,6 +75,7 @@
 .edition .scene-tools .sky-cycle { display:grid; padding:0; margin:0 }
 .edition .scene-tools .sky-hint { top:auto; left:50px; bottom:0; width:min(260px,70vw) }
 .edition.surface-3d.view-site .bottom { display:flex; align-items:stretch; flex:none; position:static; padding:0; margin:0; width:100% }
+.edition .film-key { position:absolute; left:calc(var(--gap) + 56px); bottom:calc(var(--nav) + var(--dock) + 20px); height:44px; padding:0 14px; display:flex; align-items:center; gap:8px; background:var(--panel); border:var(--line); font-size:13px; color:var(--text); border-radius:0; z-index:1; pointer-events:auto }
 .edition .campus-dock { width:100%; background:var(--panel); border-top:var(--line); pointer-events:auto; z-index:4 }
 .edition .dock-line,.edition .view-modes,.edition .dock-line button { display:flex; align-items:center; gap:8px }
 .edition .dock-line { min-height:var(--dock); padding:0 var(--gap); font-size:14px; gap:24px }
@@ -264,6 +265,10 @@
   .edition .region-controls { margin:6px; max-width:calc(100% - 12px) }
   .edition .region-controls button { min-height:44px; padding:0 9px }
   .edition .scene-tools { bottom:calc(var(--dock) + 12px) }
+  .edition .film-key { left:50%; transform:translateX(-50%); bottom:calc(var(--dock) + 66px); white-space:nowrap }
+  /* 눕힌 휴대폰과 태블릿: 화면이 낮아 가운데는 캠퍼스와 건물 이름표 자리. 비어 있는 왼쪽 아래로 (도구는 가운데나 오른쪽에 있음) */
+  @media(orientation:landscape) and (min-width:600px),(orientation:landscape) and (max-height:530px) { .edition .film-key { left:12px; transform:none; bottom:calc(var(--dock) + 12px) } }
+  .edition:not(.detail-collapsed) .film-key,.edition:has(.campus-dock .timeline) .film-key { display:none }
   .edition .stock-stats .stat:first-child { grid-column:1/-1 }
   .edition .stock-stats .stat:first-child b { font-size:32px }
   .edition .campus-panel :is(.zone-switch button,.research-tabs button) { min-height:44px }
