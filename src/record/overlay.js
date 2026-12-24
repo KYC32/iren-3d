@@ -5,11 +5,13 @@
 // =============================================================
 import { styleOf, PENDING_COLOR } from '../data/statusStyle.js'
 import { clamp01, easeInOut } from './storyboard.js'
+import { PIN_HEAD, placeLabels } from './globeFrame.js'
 
 const FONT = '"Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif'
 const TEXT = '#16213a'
 const MUTED = '#6b7591'
-const BG = '#eceffa'
+const BG = '#f2efe7' // 페이드 색 = 지구본 장면의 종이색
+const INK = '#192b25', PAPER = '#fffdf7' // 지구본 핀의 테두리와 선 · 머리 안쪽 고리
 
 function rr(o, x, y, w, h, r) {
   o.beginPath()
@@ -20,15 +22,20 @@ function toneColor(tone) {
   return tone === 'pending' ? PENDING_COLOR : styleOf(tone).color
 }
 
+function pillWidth(o, u, { text, sub }) {
+  o.font = `700 ${15 * u}px ${FONT}`
+  const tw = o.measureText(text).width
+  o.font = `500 ${13 * u}px ${FONT}`
+  return tw + (sub ? o.measureText(sub).width + 8 * u : 0) + 34 * u
+}
+
 // 3D 위치 위에 붙는 알약 모양 라벨 (점 + 이름 + 보조 텍스트)
 export function drawPill(o, x, y, u, { color, text, sub, alpha = 1 }) {
   o.save()
   o.globalAlpha = alpha
+  const w = pillWidth(o, u, { text, sub })
   o.font = `700 ${15 * u}px ${FONT}`
   const tw = o.measureText(text).width
-  o.font = `500 ${13 * u}px ${FONT}`
-  const sw = sub ? o.measureText(sub).width + 8 * u : 0
-  const w = tw + sw + 34 * u
   const h = 30 * u
   // 화면 가장자리에서 잘리지 않게 안쪽으로 붙임
   const margin = 12 * u
@@ -55,6 +62,55 @@ export function drawPill(o, x, y, u, { color, text, sub, alpha = 1 }) {
     o.fillText(sub, left + 26 * u + tw + 8 * u, y + 0.5 * u)
   }
   o.restore()
+}
+
+// ---------- 지구본의 핀과 이름표 ----------
+// pins: globeFrame.projectPin 의 결과 + { color(상태색), pulse(고리 진행 0-1), grow(나타나는 정도 0-1) }. 먼 것부터 그림
+//   머리 = 상태색 + 종이색 고리 + 짙은 테두리 → 회색(계획)도 종이색 육지 위에서 읽히고, 색 말고는 모두 같음
+export function drawPins(o, pins, u) {
+  o.save()
+  for (const p of pins) {
+    if (p.pulse >= 1) continue
+    o.beginPath()
+    p.ring(PIN_HEAD * (1 + p.pulse * 2.3)).forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y)))
+    o.closePath()
+    o.fillStyle = o.strokeStyle = p.color
+    o.lineWidth = 2 * u
+    o.globalAlpha = 0.2 * (1 - p.pulse) * p.shown * p.grow
+    o.fill()
+    o.globalAlpha = 0.9 * (1 - p.pulse) * p.shown * p.grow
+    o.stroke()
+  }
+  for (const p of [...pins].sort((a, b) => a.y0 - b.y0)) {
+    const y = p.y0 + (p.y - p.y0) * p.grow, r = PIN_HEAD * u * p.grow
+    o.globalAlpha = p.shown * p.grow
+    o.strokeStyle = INK
+    o.lineWidth = 2.6 * u
+    o.beginPath(); o.moveTo(p.x, p.y0); o.lineTo(p.x, y); o.stroke()
+    for (const [size, color] of [[r + 2 * u, INK], [r + 0.6 * u, PAPER], [r - 2 * u, p.color]]) {
+      o.fillStyle = color
+      o.beginPath(); o.arc(p.x, y, Math.max(0, size), 0, Math.PI * 2); o.fill()
+    }
+  }
+  o.restore()
+}
+
+// items: { x, y(핀 머리), left, alpha, color, text, sub }. 핀 옆에 두고 가는 선으로 이음
+export function drawPinLabels(o, items, u) {
+  for (const p of items) p.w = pillWidth(o, u, p)
+  for (const p of placeLabels(items, u)) {
+    // 핀이 화면 가장자리로 나가면 이름표도 함께 옅어짐 (잘린 채 남거나 갑자기 사라지지 않게)
+    const near = Math.min(p.bx, o.canvas.width - p.bx - p.w, p.by - 15 * u, o.canvas.height - p.by - 15 * u)
+    p.alpha *= clamp01((near - 6 * u) / (30 * u))
+    if (p.alpha <= 0) continue
+    o.save()
+    o.globalAlpha = p.alpha * 0.85
+    o.strokeStyle = INK
+    o.lineWidth = 1.4 * u
+    o.beginPath(); o.moveTo(p.x, p.y); o.lineTo(p.left ? p.bx + p.w - 4 * u : p.bx + 4 * u, p.by); o.stroke()
+    o.restore()
+    drawPill(o, p.bx + p.w / 2, p.by, u, p)
+  }
 }
 
 // 링크 미리보기(OG) 카드: 사이트의 워드마크 + 한 줄 설명 + 모형 안내. 사이트처럼 각진 종이색 판, 작은 미리보기에서도 읽히게 크게
@@ -90,7 +146,7 @@ export function drawCards(o, t, W, H, format, cards, og) {
   const shorts = format === 'shorts'
   for (const c of cards) {
     if (t < c.t0 || t > c.t1) continue
-    const a = easeInOut(clamp01((t - c.t0) / 0.45)) * (1 - easeInOut(clamp01((t - (c.t1 - 0.35)) / 0.35)))
+    const a = easeInOut(clamp01((t - c.t0) / 0.45)) * (c.kind === 'outro' ? 1 : 1 - easeInOut(clamp01((t - (c.t1 - 0.35)) / 0.35))) // 마무리 카드는 끝까지 둠 (영상이 멈춘 화면으로 남음)
     if (a <= 0) continue
     const rise = (1 - a) * 18 * u
     o.save()
@@ -152,11 +208,11 @@ export function drawCards(o, t, W, H, format, cards, og) {
     }
 
     if (c.kind === 'outro') {
-      // 화면 중앙 정리 카드
+      // 화면 아래쪽 정리 카드 (위쪽은 지구본의 핀과 이름표 자리 — 카드가 덮지 않는지 globe.test.js 가 검사)
       const w = Math.min(W - 120 * u, 900 * u)
       const h = 420 * u
       const x = (W - w) / 2
-      const y = (shorts ? H * 0.5 : H * 0.5 - h / 2 + 40 * u) + rise
+      const y = (shorts ? H * 0.5 : H - h - 70 * u) + rise
       o.shadowColor = 'rgba(30,45,90,0.14)'
       o.shadowBlur = 30 * u
       o.fillStyle = 'rgba(255,255,255,0.95)'

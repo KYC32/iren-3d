@@ -137,16 +137,6 @@ button { font: inherit; cursor: pointer; }
 .disclaimer { font-size: 10.5px; color: var(--text-muted); max-width: 560px; text-align: right; line-height: 1.45; pointer-events: auto; }
 
 /* ---------- 3D 위 HTML 라벨 ---------- */
-.pin-label {
-  display: flex; align-items: center; gap: 6px; white-space: nowrap;
-  background: rgba(255,255,255,0.92); border: 1px solid rgba(20,30,60,0.1);
-  border-radius: 999px; padding: 4px 10px; font-size: 12px; color: var(--text);
-  box-shadow: 0 3px 10px rgba(30,45,90,0.12); transition: opacity 200ms, transform 150ms;
-}
-.pin-label .name { font-weight: 650; }
-.pin-label .mw { color: var(--text-muted); font-variant-numeric: tabular-nums; }
-.pin-label.is-hover { transform: scale(1.08); border-color: var(--accent); }
-
 .bld-label {
   position: relative;
   display: flex; flex-direction: column; align-items: center; gap: 3px;
@@ -222,33 +212,13 @@ button { font: inherit; cursor: pointer; }
   /* 좁은 화면에서는 3D 라벨을 작게, 고객 배지는 숨겨 혼잡을 줄임 (패널에 고객 정보가 있음) */
   .bld-label .row { font-size: 9.5px; padding: 1px 6px; }
   .tag { font-size: 9px; }
-  .pin-label { font-size: 11px; padding: 3px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fade { transition: none; }
 }
-.pin-label .more { font-size: 10.5px; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 1px 6px; }
-/* 무리 라벨: 멀리서는 대표 한 줄 + "+N", 가까이 줌하면 구성원 목록이 펼쳐짐 */
-.pin-cluster { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; transition: opacity 200ms; }
-.pin-cluster[data-expanded="0"] .member { display: none; }
-.pin-cluster[data-expanded="1"] .more { display: none; }
-.pin-cluster:hover .member { display: flex; } /* 마우스를 올려도 펼침 */
-.pin-cluster:hover .more { display: none; }
-/* 보드판 무리 목록: 대표 줄 아래로 띄움 → 펼쳐져도 대표 줄 위치가 그대로 (가운데 정렬 때문에 대표 줄이 밀려
-   마우스가 벗어났다 들어오기를 반복하는 깜빡임 방지). 목록도 무리의 일부라 :hover 가 유지됨 */
-.pin-cluster { position: relative; }
-.pin-cluster .members { position: absolute; top: 100%; left: 0; display: none; flex-direction: column; align-items: flex-start; gap: 3px; padding-top: 3px; }
-.pin-cluster[data-expanded="1"] .members, .pin-cluster:hover .members { display: flex; }
-/* 지구본 기준 도시 이름: 점 오른쪽에 작은 회색 글씨 */
-.city-label {
-  transform: translateX(calc(50% + 8px));
-  white-space: nowrap; font-size: 10.5px; font-weight: 600; color: #55627f;
-  text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff;
-  transition: opacity 250ms; opacity: 0;
-}
 
 /* 녹화 모드: 3D 위 HTML 라벨은 영상에 안 찍히므로 숨김 (영상용 라벨은 2D 캔버스에 따로 그림) */
-.record .pin-cluster, .record .bld-label, .record .tag, .record .city-label { display: none; }
+.record .bld-label, .record .tag { display: none; }
 .record .canvas-wrap { position: absolute; left: 0; top: 0; }
 
 /* ================= M2: 왼쪽 패널(순위·사이트), 칩, 세그먼트 ================= */

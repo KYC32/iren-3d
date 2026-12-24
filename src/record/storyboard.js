@@ -15,18 +15,29 @@ export const DURATION = 34 // 전체 길이(초)
 // type: 'globe' = 지구본, 'site' = 캠퍼스
 // fadeIn/fadeOut: 장면 시작/끝에 배경색으로 페이드(초)
 // date: { from: 'YYYY-MM' } 을 주면 그 장면 동안 타임라인 날짜가 그 달부터 기준일까지 흘러감 (없으면 기준일)
+// cam: 지구본 장면의 카메라. 화면 모양(wide 16:9 · tall 9:16)마다 from → to. 뜻은 globeFrame.js 의 placeGlobeCamera
+//   lat·lng = 카메라 아래의 땅, alt = 높이 배율(작을수록 지구본이 큼), x·y = 자리 옮김(오른쪽·아래로 화면의 몇 배), hold = 그 사이트를 붙들어 둘 화면 높이
 // ranking: true 면 오른쪽에 회사 확보 전력 순위 오버레이
 export const SHOTS = [
   // 1) 지구본: 태평양 쪽에서 북미로 천천히 돌아옴
-  { t0: 0, t1: 6.5, type: 'globe', cam: { from: { lat: 30, lng: -165, alt: 1 }, to: { lat: 38, lng: -102, alt: 1 } }, fadeIn: 0.4, date: { from: '2024-01' } },
+  { t0: 0, t1: 6.5, type: 'globe', fadeIn: 0.4, date: { from: '2024-01' }, cam: {
+    wide: { from: { lat: 30, lng: -165, alt: 0.8, x: 0.17, y: 0.05 }, to: { lat: 38, lng: -102, alt: 0.74, x: 0.13, y: 0.04 } },
+    tall: { from: { lat: 30, lng: -165, alt: 0.72, y: 0.05 }, to: { lat: 38, lng: -102, alt: 0.66, y: 0.05 } },
+  } },
   // 2) Childress 로 날아 들어감
-  { t0: 6.5, t1: 9, type: 'globe', fly: 'childress', cam: { from: { lat: 38, lng: -102, alt: 1 } }, fadeOut: 0.45 },
+  { t0: 6.5, t1: 9, type: 'globe', fly: 'childress', fadeOut: 0.45, cam: {
+    wide: { from: { lat: 38, lng: -102, alt: 0.74, x: 0.13, y: 0.04 }, to: { height: 0.8 } },
+    tall: { from: { lat: 38, lng: -102, alt: 0.66, y: 0.05 }, to: { height: 0.8 } },
+  } },
   // 3) Childress 캠퍼스 한 바퀴
   { t0: 9, t1: 19.5, type: 'site', site: 'childress', orbit: { az0: 0.55, az1: 1.45, polar0: 0.98, polar1: 0.9, dist0: 1.08, dist1: 0.92 }, fadeIn: 0.45, fadeOut: 0.45 },
   // 4) Sweetwater 1 캠퍼스
   { t0: 19.5, t1: 28, type: 'site', site: 'sweetwater-1', orbit: { az0: 1.2, az1: 0.45, polar0: 0.92, polar1: 0.98, dist0: 0.82, dist1: 0.7 }, fadeIn: 0.45, fadeOut: 0.45 },
-  // 5) 지구본으로 빠져나오며 전체 정리
-  { t0: 28, t1: DURATION, type: 'globe', cam: { from: { lat: 34, lng: -101, alt: 0.25 }, to: { lat: 30, lng: -112, alt: 1 } }, fadeIn: 0.45 },
+  // 5) 지구본으로 빠져나오며 전체 정리. 텍사스 핀은 마무리 카드 위에 붙들어 둠
+  { t0: 28, t1: DURATION, type: 'globe', fadeIn: 0.45, cam: {
+    wide: { from: { lat: 34, lng: -101, alt: 0.25 }, to: { lat: 10, lng: -106, alt: 0.5 }, hold: { site: 'childress', y: [0.40, 0.43] } },
+    tall: { from: { lat: 34, lng: -101, alt: 0.25 }, to: { lat: 15, lng: -106, alt: 0.5 }, hold: { site: 'childress', y: [0.32, 0.38] } },
+  } },
 ]
 
 // 자막 카드. kind: 'title'(큰 제목) | 'header'(장면 제목) | 'caption'(아래 자막) | 'outro'

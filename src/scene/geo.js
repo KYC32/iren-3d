@@ -1,5 +1,5 @@
 // 지구본 좌표 유틸
-// 육지 타일(land-hex.json)과 핀이 모두 이 공식 하나로 위치를 계산해야 정확히 겹칩니다.
+// 지구본의 그림·경계선·핀이 모두 이 공식 하나로 위치를 계산해야 정확히 겹칩니다.
 import { Vector3 } from 'three'
 
 export const GLOBE_RADIUS = 100 // 지구본 반지름 (3D 단위)
@@ -68,10 +68,4 @@ export function labelRanksBy(sites, near, dist) {
     }
   }
   return ranks
-}
-
-
-// 지구본 핀 막대 높이 ∝ √MW (면적 감각에 가깝게): 30MW ≈ 5, 1,600MW ≈ 21
-export function pinHeight(mw) {
-  return 3 + Math.sqrt(mw) * 0.45
 }
