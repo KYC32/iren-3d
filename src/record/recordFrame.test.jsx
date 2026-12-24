@@ -144,7 +144,7 @@ describe('지구본 장면의 핀과 이름표', () => {
     })
     expect(seen).toBeGreaterThan(at.length)
   })
-  it.each(['x', 'shorts'])('%s: 이름표가 프레임 사이에 튀지 않음', async (format) => {
+  it.each(['x', 'shorts'])('%s: 이름표가 프레임 사이에 튀거나 다른 부지로 바뀌지 않음', async (format) => {
     for (const at of [every(0.1, 8.9, 1 / 30), every(28.1, 33.9, 1 / 30)]) {
       let before = new Map()
       ;(await draw(format, 'ko', at)).forEach((frame, i) => {
@@ -157,6 +157,8 @@ describe('지구본 장면의 핀과 이름표', () => {
           const jerk = Math.hypot(Math.min(Math.abs(l.move[0] - p.move[0]), Math.abs(l.move[2] - p.move[2])), l.move[1] - p.move[1])
           expect(jerk, `${at[i].toFixed(2)}초 ${id}`).toBeLessThan(6)
         }
+        // 또렷하던 이름표가 한 프레임 만에 다른 부지로 바뀌거나 사라지지 않음
+        for (const [id, p] of before) if (p.alpha > 0.4) expect(now.has(id), `${at[i].toFixed(2)}초 ${id} 사라짐`).toBe(true)
         before = now
       })
     }

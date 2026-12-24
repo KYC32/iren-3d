@@ -101,7 +101,7 @@ export function drawPinLabels(o, items, u) {
   for (const p of placeLabels(items, u)) {
     // 핀이 화면 가장자리로 나가면 이름표도 함께 옅어짐 (잘린 채 남거나 갑자기 사라지지 않게)
     const near = Math.min(p.bx, o.canvas.width - p.bx - p.w, p.by - 15 * u, o.canvas.height - p.by - 15 * u)
-    p.alpha *= clamp01((near - 6 * u) / (30 * u))
+    p.alpha *= clamp01((near - 6 * u) / (60 * u))
     if (p.alpha <= 0) continue
     o.save()
     o.globalAlpha = p.alpha * 0.85
