@@ -18,7 +18,7 @@ import { layoutCampus, campusStateAt } from '../scene/layoutCampus.js'
 import { styleOf, PENDING_COLOR } from '../data/statusStyle.js'
 import { RECORD } from './recordMode.js'
 import { DURATION, SHOTS, buildCards, OG_CARD, OG_VIEW, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
-import { drawPill, drawPins, drawPinLabels, drawCards, drawFade, drawRanking, drawStamp } from './overlay.js'
+import { drawPill, drawPins, drawPinLabels, drawCards, drawFade, drawRanking, drawStamp, fadeOut } from './overlay.js'
 import { placeGlobeCamera, planPins, projectPin } from './globeFrame.js'
 import { viewInfra } from '../data/view.js'
 import { toMonth, monthKey, monthLabel, companyRanking } from '../data/timeline.js'
@@ -152,7 +152,6 @@ export default function RecordDirector() {
             grow: shot.date ? easeInOut(clamp01((time - timeOf(shot, firstMonth[s.id])) / 0.3)) : 1,
           }]
         }))
-        drawPins(o, Object.values(pins), u)
         // 가까이 모인 부지는 대표 하나만 이름표를 두고 나머지는 '+N' (대표가 아직 없던 달에는 그 달에 있던 부지)
         const labels = []
         for (const group of plan.groups) {
@@ -160,8 +159,10 @@ export default function RecordDirector() {
           if (!s) continue
           const p = pins[s.id], alpha = p.shown * p.grow
           if (alpha <= 0) continue
+          p.named = true
           labels.push({ x: p.x, y: p.y, left: plan.left[s.id], alpha, color: p.color, text: name(s), sub: fmtMw(s.grid_mw) + (here.length > 1 ? ` +${here.length - 1}` : '') })
         }
+        drawPins(o, Object.values(pins), u)
         drawPinLabels(o, labels, u * 1.15)
       } else {
         const site = cur().byId[shot.site]
@@ -224,8 +225,8 @@ export default function RecordDirector() {
         o.clearRect(0, 0, W, H)
         o.drawImage(gl.domElement, 0, 0, W, H) // 2배 크기 3D 그림을 줄여서 옮김
         if (format !== 'og') drawLabels(o, shot, time) // 링크 미리보기는 자료가 바뀌어도 남는 그림 → 건물·상태 라벨을 찍지 않음
-        // 마무리 카드에는 기준일이 적혀 있어 달 표시를 뺌
-        if (format !== 'og' && !cards.some((c) => c.kind === 'outro' && time >= c.t0)) drawStamp(o, `${monthKey(useAppStore.getState().month)} ${lang === 'ko' ? '기록' : 'Record'}`, W, H, format)
+        // 마무리 카드에는 기준일이 적혀 있어, 카드가 뜨기 전에 달 표시를 거둠
+        if (format !== 'og') drawStamp(o, `${monthKey(useAppStore.getState().month)} ${lang === 'ko' ? '기록' : 'Record'}`, W, H, format, fadeOut(time, cards.find((c) => c.kind === 'outro').t0))
         if (shot.ranking) {
           const st = useAppStore.getState()
           const rows = companyRanking(st.data.observedRaw, st.month)

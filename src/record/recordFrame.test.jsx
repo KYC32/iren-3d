@@ -22,11 +22,12 @@ function fakeCanvas(log) {
   const box = {}
   const saved = []
   const o = { font: '10px x', globalAlpha: 1, save: () => saved.push(o.globalAlpha), restore: () => { o.globalAlpha = saved.pop() }, textAlign: 'left', canvas: box, measureText: (s) => ({ width: widthOf(s, o.font) }),
-    fillText: (s, x, y) => log.push({ s: String(s), x, y, w: widthOf(s, o.font), align: o.textAlign }),
+    fillText: (s, x, y) => log.push({ s: String(s), x, y, w: widthOf(s, o.font), align: o.textAlign, alpha: o.globalAlpha }),
+    moveTo: (x, y) => log.push({ from: [x, y] }),
     roundRect: (x, y, w, h) => log.push({ box: [x, y, w, h], alpha: o.globalAlpha }),
     arc: (x, y, r) => { o.dot = { x, y, r } }, beginPath: () => { o.dot = null },
     fill: () => { if (o.dot) log.push({ dot: o.dot, color: o.fillStyle, alpha: o.globalAlpha }) } }
-  for (const k of ['moveTo', 'lineTo', 'closePath', 'clearRect', 'drawImage', 'fillRect', 'strokeRect', 'stroke']) o[k] = () => {}
+  for (const k of ['lineTo', 'closePath', 'clearRect', 'drawImage', 'fillRect', 'strokeRect', 'stroke']) o[k] = () => {}
   return Object.assign(box, { getContext: () => o, toBlob: (done) => done('png') })
 }
 // 그 시점들의 장면을 그리고, 시점마다 화면에 적힌 글을 돌려줌
@@ -97,6 +98,14 @@ describe('영상 화면에 적히는 것', () => {
     const [frame] = await draw('shorts', 'en', [15])
     expect(said(frame).some((s) => s.startsWith('— Jan 2027'))).toBe(true)
   })
+  it.each(['x', 'shorts'])('%s: 달 표시가 마무리 카드 앞에서 서서히 옅어지고, 카드가 뜰 때는 없음', async (format) => {
+    const at = [28.6, 28.7, 28.8, 28.9, 28 + 29 / 30, 29]
+    const alpha = (await draw(format, 'ko', at)).map((f) => f.find((c) => c.s?.trim() === '기록')?.alpha ?? 0)
+    expect(alpha[0]).toBe(1)
+    for (let i = 2; i < alpha.length; i++) expect(alpha[i], `${at[i]}초`).toBeLessThan(alpha[i - 1])
+    expect(alpha[4]).toBeLessThan(0.1)
+    expect(alpha[5]).toBe(0)
+  })
   it('마무리 카드: 지표 날짜를 지표 아래에 적고 달 표시는 뺌', async () => {
     const [frame] = await draw('x', 'ko', [31.5])
     expect(rowWith(frame, '기록')).toBeUndefined()
@@ -116,7 +125,7 @@ describe('지구본 장면의 핀과 이름표', () => {
     frame.forEach((c, i) => {
       if (!c.box) return
       const text = frame.slice(i).find((x) => x.s != null), id = names.get(text?.s)
-      if (id && frame[i + 1].dot) labels.push({ id, box: c.box, alpha: c.alpha, color: frame[i + 1].color, sub: frame[frame.indexOf(text) + 1].s })
+      if (id && frame[i + 1].dot) labels.push({ id, at: frame.slice(0, i).findLast((x) => x.from).from, box: c.box, alpha: c.alpha, color: frame[i + 1].color, sub: frame[frame.indexOf(text) + 1].s })
       else if (c.box[3] > 40 && c.box[2] > 30) cards.push(c.box)
     })
     const first = frame.findIndex((c) => c.box)
@@ -144,11 +153,23 @@ describe('지구본 장면의 핀과 이름표', () => {
     })
     expect(seen).toBeGreaterThan(at.length)
   })
-  it.each(['x', 'shorts'])('%s: 이름표가 프레임 사이에 튀거나 다른 부지로 바뀌지 않음', async (format) => {
+  it.each(CASES)('%s %s: 이름표의 선이 닿는 핀이 맨 위에 있고 색이 이름표와 같음', async (format, lang) => {
+    const at = [...every(0, 8.96, 1 / 30), ...every(28, 33.96, 1 / 30)]   // 모든 프레임
+    ;(await draw(format, lang, at)).forEach((frame, i) => {
+      const { labels, heads } = read(frame, lang)
+      for (const l of labels) {
+        const tag = `${at[i].toFixed(2)}초 ${l.id}`, mine = heads.findLastIndex((p) => Math.hypot(p.x - l.at[0], p.y - l.at[1]) < 0.5)
+        expect(heads[mine]?.color, `${tag} 색`).toBe(l.color)
+        const over = heads.slice(mine + 1).filter((p) => p.alpha > 0 && Math.hypot(p.x - heads[mine].x, p.y - heads[mine].y) < p.r + heads[mine].r)
+        expect(over, `${tag} 핀을 덮는 핀`).toEqual([])
+      }
+    })
+  })
+  it.each(CASES)('%s %s: 이름표가 프레임 사이에 튀거나 다른 부지로 바뀌지 않음', async (format, lang) => {
     for (const at of [every(0.1, 8.9, 1 / 30), every(28.1, 33.9, 1 / 30)]) {
       let before = new Map()
-      ;(await draw(format, 'ko', at)).forEach((frame, i) => {
-        const now = new Map(read(frame, 'ko').labels.map((l) => [l.id, l]))
+      ;(await draw(format, lang, at)).forEach((frame, i) => {
+        const now = new Map(read(frame, lang).labels.map((l) => [l.id, l]))
         for (const [id, l] of now) {
           // 핀을 따라가는 고른 움직임은 빼고, 앞 프레임과 움직임이 달라진 만큼만 봄 (글이 길어지면 한쪽 끝만 움직이므로 덜 움직인 끝으로)
           const p = before.get(id)

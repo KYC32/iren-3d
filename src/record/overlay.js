@@ -22,6 +22,9 @@ function toneColor(tone) {
   return tone === 'pending' ? PENDING_COLOR : styleOf(tone).color
 }
 
+// 글이 t1 에 맞춰 0.35초 동안 사라지는 정도 (1 → 0)
+export const fadeOut = (t, t1) => 1 - easeInOut(clamp01((t - (t1 - 0.35)) / 0.35))
+
 function pillWidth(o, u, { text, sub }) {
   o.font = `700 ${15 * u}px ${FONT}`
   const tw = o.measureText(text).width
@@ -65,7 +68,8 @@ export function drawPill(o, x, y, u, { color, text, sub, alpha = 1 }) {
 }
 
 // ---------- 지구본의 핀과 이름표 ----------
-// pins: globeFrame.projectPin 의 결과 + { color(상태색), pulse(고리 진행 0-1), grow(나타나는 정도 0-1) }. 먼 것부터 그림
+// pins: globeFrame.projectPin 의 결과 + { color(상태색), pulse(고리 진행 0-1), grow(나타나는 정도 0-1), named(이름표가 달림) }
+//   막대를 모두 그린 뒤 머리를 먼 것부터 그리고, 이름표가 달린 핀의 머리는 맨 위에 둠 → 이름표의 선이 늘 제 핀에 닿음
 //   머리 = 상태색 + 종이색 고리 + 짙은 테두리 → 회색(계획)도 종이색 육지 위에서 읽히고, 색 말고는 모두 같음
 export function drawPins(o, pins, u) {
   o.save()
@@ -81,12 +85,17 @@ export function drawPins(o, pins, u) {
     o.globalAlpha = 0.9 * (1 - p.pulse) * p.shown * p.grow
     o.stroke()
   }
-  for (const p of [...pins].sort((a, b) => a.y0 - b.y0)) {
-    const y = p.y0 + (p.y - p.y0) * p.grow, r = PIN_HEAD * u * p.grow
+  const order = [...pins].sort((a, b) => !!a.named - !!b.named || a.y0 - b.y0)
+  const top = (p) => p.y0 + (p.y - p.y0) * p.grow
+  o.strokeStyle = INK
+  o.lineWidth = 2.6 * u
+  for (const p of order) {
     o.globalAlpha = p.shown * p.grow
-    o.strokeStyle = INK
-    o.lineWidth = 2.6 * u
-    o.beginPath(); o.moveTo(p.x, p.y0); o.lineTo(p.x, y); o.stroke()
+    o.beginPath(); o.moveTo(p.x, p.y0); o.lineTo(p.x, top(p)); o.stroke()
+  }
+  for (const p of order) {
+    const y = top(p), r = PIN_HEAD * u * p.grow
+    o.globalAlpha = p.shown * p.grow
     for (const [size, color] of [[r + 2 * u, INK], [r + 0.6 * u, PAPER], [r - 2 * u, p.color]]) {
       o.fillStyle = color
       o.beginPath(); o.arc(p.x, y, Math.max(0, size), 0, Math.PI * 2); o.fill()
@@ -146,7 +155,7 @@ export function drawCards(o, t, W, H, format, cards, og) {
   const shorts = format === 'shorts'
   for (const c of cards) {
     if (t < c.t0 || t > c.t1) continue
-    const a = easeInOut(clamp01((t - c.t0) / 0.45)) * (c.kind === 'outro' ? 1 : 1 - easeInOut(clamp01((t - (c.t1 - 0.35)) / 0.35))) // 마무리 카드는 끝까지 둠 (영상이 멈춘 화면으로 남음)
+    const a = easeInOut(clamp01((t - c.t0) / 0.45)) * (c.kind === 'outro' ? 1 : fadeOut(t, c.t1)) // 마무리 카드는 끝까지 둠 (영상이 멈춘 화면으로 남음)
     if (a <= 0) continue
     const rise = (1 - a) * 18 * u
     o.save()
@@ -268,10 +277,12 @@ export function drawCards(o, t, W, H, format, cards, og) {
 
 // 이 장면이 어느 달의 기록인지: '2026-12 기록' (사이트 아래쪽 날짜 단추와 같은 말). 가로 영상은 왼쪽 아래(자막 줄 위), 세로 영상은 자막 아래
 //   (제목 패널 아래에 두면 세로 영상의 지구본 장면에서 캐나다 이름표를 가림)
-export function drawStamp(o, text, W, H, format) {
+export function drawStamp(o, text, W, H, format, alpha = 1) {
+  if (alpha <= 0) return
   const u = Math.min(W, H) / 1080
   const shorts = format === 'shorts', h = 44 * u
   o.save()
+  o.globalAlpha = alpha
   o.font = `600 ${24 * u}px ${FONT}`
   // 숫자를 한 자씩 같은 너비의 칸에 놓음 → 달이 흘러도 글자와 판이 좌우로 떨리지 않음
   const digit = Math.max(...[...'0123456789'].map((ch) => o.measureText(ch).width))
