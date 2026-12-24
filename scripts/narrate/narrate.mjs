@@ -28,7 +28,8 @@ if (!lines || !VOICE[lang]) { console.error(`❌ ${lang} 내레이션이 없음 
 // 1) 문장 검사
 // 자막은 자료로 만듦 (storyboard.buildCards) — 녹화 화면과 같은 자막으로 검사
 const raw = buildInfra()
-const problems = checkNarration(buildCards(viewInfra(raw, asOfMonth(raw.as_of)), lang), lines, DURATION)
+const labels = JSON.parse(readFileSync(path.join(ROOT, `src/i18n/${lang}.json`), 'utf8')).status
+const problems = checkNarration(buildCards(viewInfra(raw, asOfMonth(raw.as_of)), lang, labels), lines, DURATION)
 if (problems.length) { console.error('❌ 읽을 문장 문제:\n  ' + problems.join('\n  ')); process.exit(1) }
 
 // 2) 소리 조각 만들기 (파이썬)

@@ -128,24 +128,27 @@ export function drawCards(o, t, W, H, format, cards, og) {
     if (c.kind === 'caption') {
       // 아래쪽 자막 (쇼츠는 하단 UI 를 피해 화면 62% 높이)
       o.font = `700 ${34 * u}px ${FONT}`
-      const tw = o.measureText(c.text).width
+      // 한 줄로 안 들어가면(세로 영상·영어) ' — ' 에서 두 줄로 나눔
+      const room = W - 180 * u
+      const lines = o.measureText(c.text).width > room ? c.text.split(/ (?=— )/) : [c.text]
+      const tw = Math.max(...lines.map((s) => o.measureText(s).width))
       const w = Math.min(W - 80 * u, tw + 100 * u)
-      const h = 78 * u
+      const h = (34 + 44 * lines.length) * u
       const x = (W - w) / 2
       const y = (shorts ? H * 0.62 : H - 150 * u) + rise
       o.shadowColor = 'rgba(30,45,90,0.16)'
       o.shadowBlur = 20 * u
       o.fillStyle = 'rgba(255,255,255,0.95)'
-      rr(o, x, y, w, h, h / 2)
+      rr(o, x, y, w, h, 39 * u)
       o.fill()
       o.shadowColor = 'transparent'
       o.fillStyle = toneColor(c.tone)
       o.beginPath()
-      o.arc(x + 42 * u, y + h / 2, 11 * u, 0, Math.PI * 2)
+      o.arc(x + 42 * u, y + 39 * u, 11 * u, 0, Math.PI * 2)
       o.fill()
       o.fillStyle = TEXT
       o.textBaseline = 'middle'
-      o.fillText(c.text, x + 66 * u, y + h / 2 + u)
+      lines.forEach((s, i) => o.fillText(s, x + 66 * u, y + (40 + 44 * i) * u, room))
     }
 
     if (c.kind === 'outro') {
@@ -200,6 +203,24 @@ export function drawCards(o, t, W, H, format, cards, og) {
     }
     o.restore()
   }
+}
+
+// 이 장면이 어느 달의 기록인지: '2026-12 기록' (사이트 아래쪽 날짜 단추와 같은 말). 가로 영상은 왼쪽 아래(자막 줄 위), 세로 영상은 자막 아래
+//   (제목 패널 아래에 두면 세로 영상의 지구본 장면에서 캐나다 이름표를 가림)
+export function drawStamp(o, text, W, H, format) {
+  const u = Math.min(W, H) / 1080
+  const shorts = format === 'shorts', h = 44 * u
+  o.save()
+  o.font = `600 ${24 * u}px ${FONT}`
+  const w = o.measureText(text).width + 36 * u
+  const x = shorts ? (W - w) / 2 : 80 * u, y = shorts ? H * 0.62 + 146 * u : H - 214 * u
+  o.fillStyle = 'rgba(255,255,255,0.92)'
+  rr(o, x, y, w, h, 10 * u)
+  o.fill()
+  o.fillStyle = MUTED
+  o.textBaseline = 'middle'
+  o.fillText(text, x + 18 * u, y + h / 2 + u)
+  o.restore()
 }
 
 // 장면 전환 페이드: 배경색으로 덮기

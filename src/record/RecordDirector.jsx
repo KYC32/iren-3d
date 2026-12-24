@@ -18,8 +18,8 @@ import { layoutCampus, campusStateAt } from '../scene/layoutCampus.js'
 import { styleOf, PENDING_COLOR } from '../data/statusStyle.js'
 import { RECORD } from './recordMode.js'
 import { DURATION, buildCards, OG_CARD, OG_VIEW, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
-import { drawPill, drawCards, drawFade, drawRanking } from './overlay.js'
-import { toMonth, monthLabel, companyRanking } from '../data/timeline.js'
+import { drawPill, drawCards, drawFade, drawRanking, drawStamp } from './overlay.js'
+import { toMonth, monthKey, monthLabel, companyRanking } from '../data/timeline.js'
 import { energizeLabel, unallocatedText } from '../data/format.js'
 
 // 숨겨진 브라우저 탭에서는 setTimeout 이 크게 늦춰지므로(탭 절전),
@@ -51,7 +51,7 @@ export default function RecordDirector() {
     const aspect = W / H
     const baseAlt = globeBaseAlt(aspect)
     // 자막 숫자는 자료에서 한 번 계산 (원본·기준일 기준이라 녹화 중 날짜가 흘러도 같음)
-    const cards = buildCards(useAppStore.getState().data, lang)
+    const cards = buildCards(useAppStore.getState().data, lang, t.status)
     // 사이트 목록은 날짜에 따라 달라지므로 매 프레임 스토어에서 지금 값을 읽음
     const cur = () => {
       const sites = useAppStore.getState().data.sites
@@ -173,9 +173,11 @@ export default function RecordDirector() {
         // 고정 배치 + 지금 날짜의 상태 (블록 상태·변전소 통전 여부)
         const L = { ...layoutOf(site), ...campusStateAt(layoutOf(site), site._raw, useAppStore.getState().month) }
         const bById = Object.fromEntries(site.buildings.map((b) => [b.id, b]))
+        const midOf = (b) => { const row = L.blocks.filter((x) => x.buildingId === b.buildingId && !x.asLot); return row[row.length >> 1] }
         for (const b of L.blocks) {
-          if (!b.isAnchor || b.asLot) continue
-          const xy = project(new Vector3(b.x, b.h + 1.6, b.z))
+          if (b.asLot || !(b.kind === 'miner_hall' ? b === midOf(b) : b.isAnchor)) continue
+          // 채굴동은 여러 칸이 한 줄이라 가운데 칸의 뒤쪽에 이름표를 둠 (첫 칸에 두면 앞줄 Horizon 1 이름표와 겹침)
+          const xy = project(new Vector3(b.x, b.h + 1.6, b.kind === 'miner_hall' ? b.z - b.d / 2 : b.z))
           if (!xy) continue
           const bld = b.buildingId ? bById[b.buildingId] : null
           const text = bld ? name(bld) : unallocatedText(L.unallocated, lang === 'ko')
@@ -215,7 +217,7 @@ export default function RecordDirector() {
         // 장면에 날짜 구간이 있으면 진행률에 따라 날짜를 흘려보냄 (없으면 기준일)
         const st0 = useAppStore.getState()
         const targetMonth = shot.date
-          ? Math.round(lerp(toMonth(shot.date.from), toMonth(shot.date.to), clamp01((time - shot.t0) / (shot.t1 - shot.t0))))
+          ? Math.round(lerp(toMonth(shot.date.from), st0.asOfMonth, clamp01((time - shot.t0) / (shot.t1 - shot.t0))))
           : st0.asOfMonth
         if (targetMonth !== st0.month) {
           st0.setMonth(targetMonth)
@@ -227,9 +229,11 @@ export default function RecordDirector() {
         o.clearRect(0, 0, W, H)
         o.drawImage(gl.domElement, 0, 0, W, H) // 2배 크기 3D 그림을 줄여서 옮김
         if (format !== 'og') drawLabels(o, shot, time) // 링크 미리보기는 자료가 바뀌어도 남는 그림 → 건물·상태 라벨을 찍지 않음
+        // 마무리 카드에는 기준일이 적혀 있어 달 표시를 뺌
+        if (format !== 'og' && !cards.some((c) => c.kind === 'outro' && time >= c.t0)) drawStamp(o, `${monthKey(useAppStore.getState().month)} ${lang === 'ko' ? '기록' : 'Record'}`, W, H, format)
         if (shot.ranking) {
           const st = useAppStore.getState()
-          const rows = companyRanking(st.data.raw, st.month)
+          const rows = companyRanking(st.data.observedRaw, st.month)
           const byIdC = Object.fromEntries(st.data.companies.map((c) => [c.id, c]))
           drawRanking(o, rows, byIdC, W, H, { lang, dateLabel: monthLabel(st.month, lang) })
         }

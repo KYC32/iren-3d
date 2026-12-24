@@ -76,9 +76,11 @@ function metricMap(company) {
   return Object.fromEntries((company?.metrics ?? []).map((x) => [x.key, x.value]))
 }
 
-export function viewInfra(raw, m, { observed = true } = {}) {
+// 상태는 늘 확인 기록 기준 (research.js observedSiteAt) — 사이트·투어·영상·공유 그림이 모두 이 함수 하나를 씀.
+// 원본(raw)의 단계를 그대로 읽으면 목표 달이 되는 순간 '가동'이 되므로 화면에 쓰지 않음
+export function viewInfra(raw, m) {
   const groupOf = Object.fromEntries(raw.companies.map((c) => [c.id, c.group]))
-  const observedRaw = !observed ? raw : { ...raw, sites: raw.sites.map((s) => observedSiteAt(s, raw.research ?? EMPTY_RESEARCH, m, raw.companies, raw.sourceDates)) }
+  const observedRaw = { ...raw, sites: raw.sites.map((s) => observedSiteAt(s, raw.research ?? EMPTY_RESEARCH, m, raw.companies, raw.sourceDates)) }
   return {
     raw, observedRaw,
     month: m,
