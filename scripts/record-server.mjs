@@ -92,7 +92,7 @@ function next() {
   chrome = spawn(CHROME, [
     '--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--window-size=1280,800', '--use-angle=metal', '--enable-gpu-rasterization', '--ignore-gpu-blocklist',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', url,
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--js-flags=--expose-gc', url,
   ], { stdio: 'ignore' })
 }
 process.on('exit', cleanupChrome)
@@ -154,7 +154,7 @@ http
       if (url.searchParams.get('preview')) { res.end('ok'); if (MODE) next(); return }
       cleared.delete(fmt)
       const n = fs.readdirSync(path.join(VIDEO, fmt)).length
-      console.log(`DONE [${fmt}] ${n} frames, 끊겨서 다시 보냄 ${url.searchParams.get('resent') ?? 0}번`)
+      console.log(`DONE [${fmt}] ${n} frames`)
       makeMp4(fmt, url.searchParams.get('lang') === 'en' ? 'en' : 'ko', MODE ? next : null)
       return res.end('ok')
     }

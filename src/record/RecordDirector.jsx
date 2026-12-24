@@ -32,17 +32,6 @@ async function waitFor(cond, timeoutMs = 15000) {
   while (!cond() && performance.now() < end) await yieldTask()
   return cond()
 }
-// 저장 요청이 끊기면 같은 프레임을 다시 보냄 (긴 녹화 중에 한 번 끊겨 전체가 멈춘 일이 있음). 다시 보낸 횟수는 녹화 서버가 적음
-let resent = 0
-async function save(url, body) {
-  for (let left = 3; ; left--) {
-    try { return await fetch(url, { method: 'POST', body }) } catch (e) {
-      if (!left) throw new Error(`저장하지 못함: ${url}`, { cause: e })
-      resent++
-      await new Promise((r) => setTimeout(r, 300))
-    }
-  }
-}
 async function settleFrames(n = 5) { for (let i = 0; i < n; i++) await yieldTask() }
 
 export default function RecordDirector() {
@@ -246,10 +235,11 @@ export default function RecordDirector() {
         drawCards(o, time, W, H, format, cards, OG_CARD[lang])
         drawFade(o, W, H, fadeAt(time))
         const blob = await new Promise((r) => out.toBlob(r, 'image/png'))
-        await save(`/frame?fmt=${format}&i=${only != null ? `preview-${(f / FPS).toFixed(1)}` : f}`, blob)
+        await fetch(`/frame?fmt=${format}&i=${only != null ? `preview-${(f / FPS).toFixed(1)}` : f}`, { method: 'POST', body: blob })
+        if (f % 20 === 0) globalThis.gc?.() // 보낸 그림(blob)을 바로 비움. 비우지 않으면 300-400장쯤에서 저장 요청이 실패함 (record-server 가 --expose-gc 로 띄움)
         document.title = `녹화 ${f + 1}/${total}`
       }
-      await save(`/done?fmt=${format}&lang=${lang}&resent=${resent}${only != null ? '&preview=1' : ''}`)
+      await fetch(`/done?fmt=${format}&lang=${lang}${only != null ? '&preview=1' : ''}`, { method: 'POST' })
       document.title = '녹화 완료'
     }
     run().catch((e) => {
