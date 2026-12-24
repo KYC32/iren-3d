@@ -18,7 +18,9 @@ function route(hash) {
 }
 const initial = route(window.location.hash)
 const collapsedFor = h => h.surface === '3d' ? !(h.building || h.zone || h.tab) : compactScreen()
-const snapshot = (raw, month) => viewInfra(raw, month, { observed: !new URLSearchParams(window.location.search).has('record') })
+// 영상(record=x·shorts)만 회사 목표가 이뤄진 상태로 그림. 공유 그림(record=og)은 사이트 첫 화면과 같은 확인 기록 상태
+const planned = new URLSearchParams(window.location.search).has('record') && RECORD?.format !== 'og'
+const snapshot = (raw, month) => viewInfra(raw, month, { observed: !planned })
 
 // 타임라인 슬라이더 범위
 export const MONTH_MIN = toMonth('2024-01')

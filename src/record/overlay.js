@@ -57,44 +57,35 @@ export function drawPill(o, x, y, u, { color, text, sub, alpha = 1 }) {
   o.restore()
 }
 
-// 시간 t 의 자막 카드들 그리기
-// 링크 미리보기(OG) 전용 고정 카드: 서비스 이름 + 한 줄 설명 + 주소 (영상 자막 대신)
-//   문구는 storyboard.ogCard(data, lang) — 사이트 수를 자료에서 셈 (예전엔 '9개 사이트' 고정)
-function drawOgCard(o, W, H, c) {
+// 링크 미리보기(OG) 카드: 사이트의 워드마크 + 한 줄 설명 + 모형 안내. 사이트처럼 각진 종이색 판, 작은 미리보기에서도 읽히게 크게
+function drawOgCard(o, H, c) {
   const u = H / 630
-  const x = 40 * u, y = 34 * u
+  const x = 40 * u, y = 40 * u, pad = 30 * u
+  const [brand, ...rest] = c.title.split(' ')
   o.save()
-  o.font = `800 ${46 * u}px ${FONT}`
-  const tw = o.measureText(c.title).width
-  o.font = `500 ${21 * u}px ${FONT}`
-  const sw = o.measureText(c.sub).width
-  const w = Math.max(tw, sw) + 64 * u
-  const h = 150 * u
-  o.shadowColor = 'rgba(30,45,90,0.14)'
-  o.shadowBlur = 24 * u
-  o.fillStyle = 'rgba(255,255,255,0.95)'
-  rr(o, x, y, w, h, 18 * u)
-  o.fill()
-  o.shadowColor = 'transparent'
-  o.fillStyle = styleOf('operating').color
-  rr(o, x, y, 8 * u, h, 4 * u)
-  o.fill()
   o.textBaseline = 'alphabetic'
-  o.fillStyle = TEXT
-  o.font = `800 ${46 * u}px ${FONT}`
-  o.fillText(c.title, x + 32 * u, y + 62 * u)
-  o.fillStyle = MUTED
-  o.font = `500 ${21 * u}px ${FONT}`
-  o.fillText(c.sub, x + 32 * u, y + 98 * u)
-  o.fillStyle = '#2f6bed'
-  o.font = `800 ${22 * u}px ${FONT}`
-  o.fillText(c.url, x + 32 * u, y + 132 * u)
+  const fonts = { brand: `800 ${66 * u}px ${FONT}`, rest: `400 ${44 * u}px ${FONT}`, sub: `600 ${34 * u}px ${FONT}`, note: `500 ${24 * u}px ${FONT}` }
+  const width = (key, text) => { o.font = fonts[key]; return o.measureText(text).width }
+  const bw = width('brand', brand), gap = 14 * u
+  const w = Math.max(bw + gap + width('rest', rest.join(' ')), width('sub', c.sub), width('note', c.note)) + pad * 2
+  const h = 212 * u
+  o.fillStyle = '#fffefa'
+  o.fillRect(x, y, w, h)
+  o.strokeStyle = '#d7ddd6'
+  o.lineWidth = u
+  o.strokeRect(x, y, w, h)
+  const write = (key, color, text, dx, dy) => { o.font = fonts[key]; o.fillStyle = color; o.fillText(text, x + pad + dx, y + dy * u) }
+  write('brand', '#192b25', brand, 0, 82)
+  write('rest', '#596861', rest.join(' '), bw + gap, 82)
+  write('sub', '#192b25', c.sub, 0, 138)
+  write('note', '#596861', c.note, 0, 182)
   o.restore()
 }
 
-// cards: storyboard.buildCards(data, lang) · og: storyboard.ogCard(data, lang) — 숫자는 자료에서 계산한 것
+// 시간 t 의 자막 카드들 그리기
+// cards: storyboard.buildCards(data, lang) — 숫자는 자료에서 계산한 것 · og: storyboard.OG_CARD[lang]
 export function drawCards(o, t, W, H, format, cards, og) {
-  if (format === 'og') return drawOgCard(o, W, H, og)
+  if (format === 'og') return drawOgCard(o, H, og)
   const u = Math.min(W, H) / 1080 // 1080 기준 크기 단위
   const shorts = format === 'shorts'
   for (const c of cards) {

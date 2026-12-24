@@ -1,6 +1,7 @@
 // 영상 자막 시험 — 자막 숫자가 지금 자료와 같은지 (예전엔 글로 박아 둬서 '9개 사이트'·'2026.10.06 기준'이 낡았음)
+import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import { buildCards, ogCard, DURATION } from './storyboard.js'
+import { buildCards, OG_CARD, DURATION } from './storyboard.js'
 import { buildInfra } from '../../scripts/build-data.mjs'
 import { viewInfra, asOfMonth } from '../data/view.js'
 import { totalsAt, powerAt, siteMetricsAt } from '../data/timeline.js'
@@ -46,9 +47,19 @@ describe('buildCards — 자료로 만든 자막', () => {
   })
 })
 
-describe('ogCard — 링크 미리보기 문구', () => {
-  it('사이트 수가 지금 자료와 같음', () => {
-    expect(ogCard(data, 'ko').sub).toContain(`${total.sites}개 사이트`)
-    expect(ogCard(data, 'en').sub).toContain(`${total.sites} sites`)
+describe('OG_CARD — 링크 미리보기 문구', () => {
+  it('낡을 수 있는 숫자·날짜를 적지 않음 (3D 라는 이름만 예외)', () => {
+    for (const c of Object.values(OG_CARD)) expect(`${c.title} ${c.sub} ${c.note}`.replaceAll('3D', '')).not.toMatch(/\d/)
+  })
+  it('한국어 문구가 페이지의 og:title 과 같음', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+    expect(html).toContain(`<meta property="og:title" content="${OG_CARD.ko.title} · ${OG_CARD.ko.sub}" />`)
+  })
+  it('공유 그림의 대체 글이 두 곳 모두 있고 낡을 숫자가 없음', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8')
+    const alts = ['og:image:alt', 'twitter:image:alt'].map((k) => html.match(new RegExp(`"${k}" content="([^"]+)"`))?.[1])
+    expect(alts[0]).toContain('실제 배치와 다릅니다')
+    expect(alts[1]).toBe(alts[0])
+    expect(alts[0].replaceAll('3D', '')).not.toMatch(/\d/)
   })
 })
