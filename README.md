@@ -24,7 +24,7 @@ IREN(NASDAQ: IREN)의 캠퍼스를 실제 지도에서 탐색하고, 건물별 �
 딥링크: `/#site=childress&building=horizon-1&tab=history` 또는 `/#site=childress&surface=3d&zone=microsoft`.
 기존 `site` 링크는 실제 지도 상세로 열립니다(지도는 기준일 기준이라 `date` 는 현황 페이지·3D 링크에서만 쓰임). 지도 마커를 클릭하면 `surface=3d`로 즉시 진입하고, 목록을 선택하면 해당 캠퍼스를 지도에서 확대합니다. 화면 전환 시 지도 위치는 세션 내에서 복원합니다. 미국 중심 세계지도 한 장의 경계 안에서 이동하며, 화면 크기에 맞춘 최소 줌으로 가로 반복을 방지합니다.
 
-영상 인트로(녹화 모드)는 지구본을 그대로 씁니다.
+소개 영상(녹화 모드)의 첫 장면과 마지막 장면은 지구본입니다(아래 '소개 영상의 지구본').
 
 ## 개발
 
@@ -77,7 +77,7 @@ npm run build      # validate → 빌드 (dist/)
    - 회사 발표 지표는 `metrics`. 위쪽 KPI 줄에는 앞의 2개만 나오고, `show: "contracts"` 인 지표는 계약 탭 맨 위 "계약 조건"에 나옵니다. 회사가 "이상"·"약"으로 쓴 값은 `qualifier: "over"`(>$20m) · `"about"`(~$25m), 범위는 `value_max`(예: 선급금 45~55% → `value: 45, value_max: 55`)
 2. **`data/changelog.json` 맨 위에 오늘 날짜로 바뀐 내용을 적습니다.** 데이터 기준일보다 최신 기록이 없으면 빌드가 실패합니다.
 3. `npm run validate` 로 검사합니다. 스키마·날짜 순서·매달 전력 합계·좌표·계약 참조·갱신 기록을 확인합니다.
-4. 사이트를 추가하거나 좌표를 바꿨다면 `npm run geo` (보드판·지구본 타일 다시 계산). 캐나다·호주 주 경계는 `scripts/.cache` 의 Natural Earth 원본(`npm run geo:fetch`)이 있어야 들어갑니다. 캐시가 없으면 주 경계가 빠진 채 만들어지니, 새 작업 폴더에서는 캐시부터 확인하세요.
+4. 사이트를 추가하거나 좌표를 바꿨다면 `npm run geo` 를 실행합니다. 소개 영상 지구본의 경계선을 다시 만듭니다. `scripts/.cache` 에 Natural Earth 원본이 없으면 오류로 멈추므로, 새 작업 폴더에서는 `npm run geo:fetch` 를 먼저 실행합니다. 새 나라에 추가했다면 지구본 그림도 다시 만듭니다(아래 '소개 영상의 지구본').
 5. `git commit` → `git push` 하면 Vercel 이 자동으로 다시 배포합니다.
 
 ## Study와 건물 내부 보기
@@ -179,7 +179,7 @@ ffmpeg -y -i video/preview-og-13.7.png -q:v 7 -pix_fmt yuvj420p -map_metadata -1
 ```
 
 - 장면 순서·카메라 동선·자막은 `src/record/storyboard.js` 의 시간표만 고치면 됩니다.
-- 자막의 숫자(사이트 수·확보 전력·차일드레스 계통·변전소·채굴동·스위트워터 1 계통·통전 달·회사 지표·정보 기준일)는 `buildCards(data, lang)` 가 자료에서 계산합니다. 링크 미리보기는 한 번 찍어 두는 그림이라 문구(`OG_CARD`)에 숫자·날짜·상태를 적지 않고 건물 라벨도 찍지 않습니다. 예전엔 글로 박아 둬서 '9개 사이트'·'2026.10.06 기준'이 낡았습니다. 캠퍼스 일정 문구(인도·납품 목표)는 회사 발표 문장이라 글로 두므로, 회사가 일정을 바꾸면 그 줄과 `NARRATION` 을 함께 고칩니다. `storyboard.test.js` 가 자막 숫자를 자료와 대조합니다.
+- 자막의 숫자(사이트 수·확보 전력·차일드레스 계통·변전소·채굴동·스위트워터 1 계통·통전 달·회사 지표·정보 기준일)는 `buildCards(data, lang, 상태 이름표)` 가 자료에서 계산합니다. 링크 미리보기는 한 번 찍어 두는 그림이라 문구(`OG_CARD`)에 숫자·날짜·상태를 적지 않고 건물 라벨도 찍지 않습니다. 예전엔 글로 박아 둬서 '9개 사이트'·'2026.10.06 기준'이 낡았습니다. 건물 상태와 목표 날짜도 사이트 상태 줄과 같은 확인 기록 값에서 만듭니다. 아직 일어나지 않은 일은 '목표'라는 말과 날짜를 함께 적습니다. 화면에는 어느 달의 기록인지(`2026-12 기록`) 표시합니다. 한 캠퍼스 장면의 자막들은 글 길이에 비례해 시간을 나눠 갖습니다. 1초에 한국어 12자, 영어 17자를 넘으면 `storyboard.test.js` 가 실패하므로 글을 줄입니다. 화면에 그려지는 글과 자리는 `recordFrame.test.jsx` 가 봅니다. 읽을 문장(`NARRATION`)은 글로 두므로, 자막이 바뀌면 함께 고칩니다. `storyboard.test.js` 가 자막 숫자를 자료와 대조합니다.
 - 영상 위 라벨·자막은 `src/record/overlay.js` 가 2D 캔버스에 직접 그립니다 (HTML 라벨은 캡처되지 않음).
 - 렌더 루프를 멈추고 프레임마다 시각을 지정하므로, 컴퓨터 속도와 상관없이 정확히 30fps 로 찍힙니다.
 - 필요 조건: Google Chrome, ffmpeg (`brew install ffmpeg`). 결과물 `video/` 폴더는 git 에 올리지 않습니다.
@@ -213,13 +213,22 @@ node scripts/record-server.mjs all                                     # 영상�
 
 Vite 8 · React 19 · @react-three/fiber 9 · @react-three/drei 10 · three 0.186 · zustand 5 · zod 4 · lucide-react
 
-육지 타일과 경계선은 `npm run geo`(h3-js + Natural Earth 110m + us-atlas)로 미리 계산해 `public/data/land-hex.json`, `borders.json` 에 저장합니다.
-사이트 주변 반경 6도는 더 작은 육각형(h3 해상도 4)으로 그립니다. 사이트를 추가했다면 `npm run geo` 를 다시 실행하세요.
+### 소개 영상의 지구본
 
-캐나다·호주 주 경계(BC주·남호주 강조 포함)는 Natural Earth 50m 원본에서 가져옵니다.
-처음 한 번 `npm run geo:fetch` 로 원본(2.3MB)을 `scripts/.cache/` 에 받아 두면 됩니다. 이 폴더는 git 에 올리지 않습니다.
-캐시가 없으면 `npm run geo` 는 그 부분만 건너뛰고 나머지를 정상 생성합니다.
-h3와 보드 지도 생성용 라이브러리는 빌드 스크립트에서만 사용합니다. 실제 지도용 MapLibre는 별도 지연 로딩 청크로 제공됩니다.
+소개 영상의 첫 장면과 마지막 장면은 실제 고도로 음영을 넣은 지구본입니다. 사이트 화면은 이 코드와 그림을 받지 않습니다(`src/record/globe.test.js` 가 검사).
+
+- 겉면 그림(`public/globe/earth.webp`, `north-america.webp`)은 `scripts/build-globe-image.py` 가 만듭니다. python3, numpy, Pillow가 필요합니다. 원본 파일(466 MB)은 저장소 밖의 새 폴더에 받고 git 에 올리지 않습니다. 받는 주소는 스크립트 맨 위에 있고, 쓴 파일의 지문과 받은 날짜는 `src/record/globeSource.json` 에 남습니다. 파일의 지문이 스크립트에 적힌 값과 다르면 읽지 않고 멈춥니다.
+- 경계선(`public/data/borders.json`)은 `npm run geo` 로 만듭니다. 처음 한 번 `npm run geo:fetch` 로 Natural Earth 원본을 `scripts/.cache/` 에 받아야 합니다. 이 폴더는 git 에 올리지 않습니다.
+- 새 나라에 사이트를 추가하면 그림을, 새 주에 추가하면 경계선을 다시 만듭니다. 빠뜨리면 `globe.test.js` 가 실패합니다.
+
+```bash
+npm run geo:fetch && npm run geo
+python3 scripts/build-globe-image.py <받은 폴더>/ETOPO_2022_v1_60s_N90W180_surface.tif 2026-12-24
+```
+
+- 핀의 색은 상태이고 높이는 전력(√MW)입니다. 핀은 화면에 늘 곧게 서므로 지구본 어디에 있어도 높은 핀이 더 큰 부지입니다. 상태와 전력은 화면에 적힌 달의 확인 기록 값입니다. 핀과 이름표의 자리 계산은 `src/record/globeFrame.js` 에 있습니다.
+
+실제 지도용 MapLibre는 별도 지연 로딩 청크로 제공됩니다.
 
 ## 폴더
 
@@ -229,13 +238,13 @@ data/companies/iren.json    사이트·건물(시점 이력) — 유일한 진�
 data/changelog.json         데이터 갱신 기록
 public/data/infra.json      위 원본을 합친 것 (npm run data 가 생성)
 public/data/board-hex.json  보드판 육각 타일·경계선 (npm run geo 로 생성)
-public/data/land-hex.json   지구본 육지 타일 (npm run geo 로 생성, 영상 인트로용)
-public/data/borders.json    국경·해안선·미국 주 경계 (npm run geo 로 생성)
+public/data/borders.json    국경·주 경계 (npm run geo 로 생성, 소개 영상용)
+public/globe/               지구본 겉면 그림 (scripts/build-globe-image.py 로 생성, 소개 영상용)
 src/data/                   스키마(zod), 시간 함수(timeline.js), 사건(events.js), 상태 색상표
-src/scene/                  3D: BoardView(boards.js), GlobeView, SiteView, CameraRig, layoutCampus, buildings/
+src/scene/                  3D: BoardView(boards.js), SiteView, CameraRig, layoutCampus, buildings/
 src/ui/                     HTML 오버레이 패널들
 src/i18n/                   한/영 문자열
-scripts/                    build-data, validate, build-board-hex, build-land-hex, build-borders, record-server
+scripts/                    build-data, validate, build-board-hex, build-borders, build-globe-image.py, record-server
 docs/research-brief.md      참고 사례·코드·데이터 출처 리서치
 ```
 
@@ -243,9 +252,8 @@ docs/research-brief.md      참고 사례·코드·데이터 출처 리서치
 
 사이트 안에서는 ≡ 메뉴의 '데이터·출처' 칸(`src/ui/DataSources.jsx`)이 자료·모델·3D 소재의 라이선스와 쓰는 곳을 한곳에 모아 보여 줍니다. 화면 아래 '데이터·출처' 링크도 이 칸을 엽니다. 자료를 새로 넣거나 빼면 이 칸과 아래 목록을 함께 고칩니다.
 
-- Natural Earth (퍼블릭 도메인): 국경·해안선 110m(world-atlas 경유), 주·도 경계 50m — https://www.naturalearthdata.com
-- us-atlas: 미국 주 경계 (U.S. Census Bureau 자료 기반)
-- h3-js: 육각 격자 (Uber H3)
+- NOAA ETOPO 2022 v1 (CC0 1.0): 소개 영상 지구본의 고도와 바다 깊이. 60초 격자의 지표면 파일 `ETOPO_2022_v1_60s_N90W180_surface.tif`, 2026-12-24에 받음. NOAA National Centers for Environmental Information (2022), ETOPO 2022 15 Arc-Second Global Relief Model — https://doi.org/10.25921/fd45-gt74
+- Natural Earth 50m (퍼블릭 도메인): 소개 영상 지구본의 육지·나라(world-atlas 경유), 호수, 국경, 주 경계 — https://www.naturalearthdata.com
 - IM3 Open Source Data Center Atlas v2026.02.09 (ODbL 1.0 · © OpenStreetMap contributors): 실제 지도 '주변 데이터센터' 층(기본 꺼짐)의 미국 기존 데이터센터 1,474곳 — https://huggingface.co/datasets/sarkarghya/im3_open_source_data_center_atlas_v2026.02.09 (판 번호 고정). `node scripts/fetch-im3.mjs` 로 `public/data/im3-datacenters.json` 을 다시 만듭니다. 이 파일은 ODbL 자료에서 만든 파생 데이터베이스라 같은 ODbL 로 공개합니다. 출처 문구는 지도 아래 출처 표기에 자동으로 붙습니다. 층 코드(`src/map/DataCenterLayer.jsx`)는 지도를 띄운 뒤 따로 불러와 지도 묶음 크기 한도에 들지 않습니다.
 
 - 실제 지도 참고 층(`src/map/MapLayers.jsx` — 모두 기본 꺼짐, 지도를 띄운 뒤 따로 불러옴): '주변 데이터센터'(IM3, 아래), '위성 사진'(`SatelliteLayer.jsx` — 부지마다 가장 최근 Sentinel-2 사진을 `satellite.json` 의 네 귀퉁이에 맞춰 지도 글자 층 아래에 깖, 출처는 지도 아래에 자동), '지역 규제'(`RulesLayer.jsx` — Miklian 2026 조치 646건을 점으로, 주황 = 유효 · 회색 = 철회·만료 · 남색 = 영구 규정으로 대체, 자료 `public/data/restrictions-map.json` 은 `node scripts/fetch-restrictions.mjs` 가 판 고정 자료에서 만듦 — CC BY 4.0).
@@ -276,6 +284,6 @@ docs/research-brief.md      참고 사례·코드·데이터 출처 리서치
 - `npm run validate`, `npm test`, `npm run build`로 확인합니다. 단위 테스트는 정보의 사실성을 보장하지 않으므로 문서 원문 검토도 필요합니다.
 - 지도 배경은 현재 제공 데이터입니다. 타임라인이 과거여도 과거 지형 영상이 아닙니다. 지도 배경에는 위성영상이 없습니다(위성 사진은 캠퍼스 패널 '위성으로 본 변화' 칸에만 있음). 타일 실패 시에도 목록·상세는 독립적으로 동작합니다.
 
-OpenFreeMap / OpenMapTiles / OpenStreetMap 출처 표시는 지도에 유지합니다. 유료 가입·API 키·자동 자료 게시 기능은 없습니다. 영상(`record=x`·`shorts`)은 회사 목표가 이뤄진 상태로 그리며 투자자용 확인 현황과 구별됩니다. 공유 그림(`record=og`)은 사이트 첫 화면과 같은 확인 기록 상태로 그립니다(`recordState.test.js` 가 대조).
+OpenFreeMap / OpenMapTiles / OpenStreetMap 출처 표시는 지도에 유지합니다. 유료 가입·API 키·자동 자료 게시 기능은 없습니다. 영상(`record=x`·`shorts`)과 공유 그림(`record=og`)은 사이트 기본 화면과 같은 확인 기록 상태로 그립니다(`recordState.test.js` 가 대조). 목표 날짜가 지나도 회사가 확인하기 전에는 '가동'이나 '폐쇄 완료'로 바꾸지 않습니다.
 
 **자동 투어 음성**: 사이트의 자동 투어(상단 바 '투어')도 같은 목소리로 단계마다 한 문장을 읽습니다(한국어만, 기본은 꺼짐 — 투어 카드의 스피커 단추로 켜고 이 기기에서 기억). 문장은 `src/tour/tourNarration.js`(숫자 없음 · 이름은 한글 · 영어는 AI 만 — 자막 숫자는 자료와 함께 바뀌지만 소리는 미리 만든 것이라)이고, `PYTHON=<TTS 가상환경>/bin/python node scripts/narrate/tour.mjs` 가 `public/audio/tour/<단계 id>.m4a`(모노 24kHz 40kbps)와 `manifest.json`(문장 지문·길이)을 씁니다. 문장을 고치고 다시 만들지 않으면 `tourNarration.test.js` 가 지문이 다르다고 실패하고, 소리가 단계 시간보다 길어도 실패합니다.

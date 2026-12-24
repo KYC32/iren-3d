@@ -18,9 +18,6 @@ function route(hash) {
 }
 const initial = route(window.location.hash)
 const collapsedFor = h => h.surface === '3d' ? !(h.building || h.zone || h.tab) : compactScreen()
-// 영상(record=x·shorts)만 회사 목표가 이뤄진 상태로 그림. 공유 그림(record=og)은 사이트 첫 화면과 같은 확인 기록 상태
-const planned = new URLSearchParams(window.location.search).has('record') && RECORD?.format !== 'og'
-const snapshot = (raw, month) => viewInfra(raw, month, { observed: !planned })
 
 // 타임라인 슬라이더 범위
 export const MONTH_MIN = toMonth('2024-01')
@@ -118,7 +115,7 @@ export const useAppStore = create((set, get) => ({
     const asOf = asOfMonth(raw.as_of)
     const h = route(window.location.hash)
     const m = Math.min(MONTH_MAX, Math.max(MONTH_MIN, h.date ? toMonth(h.date) : asOf))
-    const data = snapshot(raw, m)
+    const data = viewInfra(raw, m)
     const id = data.sites.some((s) => s.id === h.site) ? h.site : null
     set({ asOfMonth: asOf, month: m, data, events: buildEvents(raw),
       selectedSiteId: id, view: id ? 'site' : h.hq ? 'hq' : 'globe', loadError: null, campusPanelCollapsed: collapsedFor(h), mode:h.mode ?? "site",
@@ -141,7 +138,7 @@ export const useAppStore = create((set, get) => ({
     const mm = Math.min(MONTH_MAX, Math.max(MONTH_MIN, Math.round(m)))
     const { data, month } = get()
     if (!data || mm === month) return
-    const nextData = snapshot(data.raw, mm)
+    const nextData = viewInfra(data.raw, mm)
     const st = get()
     const missing = (id) => id && !nextData.sites.some((s) => s.id === id)
     const leaveSite = (st.view === 'site' && missing(st.selectedSiteId)) ||

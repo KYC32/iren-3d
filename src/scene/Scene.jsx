@@ -1,5 +1,5 @@
 // =============================================================
-// Scene — 하나의 Canvas 안에 지구본 뷰와 캠퍼스 뷰를 함께 두고 store.view 로 전환
+// Scene — 캠퍼스와 본사의 3D 화면 (영상을 녹화할 때는 지구본도). store.view 로 전환
 // 조명은 WareTrack 재현판 레시피(밝은 앰비언트 + 반구광 + 그림자 방향광)를 참고했고,
 // 캠퍼스에서는 SkyRig 가 하늘 모드(낮·노을·밤·지금)에 맞춰 색·세기·방향을 바꿉니다.
 // =============================================================
@@ -7,8 +7,6 @@ import { Suspense, lazy } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { useState, useMemo, useEffect } from 'react'
 import { useAppStore, selectSelectedSite } from '../store/useAppStore.js'
-const GlobeView = lazy(() => import('./GlobeView.jsx'))
-import { SINGLE_COMPANY } from '../config.js'
 // 캠퍼스·녹화 코드는 필요할 때만 불러옵니다 (첫 화면 로딩을 가볍게)
 export const loadSite = () => import('./SiteView.jsx')
 const SiteView = lazy(loadSite)
@@ -26,6 +24,7 @@ import SkyRig from './SkyRig.jsx'
 import { campusAppearance } from './campusAppearance.js'
 import { campusLandscape } from './campusLandscape.js'
 const RecordDirector = lazy(() => import('../record/RecordDirector.jsx'))
+const RecordGlobe = lazy(() => import('../record/RecordGlobe.jsx')) // 소개 영상의 지구본 (녹화할 때만)
 const AoLayer = lazy(() => import('./AoLayer.jsx')) // 틈새 그늘: 켤 때만 불러옴 (첫 화면 번들에 들어가지 않음)
 const FilmSync = lazy(() => import('../film/FilmSync.jsx')) // 영상 마지막 장면과 3D 를 맞춤 (영상을 볼 때만)
 const AO_FORCED = new URLSearchParams(window.location.search).get('fx') === 'ao' // 확인용 주소 ?fx=ao
@@ -41,11 +40,10 @@ export default function Scene({ record = false }) {
   const dpr = window.matchMedia?.('(pointer: coarse)').matches ? 1.25 : 1.5
   const isHq = view === 'hq'
   const campusSide = useMemo(() => isHq ? HQ_PLOT : site ? layoutCampus(site._raw).side : 32, [site?._raw, isHq])
-  const campus = view === 'site' || isHq // 캠퍼스·본사 화면은 하늘 모드 조명 (지구본은 고정 조명)
+  const campus = view === 'site' || isHq // 캠퍼스·본사 화면은 하늘 모드 조명
   const look = isHq ? null : campusAppearance(site?.id)
   const background = (look?.land && look.background) ?? campusLandscape(site?.id)?.background ?? campusAppearance(site?.id)?.background ?? BG
-  const shadowSpan = campus ? campusSide * 1.15 : 110
-  const boardMode = Boolean(SINGLE_COMPANY) && !record
+  const shadowSpan = campusSide * 1.15
   // Horizon 3D 확대 창(그림 대화상자의 3D 탭)이 떠 있는 동안은 뒤 캠퍼스를 그리지 않음 → WebGL 화면 두 개가 동시에 돌지 않게
   //   창(viewer/HorizonViewer.jsx)이 열리고 닫힐 때 보내는 'iren:viewer3d' 이벤트를 들음
   const [paused, setPaused] = useState(false)
@@ -75,33 +73,12 @@ export default function Scene({ record = false }) {
       <color attach="background" args={[background]} />
       {campus && <fog attach="fog" args={[background, campusSide * 12, campusSide * 22]} />}
 
-      {/* 조명: 캠퍼스는 하늘 모드(낮·노을·밤·지금)를 따르는 SkyRig, 지구본(영상 인트로)은 고정 조명 */}
-      {campus ? (
-        <SkyRig side={campusSide} background={background} shadowSpan={shadowSpan} record={record} look={look} lat={isHq ? hq?.lat : undefined} lng={isHq ? hq?.lng : undefined} />
-      ) : (
-        <>
-          <ambientLight intensity={1.1} />
-          <hemisphereLight args={['#ffffff', '#b8c4dc', 0.9]} />
-          <directionalLight
-            position={boardMode ? [80, 140, 90] : [300, 260, 200]}
-            intensity={1.7}
-            castShadow={boardMode}
-            shadow-mapSize={[2048, 2048]}
-            shadow-camera-left={-shadowSpan}
-            shadow-camera-right={shadowSpan}
-            shadow-camera-top={shadowSpan}
-            shadow-camera-bottom={-shadowSpan}
-            shadow-camera-near={1}
-            shadow-camera-far={400}
-            shadow-bias={-0.0004}
-            onUpdate={(light) => light.shadow.camera.updateProjectionMatrix()}
-          />
-        </>
-      )}
+      {/* 조명: 하늘 모드(낮·노을·밤·지금)를 따름. 지구본은 셰이더가 빛을 직접 계산 */}
+      {campus && <SkyRig side={campusSide} background={background} shadowSpan={shadowSpan} record={record} look={look} lat={isHq ? hq?.lat : undefined} lng={isHq ? hq?.lng : undefined} />}
 
       <Suspense fallback={null}>
-        {/* 3D 개요(지구본)는 영상 녹화 인트로와 다회사 모드에서만 — 단일 회사 모드의 개요는 실제 지도(GeoMap)가 맡음 */}
-        {(!SINGLE_COMPANY || record) && <GlobeView visible={view === 'globe'} />}
+        {/* 지구본은 영상에서만 — 사이트의 개요는 실제 지도(GeoMap) */}
+        {record && <RecordGlobe visible={view === 'globe'} />}
         {view === 'site' && site && <SiteView site={site} />}
         <HqCanvas>{isHq && <HqView />}</HqCanvas>
       </Suspense>

@@ -89,7 +89,7 @@ function mergePhases(a, b) {
 }
 
 // 투자자용 "확인 기록" 화면: 상태는 보고된 근거로만 앞으로 진행 (목표일이 지났다고 자동으로 가동 처리하지 않음).
-// 원본(iren.json)은 그대로 두고 녹화·전망용 화면에서 씁니다.
+// 원본(iren.json)은 고치지 않음. 녹화 화면(영상·공유 그림)도 이 결과를 씁니다.
 export function observedSiteAt(site, research, month, companies, sourceDates = []) {
   const sourceForUrl = (url) => research.sources.find((s) => s.url === url)
   const docDate = (url) => sourceDates.find((d) => d.url === url)?.published

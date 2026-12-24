@@ -44,7 +44,7 @@ function cleanupChrome() {
 for (const d of fs.existsSync(path.join(ROOT, 'video')) ? fs.readdirSync(path.join(ROOT, 'video')) : []) {
   if (d.startsWith('.chrome-')) try { fs.rmSync(path.join(ROOT, 'video', d), { recursive: true, force: true }) } catch {}
 }
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' }
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' }
 
 fs.mkdirSync(VIDEO, { recursive: true })
 const cleared = new Set() // 형식별로 첫 프레임이 올 때 이전 프레임 폴더를 비움
@@ -92,7 +92,7 @@ function next() {
   chrome = spawn(CHROME, [
     '--headless=new', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
     '--window-size=1280,800', '--use-angle=metal', '--enable-gpu-rasterization', '--ignore-gpu-blocklist',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', url,
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--js-flags=--expose-gc', url,
   ], { stdio: 'ignore' })
 }
 process.on('exit', cleanupChrome)
@@ -143,6 +143,13 @@ http
     }
 
     // 녹화 끝: mp4 합치기
+    // 녹화 페이지가 멈춘 까닭: POST /fail
+    if (req.method === 'POST' && url.pathname === '/fail') {
+      const chunks = []
+      req.on('data', (c) => chunks.push(c))
+      req.on('end', () => { res.end('ok'); console.error('❌ 녹화 오류:', Buffer.concat(chunks).toString().slice(0, 2000)); process.exit(1) })
+      return
+    }
     if (req.method === 'POST' && url.pathname === '/done') {
       if (url.searchParams.get('preview')) { res.end('ok'); if (MODE) next(); return }
       cleared.delete(fmt)

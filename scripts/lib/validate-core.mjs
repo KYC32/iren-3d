@@ -3,16 +3,15 @@
 // -------------------------------------------------------------
 // 1) zod 스키마  2) id 중복·참조  3) 날짜 순서  4) 매달 전력 합계 ≤ 확보 전력
 // 5) 좌표가 해당 국가 안인지  6) 3km 안 다른 사이트(중복 의심) 경고
-// 7) 회사색 중복·상태색과 겹침  8) 추정(estimate)에는 설명  9) 지도 타일 갱신 필요 경고
+// 7) 회사색 중복·상태색과 겹침  8) 추정(estimate)에는 설명
 // 오류가 하나라도 있으면 빌드를 멈춥니다. 경고는 표시만 합니다.
 // =============================================================
-import { readFileSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { feature } from 'topojson-client'
 import { CompaniesFile, CompanySitesFile, ChangelogFile } from '../../src/data/schema.js'
 import { toMonth, phaseMonth, statusAt, grossOf, powerAt, effectiveBuildingsAt } from '../../src/data/timeline.js'
 import { STATUS_STYLE } from '../../src/data/statusStyle.js'
 import { ISO2_TO_NUM } from '../iso.mjs'
-import { createHash } from 'node:crypto'
 
 export function validateAll({ companiesFile, files, changelogFile = null }) {
 const errors = []
@@ -191,14 +190,6 @@ if (changelogFile) {
     if (dates.some((d, i) => i > 0 && d > dates[i - 1])) err('changelog.json: 최신 날짜가 먼저 오도록 정렬하세요')
     if (dates[0] < infra.as_of) err(`changelog.json: 최신 기록(${dates[0]})이 데이터 기준일(${infra.as_of})보다 이전 — 바뀐 내용을 기록하세요`)
   }
-}
-
-// ---------- 9) 지도 타일 갱신 필요 여부 ----------
-const hash = createHash('sha1').update(JSON.stringify(infra.sites.map((s) => [s.id, s.coord.lat, s.coord.lng]))).digest('hex').slice(0, 12)
-const hexFile = new URL('../../public/data/land-hex.json', import.meta.url)
-if (existsSync(hexFile)) {
-  const h = JSON.parse(readFileSync(hexFile, 'utf8')).sitesHash
-  if (h !== hash) warn('사이트 좌표가 바뀌었습니다 → npm run geo 로 지구본 타일을 다시 만드세요')
 }
 
 return { errors, warns, infra }

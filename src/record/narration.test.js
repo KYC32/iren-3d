@@ -4,10 +4,11 @@ import { numbersOf, checkNarration, placeClips, MAX_SPEED, GAP } from './narrati
 import { buildCards, NARRATION, DURATION } from './storyboard.js'
 import { buildInfra } from '../../scripts/build-data.mjs'
 import { viewInfra, asOfMonth } from '../data/view.js'
+import koText from '../i18n/ko.json'
 
 // 자막은 자료로 만들므로 실제 자료로 검사 (자료가 바뀌어 자막 숫자가 달라지면 내레이션도 고쳐야 함을 알려 줌)
 const raw = buildInfra()
-const CARDS = { ko: buildCards(viewInfra(raw, asOfMonth(raw.as_of)), 'ko') }
+const CARDS = { ko: buildCards(viewInfra(raw, asOfMonth(raw.as_of)), 'ko', koText.status) }
 
 describe('numbersOf — 글 속 숫자', () => {
   it('YYYY.MM 날짜는 해·달 둘로, 소수는 그대로', () => {

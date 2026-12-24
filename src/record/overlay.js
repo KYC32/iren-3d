@@ -5,11 +5,13 @@
 // =============================================================
 import { styleOf, PENDING_COLOR } from '../data/statusStyle.js'
 import { clamp01, easeInOut } from './storyboard.js'
+import { PIN_HEAD, placeLabels } from './globeFrame.js'
 
 const FONT = '"Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif'
 const TEXT = '#16213a'
 const MUTED = '#6b7591'
-const BG = '#eceffa'
+const BG = '#f2efe7' // 페이드 색 = 지구본 장면의 종이색
+const INK = '#192b25', PAPER = '#fffdf7' // 지구본 핀의 테두리와 선 · 머리 안쪽 고리
 
 function rr(o, x, y, w, h, r) {
   o.beginPath()
@@ -20,15 +22,23 @@ function toneColor(tone) {
   return tone === 'pending' ? PENDING_COLOR : styleOf(tone).color
 }
 
+// 글이 t1 에 맞춰 0.35초 동안 사라지는 정도 (1 → 0)
+export const fadeOut = (t, t1) => 1 - easeInOut(clamp01((t - (t1 - 0.35)) / 0.35))
+
+function pillWidth(o, u, { text, sub }) {
+  o.font = `700 ${15 * u}px ${FONT}`
+  const tw = o.measureText(text).width
+  o.font = `500 ${13 * u}px ${FONT}`
+  return tw + (sub ? o.measureText(sub).width + 8 * u : 0) + 34 * u
+}
+
 // 3D 위치 위에 붙는 알약 모양 라벨 (점 + 이름 + 보조 텍스트)
 export function drawPill(o, x, y, u, { color, text, sub, alpha = 1 }) {
   o.save()
   o.globalAlpha = alpha
+  const w = pillWidth(o, u, { text, sub })
   o.font = `700 ${15 * u}px ${FONT}`
   const tw = o.measureText(text).width
-  o.font = `500 ${13 * u}px ${FONT}`
-  const sw = sub ? o.measureText(sub).width + 8 * u : 0
-  const w = tw + sw + 34 * u
   const h = 30 * u
   // 화면 가장자리에서 잘리지 않게 안쪽으로 붙임
   const margin = 12 * u
@@ -55,6 +65,61 @@ export function drawPill(o, x, y, u, { color, text, sub, alpha = 1 }) {
     o.fillText(sub, left + 26 * u + tw + 8 * u, y + 0.5 * u)
   }
   o.restore()
+}
+
+// ---------- 지구본의 핀과 이름표 ----------
+// pins: globeFrame.projectPin 의 결과 + { color(상태색), pulse(고리 진행 0-1), grow(나타나는 정도 0-1), named(이름표가 달림) }
+//   막대를 모두 그린 뒤 머리를 먼 것부터 그리고, 이름표가 달린 핀의 머리는 맨 위에 둠 → 이름표의 선이 늘 제 핀에 닿음
+//   머리 = 상태색 + 종이색 고리 + 짙은 테두리 → 회색(계획)도 종이색 육지 위에서 읽히고, 색 말고는 모두 같음
+export function drawPins(o, pins, u) {
+  o.save()
+  for (const p of pins) {
+    if (p.pulse >= 1) continue
+    o.beginPath()
+    p.ring(PIN_HEAD * (1 + p.pulse * 2.3)).forEach(([x, y], i) => (i ? o.lineTo(x, y) : o.moveTo(x, y)))
+    o.closePath()
+    o.fillStyle = o.strokeStyle = p.color
+    o.lineWidth = 2 * u
+    o.globalAlpha = 0.2 * (1 - p.pulse) * p.shown * p.grow
+    o.fill()
+    o.globalAlpha = 0.9 * (1 - p.pulse) * p.shown * p.grow
+    o.stroke()
+  }
+  const order = [...pins].sort((a, b) => !!a.named - !!b.named || a.y0 - b.y0)
+  const top = (p) => p.y0 + (p.y - p.y0) * p.grow
+  o.strokeStyle = INK
+  o.lineWidth = 2.6 * u
+  for (const p of order) {
+    o.globalAlpha = p.shown * p.grow
+    o.beginPath(); o.moveTo(p.x, p.y0); o.lineTo(p.x, top(p)); o.stroke()
+  }
+  for (const p of order) {
+    const y = top(p), r = PIN_HEAD * u * p.grow
+    o.globalAlpha = p.shown * p.grow
+    for (const [size, color] of [[r + 2 * u, INK], [r + 0.6 * u, PAPER], [r - 2 * u, p.color]]) {
+      o.fillStyle = color
+      o.beginPath(); o.arc(p.x, y, Math.max(0, size), 0, Math.PI * 2); o.fill()
+    }
+  }
+  o.restore()
+}
+
+// items: { x, y(핀 머리), left, alpha, color, text, sub }. 핀 옆에 두고 가는 선으로 이음
+export function drawPinLabels(o, items, u) {
+  for (const p of items) p.w = pillWidth(o, u, p)
+  for (const p of placeLabels(items, u)) {
+    // 핀이 화면 가장자리로 나가면 이름표도 함께 옅어짐 (잘린 채 남거나 갑자기 사라지지 않게)
+    const near = Math.min(p.bx, o.canvas.width - p.bx - p.w, p.by - 15 * u, o.canvas.height - p.by - 15 * u)
+    p.alpha *= clamp01((near - 6 * u) / (60 * u))
+    if (p.alpha <= 0) continue
+    o.save()
+    o.globalAlpha = p.alpha * 0.85
+    o.strokeStyle = INK
+    o.lineWidth = 1.4 * u
+    o.beginPath(); o.moveTo(p.x, p.y); o.lineTo(p.left ? p.bx + p.w - 4 * u : p.bx + 4 * u, p.by); o.stroke()
+    o.restore()
+    drawPill(o, p.bx + p.w / 2, p.by, u, p)
+  }
 }
 
 // 링크 미리보기(OG) 카드: 사이트의 워드마크 + 한 줄 설명 + 모형 안내. 사이트처럼 각진 종이색 판, 작은 미리보기에서도 읽히게 크게
@@ -90,7 +155,7 @@ export function drawCards(o, t, W, H, format, cards, og) {
   const shorts = format === 'shorts'
   for (const c of cards) {
     if (t < c.t0 || t > c.t1) continue
-    const a = easeInOut(clamp01((t - c.t0) / 0.45)) * (1 - easeInOut(clamp01((t - (c.t1 - 0.35)) / 0.35)))
+    const a = easeInOut(clamp01((t - c.t0) / 0.45)) * (c.kind === 'outro' ? 1 : fadeOut(t, c.t1)) // 마무리 카드는 끝까지 둠 (영상이 멈춘 화면으로 남음)
     if (a <= 0) continue
     const rise = (1 - a) * 18 * u
     o.save()
@@ -128,32 +193,35 @@ export function drawCards(o, t, W, H, format, cards, og) {
     if (c.kind === 'caption') {
       // 아래쪽 자막 (쇼츠는 하단 UI 를 피해 화면 62% 높이)
       o.font = `700 ${34 * u}px ${FONT}`
-      const tw = o.measureText(c.text).width
+      // 한 줄로 안 들어가면(세로 영상·영어) ' — ' 에서 두 줄로 나눔
+      const room = W - 180 * u
+      const lines = o.measureText(c.text).width > room ? c.text.split(/ (?=— )/) : [c.text]
+      const tw = Math.max(...lines.map((s) => o.measureText(s).width))
       const w = Math.min(W - 80 * u, tw + 100 * u)
-      const h = 78 * u
+      const h = (34 + 44 * lines.length) * u
       const x = (W - w) / 2
       const y = (shorts ? H * 0.62 : H - 150 * u) + rise
       o.shadowColor = 'rgba(30,45,90,0.16)'
       o.shadowBlur = 20 * u
       o.fillStyle = 'rgba(255,255,255,0.95)'
-      rr(o, x, y, w, h, h / 2)
+      rr(o, x, y, w, h, 39 * u)
       o.fill()
       o.shadowColor = 'transparent'
       o.fillStyle = toneColor(c.tone)
       o.beginPath()
-      o.arc(x + 42 * u, y + h / 2, 11 * u, 0, Math.PI * 2)
+      o.arc(x + 42 * u, y + 39 * u, 11 * u, 0, Math.PI * 2)
       o.fill()
       o.fillStyle = TEXT
       o.textBaseline = 'middle'
-      o.fillText(c.text, x + 66 * u, y + h / 2 + u)
+      lines.forEach((s, i) => o.fillText(s, x + 66 * u, y + (40 + 44 * i) * u, room))
     }
 
     if (c.kind === 'outro') {
-      // 화면 중앙 정리 카드
+      // 화면 아래쪽 정리 카드 (위쪽은 지구본의 핀과 이름표 자리 — 카드가 덮지 않는지 globe.test.js 가 검사)
       const w = Math.min(W - 120 * u, 900 * u)
       const h = 420 * u
       const x = (W - w) / 2
-      const y = (shorts ? H * 0.5 : H * 0.5 - h / 2 + 40 * u) + rise
+      const y = (shorts ? H * 0.5 : H - h - 70 * u) + rise
       o.shadowColor = 'rgba(30,45,90,0.14)'
       o.shadowBlur = 30 * u
       o.fillStyle = 'rgba(255,255,255,0.95)'
@@ -187,6 +255,11 @@ export function drawCards(o, t, W, H, format, cards, og) {
         o.textBaseline = 'middle'
         o.font = `700 ${28 * u * scale}px ${FONT}`
         o.fillText(s, cx + 44 * u * scale, y + 150 * u + ph / 2 + u)
+        // 그 값의 날짜는 알약 바로 아래 작게
+        o.fillStyle = MUTED
+        o.textAlign = 'center'
+        o.font = `500 ${20 * u}px ${FONT}`
+        o.fillText(c.statDates[i], cx + pw / 2, y + 228 * u)
         cx += pw + gap * scale
       })
       o.textAlign = 'center'
@@ -200,6 +273,31 @@ export function drawCards(o, t, W, H, format, cards, og) {
     }
     o.restore()
   }
+}
+
+// 이 장면이 어느 달의 기록인지: '2026-12 기록' (사이트 아래쪽 날짜 단추와 같은 말). 가로 영상은 왼쪽 아래(자막 줄 위), 세로 영상은 자막 아래
+//   (제목 패널 아래에 두면 세로 영상의 지구본 장면에서 캐나다 이름표를 가림)
+export function drawStamp(o, text, W, H, format, alpha = 1) {
+  if (alpha <= 0) return
+  const u = Math.min(W, H) / 1080
+  const shorts = format === 'shorts', h = 44 * u
+  o.save()
+  o.globalAlpha = alpha
+  o.font = `600 ${24 * u}px ${FONT}`
+  // 숫자를 한 자씩 같은 너비의 칸에 놓음 → 달이 흘러도 글자와 판이 좌우로 떨리지 않음
+  const digit = Math.max(...[...'0123456789'].map((ch) => o.measureText(ch).width))
+  const cells = text.split(/(\d)/).filter(Boolean).map((s) => ({ s, w: /^\d$/.test(s) ? digit : o.measureText(s).width }))
+  const w = cells.reduce((n, c) => n + c.w, 0) + 36 * u
+  const x = shorts ? (W - w) / 2 : 80 * u, y = shorts ? H * 0.62 + 146 * u : H - 214 * u
+  o.fillStyle = 'rgba(255,255,255,0.92)'
+  rr(o, x, y, w, h, 10 * u)
+  o.fill()
+  o.fillStyle = MUTED
+  o.textAlign = 'center'
+  o.textBaseline = 'middle'
+  let cx = x + 18 * u
+  for (const c of cells) { o.fillText(c.s, cx + c.w / 2, y + h / 2 + u); cx += c.w }
+  o.restore()
 }
 
 // 장면 전환 페이드: 배경색으로 덮기

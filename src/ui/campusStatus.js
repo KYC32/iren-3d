@@ -6,13 +6,15 @@ import { campusScale, unallocatedAt } from '../scene/campusScale.js'
 
 // 영어 상태 이름은 휴대폰 두 줄에 들어가지 않아 짧은 말로 (뜻은 상세 창과 같음)
 const SHORT = { operating: 'Live', delivered: 'Accepted', under_construction: 'Building', decommissioning: 'Closing' }
+// 상태 줄에 쓰는 상태 이름 (labels: i18n 의 status). 영상의 자막과 이름표도 같은 말을 씀
+export const statusNames = (labels, ko) => ko ? labels : { ...labels, ...SHORT }
 const mw = (v) => v.toLocaleString('en-US') + ' MW'
 
 // 지금 상태가 확인된 기록이 아니라 회사 목표 일정에서 온 것인지
 const byTarget = (b, m) => b.phases.findLast((p) => phaseMonth(p) <= m)?.basis === 'target'
 
 export function campusStatus(site, month, labels, ko) {
-  const names = ko ? labels : { ...labels, ...SHORT }
+  const names = statusNames(labels, ko)
   const single = site.buildings.filter((b) => b.kind !== 'miner_hall').length === 1
   const items = (list) => {
     // 채굴동은 기록 한 건이 여러 동을 묶은 것이라 세지 않고 상태만 적음

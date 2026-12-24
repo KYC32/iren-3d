@@ -13,14 +13,16 @@ import { useEffect } from 'react'
 import { useThree } from '@react-three/fiber'
 import { Vector3 } from 'three'
 import { useAppStore } from '../store/useAppStore.js'
-import { latLngToVec3, spreadPins, labelRanks, pinHeight, fmtMw } from '../scene/geo.js'
+import { energizeLabel, fmtMw, unallocatedText } from '../data/format.js'
 import { layoutCampus, campusStateAt } from '../scene/layoutCampus.js'
 import { styleOf, PENDING_COLOR } from '../data/statusStyle.js'
 import { RECORD } from './recordMode.js'
-import { DURATION, buildCards, OG_CARD, OG_VIEW, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
-import { drawPill, drawCards, drawFade, drawRanking } from './overlay.js'
-import { toMonth, monthLabel, companyRanking } from '../data/timeline.js'
-import { energizeLabel, unallocatedText } from '../data/format.js'
+import { DURATION, SHOTS, buildCards, OG_CARD, OG_VIEW, shotAt, fadeAt, clamp01, easeInOut, lerp } from './storyboard.js'
+import { drawPill, drawPins, drawPinLabels, drawCards, drawFade, drawRanking, drawStamp, fadeOut } from './overlay.js'
+import { placeGlobeCamera, planPins, projectPin } from './globeFrame.js'
+import { viewInfra } from '../data/view.js'
+import { toMonth, monthKey, monthLabel, companyRanking } from '../data/timeline.js'
+import { statusNames } from '../ui/campusStatus.js'
 
 // 숨겨진 브라우저 탭에서는 setTimeout 이 크게 늦춰지므로(탭 절전),
 // MessageChannel 로 "한 차례 양보"하며 조건을 기다립니다. (탭 상태와 무관하게 동작)
@@ -31,12 +33,6 @@ async function waitFor(cond, timeoutMs = 15000) {
   return cond()
 }
 async function settleFrames(n = 5) { for (let i = 0; i < n; i++) await yieldTask() }
-
-// 지구본 전체가 화면에 알맞게 들어오는 고도 (세로 화면은 가로 폭 기준으로 더 멀리)
-function globeBaseAlt(aspect) {
-  const D = 200 / 0.78 / (0.536 * Math.min(1, aspect)) // 0.536 = 2·tan(15°), fov 30
-  return D / 100 - 1
-}
 
 export default function RecordDirector() {
   const { camera, gl, scene, advance } = useThree()
@@ -49,9 +45,18 @@ export default function RecordDirector() {
     const { W, H, FPS, only, lang, format } = RECORD
     const t = useAppStore.getState().dictionary
     const aspect = W / H
-    const baseAlt = globeBaseAlt(aspect)
     // 자막 숫자는 자료에서 한 번 계산 (원본·기준일 기준이라 녹화 중 날짜가 흘러도 같음)
-    const cards = buildCards(useAppStore.getState().data, lang)
+    const cards = buildCards(useAppStore.getState().data, lang, t.status)
+    const names = statusNames(t.status, lang === 'ko') // 이름표의 상태도 자막·사이트 상태 줄과 같은 말
+    const { raw, sites: finalSites } = useAppStore.getState().data, asOf = useAppStore.getState().asOfMonth
+    const plan = planPins(raw.sites, finalSites)
+    // 달이 흐르는 장면에서 그 달이 시작되는 시각 · 부지마다 처음 나타나는 달 (핀이 갑자기 튀어나오지 않고 0.3초에 자라게)
+    const firstMonth = Object.fromEntries(finalSites.map((s) => [s.id, -Infinity]))
+    const timeOf = (shot, month) => { const from = toMonth(shot.date.from); return lerp(shot.t0, shot.t1, (month - 0.5 - from) / (asOf - from)) }
+    for (const shot of SHOTS.filter((s) => s.date)) for (let m = asOf; m >= toMonth(shot.date.from); m--) {
+      const there = new Set(viewInfra(raw, m).sites.map((s) => s.id))
+      for (const s of finalSites) if (!there.has(s.id) && firstMonth[s.id] === -Infinity) firstMonth[s.id] = m + 1
+    }
     // 사이트 목록은 날짜에 따라 달라지므로 매 프레임 스토어에서 지금 값을 읽음
     const cur = () => {
       const sites = useAppStore.getState().data.sites
@@ -98,19 +103,9 @@ export default function RecordDirector() {
     function placeCamera(time, shot) {
       const p = clamp01((time - shot.t0) / (shot.t1 - shot.t0))
       const e = easeInOut(p)
-      if (shot.type === 'globe' && shot.fly) {
-        // 사이트로 날아 들어가기: 위치는 사이트 상공으로, 시선은 지구 중심 → 사이트 지표로
-        const site = cur().byId[shot.fly] ?? useAppStore.getState().data.raw.sites.find((x) => x.id === shot.fly)
-        if (site && !site.lat) { site.lat = site.coord.lat; site.lng = site.coord.lng }
-        const f = shot.cam.from
-        const lat = lerp(f.lat, site.lat, e), lng = lerp(f.lng, site.lng, e)
-        const alt = lerp(f.alt * baseAlt, 0.8, e) // 너무 가까이 가면 핀 머리가 화면을 가림
-        camera.position.copy(latLngToVec3(lat, lng, alt))
-        camera.lookAt(latLngToVec3(site.lat, site.lng, 0).multiplyScalar(e))
-      } else if (shot.type === 'globe') {
-        const { from: a, to: b } = shot.cam
-        camera.position.copy(latLngToVec3(lerp(a.lat, b.lat, e), lerp(a.lng, b.lng, e), lerp(a.alt, b.alt, e) * baseAlt))
-        camera.lookAt(0, 0, 0)
+      if (shot.type === 'globe') {
+        placeGlobeCamera(camera, shot, time, gl.domElement.width, gl.domElement.height, (id) => plan.spot[id])
+        return
       } else {
         // 캠퍼스 주위를 천천히 돌며 살짝 다가감
         const site = cur().byId[shot.site]
@@ -147,39 +142,42 @@ export default function RecordDirector() {
     function drawLabels(o, shot, time) {
       // 세로 영상은 휴대폰에서 보므로 라벨을 더 크게
       const u = (Math.min(W, H) / 1080) * (aspect < 1 ? 1.35 : 1)
-      // 아웃트로 정리 카드가 떠 있는 동안은 라벨을 그리지 않음 (카드 뒤로 비치지 않게)
-      if (cards.some((c) => c.kind === 'outro' && time >= c.t0)) return
       if (shot.type === 'globe') {
-        const { sites } = cur()
-        const display = spreadPins(sites, 0.8)
-        const ranks = labelRanks(sites)
-        for (const s of sites) {
-          const r = ranks[s.id]
-          if (!r.lead) continue
-          const d = display[s.id]
-          const base = latLngToVec3(d.lat, d.lng, 0)
-          const n = base.clone().normalize()
-          // 지구 뒤편이면 숨김 (카메라 방향과 지표 법선 비교)
-          const facing = camera.position.clone().sub(base).normalize().dot(n)
-          if (facing < 0.2) continue
-          const pos = base.add(n.multiplyScalar(pinHeight(s.grid_mw) + 4))
-          const xy = project(pos)
-          if (!xy) continue
-          const more = r.members.length ? ` +${r.members.length}` : ''
-          drawPill(o, xy[0], xy[1], u * 1.15, { color: styleOf(s.status).color, text: name(s), sub: fmtMw(s.grid_mw) + more, alpha: clamp01((facing - 0.2) / 0.2) })
+        const { sites, byId } = cur()
+        const pins = Object.fromEntries(sites.map((s) => {
+          const style = styleOf(s.status), speed = style.ringSpeed
+          return [s.id, {
+            ...projectPin(camera, plan.spot[s.id], s.grid_mw, W, H, u), color: style.color,
+            pulse: speed > 0 ? (time * speed * 0.6 + finalSites.findIndex((x) => x.id === s.id) * 0.137) % 1 : 1,
+            grow: shot.date ? easeInOut(clamp01((time - timeOf(shot, firstMonth[s.id])) / 0.3)) : 1,
+          }]
+        }))
+        // 가까이 모인 부지는 대표 하나만 이름표를 두고 나머지는 '+N' (대표가 아직 없던 달에는 그 달에 있던 부지)
+        const labels = []
+        for (const group of plan.groups) {
+          const here = group.filter((id) => byId[id]), s = byId[here[0]]
+          if (!s) continue
+          const p = pins[s.id], alpha = p.shown * p.grow
+          if (alpha <= 0) continue
+          p.named = true
+          labels.push({ x: p.x, y: p.y, left: plan.left[s.id], alpha, color: p.color, text: name(s), sub: fmtMw(s.grid_mw) + (here.length > 1 ? ` +${here.length - 1}` : '') })
         }
+        drawPins(o, Object.values(pins), u)
+        drawPinLabels(o, labels, u * 1.15)
       } else {
         const site = cur().byId[shot.site]
         // 고정 배치 + 지금 날짜의 상태 (블록 상태·변전소 통전 여부)
         const L = { ...layoutOf(site), ...campusStateAt(layoutOf(site), site._raw, useAppStore.getState().month) }
         const bById = Object.fromEntries(site.buildings.map((b) => [b.id, b]))
+        const midOf = (b) => { const row = L.blocks.filter((x) => x.buildingId === b.buildingId && !x.asLot); return row[row.length >> 1] }
         for (const b of L.blocks) {
-          if (!b.isAnchor || b.asLot) continue
-          const xy = project(new Vector3(b.x, b.h + 1.6, b.z))
+          if (b.asLot || !(b.kind === 'miner_hall' ? b === midOf(b) : b.isAnchor)) continue
+          // 채굴동은 여러 칸이 한 줄이라 가운데 칸의 뒤쪽에 이름표를 둠 (첫 칸에 두면 앞줄 Horizon 1 이름표와 겹침)
+          const xy = project(new Vector3(b.x, b.h + 1.6, b.kind === 'miner_hall' ? b.z - b.d / 2 : b.z))
           if (!xy) continue
           const bld = b.buildingId ? bById[b.buildingId] : null
           const text = bld ? name(bld) : unallocatedText(L.unallocated, lang === 'ko')
-          const sub = bld ? (bld.customer ?? t.status[b.status]) : L.unallocated.estimated ? null : lang === 'ko' ? '용도 미발표' : 'unallocated'
+          const sub = bld ? (bld.customer ?? names[b.status]) : L.unallocated.estimated ? null : lang === 'ko' ? '용도 미발표' : 'unallocated'
           drawPill(o, xy[0], xy[1], u * 1.05, { color: styleOf(b.status).color, text, sub })
         }
         // 변전소
@@ -203,9 +201,9 @@ export default function RecordDirector() {
       const o = out.getContext('2d')
       o.imageSmoothingQuality = 'high'
       await document.fonts.ready
-      // 육지 타일·경계선 데이터(fetch)가 씬에 올라올 때까지 기다림 (최대 15초)
-      await waitFor(() => scene.getObjectByName('land-hexes') && scene.getObjectByName('borders'))
-      await settleFrames(20) // 인스턴스 배치(useLayoutEffect)까지 끝나도록 몇 박자 더
+      // 지구본 그림과 경계선(fetch)이 씬에 올라올 때까지 기다림. 안 올라오면 빈 지구본을 찍지 않고 멈춤
+      if (!await waitFor(() => scene.getObjectByName('record-globe') && scene.getObjectByName('borders'))) throw new Error('지구본이 15초 안에 준비되지 않음')
+      await settleFrames(20)
       const total = Math.round(DURATION * FPS)
       const frames = only != null ? only.map((sec) => Math.round(sec * FPS)) : [...Array(total).keys()]
       for (const f of frames) {
@@ -215,7 +213,7 @@ export default function RecordDirector() {
         // 장면에 날짜 구간이 있으면 진행률에 따라 날짜를 흘려보냄 (없으면 기준일)
         const st0 = useAppStore.getState()
         const targetMonth = shot.date
-          ? Math.round(lerp(toMonth(shot.date.from), toMonth(shot.date.to), clamp01((time - shot.t0) / (shot.t1 - shot.t0))))
+          ? Math.round(lerp(toMonth(shot.date.from), st0.asOfMonth, clamp01((time - shot.t0) / (shot.t1 - shot.t0))))
           : st0.asOfMonth
         if (targetMonth !== st0.month) {
           st0.setMonth(targetMonth)
@@ -227,9 +225,11 @@ export default function RecordDirector() {
         o.clearRect(0, 0, W, H)
         o.drawImage(gl.domElement, 0, 0, W, H) // 2배 크기 3D 그림을 줄여서 옮김
         if (format !== 'og') drawLabels(o, shot, time) // 링크 미리보기는 자료가 바뀌어도 남는 그림 → 건물·상태 라벨을 찍지 않음
+        // 마무리 카드에는 기준일이 적혀 있어, 카드가 뜨기 전에 달 표시를 거둠
+        if (format !== 'og') drawStamp(o, `${monthKey(useAppStore.getState().month)} ${lang === 'ko' ? '기록' : 'Record'}`, W, H, format, fadeOut(time, cards.find((c) => c.kind === 'outro').t0))
         if (shot.ranking) {
           const st = useAppStore.getState()
-          const rows = companyRanking(st.data.raw, st.month)
+          const rows = companyRanking(st.data.observedRaw, st.month)
           const byIdC = Object.fromEntries(st.data.companies.map((c) => [c.id, c]))
           drawRanking(o, rows, byIdC, W, H, { lang, dateLabel: monthLabel(st.month, lang) })
         }
@@ -237,6 +237,7 @@ export default function RecordDirector() {
         drawFade(o, W, H, fadeAt(time))
         const blob = await new Promise((r) => out.toBlob(r, 'image/png'))
         await fetch(`/frame?fmt=${format}&i=${only != null ? `preview-${(f / FPS).toFixed(1)}` : f}`, { method: 'POST', body: blob })
+        if (f % 20 === 0) globalThis.gc?.() // 보낸 그림(blob)을 바로 비움. 비우지 않으면 300-400장쯤에서 저장 요청이 실패함 (record-server 가 --expose-gc 로 띄움)
         document.title = `녹화 ${f + 1}/${total}`
       }
       await fetch(`/done?fmt=${format}&lang=${lang}${only != null ? '&preview=1' : ''}`, { method: 'POST' })
@@ -245,6 +246,7 @@ export default function RecordDirector() {
     run().catch((e) => {
       document.title = '녹화 오류'
       console.error(e)
+      fetch('/fail', { method: 'POST', body: String(e?.stack ?? e) }) // 녹화 서버가 까닭을 적고 끝남 (알리지 않으면 끝없이 기다림)
     })
     return () => { cancelled = true }
   }, [ready, camera, gl, scene, advance])
