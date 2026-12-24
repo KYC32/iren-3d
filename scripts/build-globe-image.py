@@ -23,6 +23,10 @@ WORLD, NORTH = (-180, -90, 180, 90), (-142, 8, -54, 63)   # 서, 남, 동, 북 (
 QUALITY = int(sys.argv[3]) if len(sys.argv) > 3 else 82
 
 # ---------- 고도 ----------
+# 받은 파일을 읽기 전에 지문을 견줌. NOAA 가 새 판을 내면 내용을 확인한 뒤 이 값을 바꿈
+SHA256 = '9d27d4b8ea8e76977e2988bca667d7c8fa68b927355feffcddd6b4875a7fd08e'
+with SRC.open('rb') as f: sha = hashlib.file_digest(f, 'sha256').hexdigest()
+if sha != SHA256: sys.exit(f'원본 파일의 지문이 다름 — 그림을 만들지 않음\n  받은 파일 {sha}\n  맞는 값   {SHA256}')
 grid = Image.open(SRC)
 assert grid.size == (21600, 10800), f'60초 격자가 아님: {grid.size}'
 Z = np.asarray(grid, dtype='float32')
@@ -97,5 +101,4 @@ if __name__ == '__main__':
     north = bake(NORTH, 3520, 2200, 'north-america.webp')
     if len(sys.argv) > 4:   # 화질 비교용 무손실 그림
         earth.save(Path(sys.argv[4]) / 'earth.png'); north.save(Path(sys.argv[4]) / 'north-america.png')
-    sha = hashlib.sha256(SRC.read_bytes()).hexdigest()
     (ROOT / 'src/record/globeSource.json').write_text(json.dumps({'file': SRC.name, 'sha256': sha, 'downloaded': DAY, 'license': 'CC0-1.0', 'doi': '10.25921/fd45-gt74', 'home': HOME}, indent=2) + '\n')

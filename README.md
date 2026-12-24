@@ -77,7 +77,7 @@ npm run build      # validate → 빌드 (dist/)
    - 회사 발표 지표는 `metrics`. 위쪽 KPI 줄에는 앞의 2개만 나오고, `show: "contracts"` 인 지표는 계약 탭 맨 위 "계약 조건"에 나옵니다. 회사가 "이상"·"약"으로 쓴 값은 `qualifier: "over"`(>$20m) · `"about"`(~$25m), 범위는 `value_max`(예: 선급금 45~55% → `value: 45, value_max: 55`)
 2. **`data/changelog.json` 맨 위에 오늘 날짜로 바뀐 내용을 적습니다.** 데이터 기준일보다 최신 기록이 없으면 빌드가 실패합니다.
 3. `npm run validate` 로 검사합니다. 스키마·날짜 순서·매달 전력 합계·좌표·계약 참조·갱신 기록을 확인합니다.
-4. 사이트를 추가하거나 좌표를 바꿨다면 `npm run geo` (보드판·지구본 타일 다시 계산). 캐나다·호주 주 경계는 `scripts/.cache` 의 Natural Earth 원본(`npm run geo:fetch`)이 있어야 들어갑니다. 캐시가 없으면 주 경계가 빠진 채 만들어지니, 새 작업 폴더에서는 캐시부터 확인하세요.
+4. 사이트를 추가하거나 좌표를 바꿨다면 `npm run geo` 를 실행합니다. 소개 영상 지구본의 경계선을 다시 만듭니다. `scripts/.cache` 에 Natural Earth 원본이 없으면 오류로 멈추므로, 새 작업 폴더에서는 `npm run geo:fetch` 를 먼저 실행합니다. 새 나라에 추가했다면 지구본 그림도 다시 만듭니다(아래 '소개 영상의 지구본').
 5. `git commit` → `git push` 하면 Vercel 이 자동으로 다시 배포합니다.
 
 ## Study와 건물 내부 보기
@@ -217,7 +217,7 @@ Vite 8 · React 19 · @react-three/fiber 9 · @react-three/drei 10 · three 0.18
 
 소개 영상의 첫 장면과 마지막 장면은 실제 고도로 음영을 넣은 지구본입니다. 사이트 화면은 이 코드와 그림을 받지 않습니다(`src/record/globe.test.js` 가 검사).
 
-- 겉면 그림(`public/globe/earth.webp`, `north-america.webp`)은 `scripts/build-globe-image.py` 가 만듭니다. python3, numpy, Pillow가 필요합니다. 원본 파일(466 MB)은 저장소 밖의 새 폴더에 받고 git 에 올리지 않습니다. 받는 주소는 스크립트 맨 위에 있고, 쓴 파일의 지문과 받은 날짜는 `src/record/globeSource.json` 에 남습니다.
+- 겉면 그림(`public/globe/earth.webp`, `north-america.webp`)은 `scripts/build-globe-image.py` 가 만듭니다. python3, numpy, Pillow가 필요합니다. 원본 파일(466 MB)은 저장소 밖의 새 폴더에 받고 git 에 올리지 않습니다. 받는 주소는 스크립트 맨 위에 있고, 쓴 파일의 지문과 받은 날짜는 `src/record/globeSource.json` 에 남습니다. 파일의 지문이 스크립트에 적힌 값과 다르면 읽지 않고 멈춥니다.
 - 경계선(`public/data/borders.json`)은 `npm run geo` 로 만듭니다. 처음 한 번 `npm run geo:fetch` 로 Natural Earth 원본을 `scripts/.cache/` 에 받아야 합니다. 이 폴더는 git 에 올리지 않습니다.
 - 새 나라에 사이트를 추가하면 그림을, 새 주에 추가하면 경계선을 다시 만듭니다. 빠뜨리면 `globe.test.js` 가 실패합니다.
 
